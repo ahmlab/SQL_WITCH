@@ -78,6 +78,10 @@ node for her reply. Balance (sim): competent about 70-75%, attack-only 0%. Trick
 
 ## Balance evidence
 
+`python -m sim.metrics` prints, for every guardian, the competent and attack-only win rates,
+the mean battle length, the entropy of its actions and the mutual information between the
+witch's last technique and its next action (the school build's metrics).
+
 `python -m pytest --runslow` runs each Act 2 guardian's band over 200 simulated first attempts
 (the competent bot must win 60-75%, the attack-only bot must lose); the default run checks the
 same over 40 fights.
