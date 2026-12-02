@@ -1,0 +1,14 @@
+{
+  "_comment": "The Training Dummy's challenge board (magic/practice.py daily): every day a seeded table of crates and one goal from these templates; no stakes, no Fatigue. sql is the reference query ({colour} and {weight} are filled from the day's table); the question is practice.board.<id> in data/i18n/en.json.",
+  "rows": 8,
+  "weight": [3, 40],
+  "colours": ["red", "blue", "green", "gold"],
+  "names": ["Apple crate", "Bean sack", "Candle box", "Drum", "Egg basket", "Flour sack", "Glass jar", "Hay bale", "Ink pot", "Jam pot", "Kettle", "Lantern", "Mill wheel", "Nail keg", "Oil cask", "Pepper tin", "Quilt", "Rope coil", "Salt bag", "Tea chest", "Umbrella", "Vinegar jug", "Wool bundle", "Yarn ball"],
+  "templates": [
+    {"id": "heaviest", "goal": "value", "concept": "LIMIT", "sql": "SELECT name FROM crates ORDER BY weight DESC LIMIT 1"},
+    {"id": "count_colour", "goal": "value", "concept": "WHERE", "sql": "SELECT COUNT(*) FROM crates WHERE colour = '{colour}'"},
+    {"id": "colour_set", "goal": "set", "key": "name", "concept": "WHERE", "sql": "SELECT name FROM crates WHERE colour = '{colour}'"},
+    {"id": "lighter", "goal": "set", "key": "name", "concept": "WHERE", "sql": "SELECT name FROM crates WHERE weight < {weight}"},
+    {"id": "first_three", "goal": "set", "key": "name", "concept": "LIMIT", "sql": "SELECT name FROM crates LIMIT 3"}
+  ]
+}

@@ -4,7 +4,7 @@ Each Guardian bundles what a battle needs: which foe row, Ada's level for the fi
 brain, the SQL style, the runes the guardian can write and the one it teaches.
 Never imports pygame.
 
-STATUS: the Asterisk Slime, Sir Wherewell and the tutorial's Training Dummy.
+STATUS: the Asterisk Slime, Sir Wherewell, the tutorial's Training Dummy, minor encounters.
 """
 
 from __future__ import annotations
@@ -16,6 +16,7 @@ from ai.dummy import DummyBrain, render_dummy
 from ai.fsm import SlimeBrain
 from ai.knight import ACTION_SPELLS, KnightBrain
 from ai.pressure import PRESSURE, PressureBrain, pressure_style
+from ai.scripted import ScriptBrain, encounters, scripted_style
 from ai.styles import (KNIGHT_RUNES, KNIGHT_SIGNATURE, SLIME_RUNES, SLIME_SIGNATURE,
                        render_knight, render_slime)
 
@@ -69,6 +70,16 @@ GUARDIANS = {
                       lambda conn: DummyBrain()),
 }
 GUARDIANS = {key: _pressured(g) for key, g in GUARDIANS.items()}
+
+
+def _encounter(e: dict) -> Guardian:
+    pattern = e["pattern"]
+    return Guardian(e["id"], e["foe_id"], e.get("level", 1), frozenset(), "", frozenset(),
+                    scripted_style(pattern), lambda conn: ScriptBrain(pattern))
+
+
+ENCOUNTERS = encounters()                    # minor encounters fight like guardians
+GUARDIANS.update({key: _encounter(e) for key, e in ENCOUNTERS.items()})
 ORDER = ["slime", "knight"]                 # the story's fights; the dummy is not one of them
 
 

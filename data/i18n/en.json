@@ -216,6 +216,21 @@
       "title": "CODEX: what you know, in your own queries",
       "empty": "Nothing yet: every technique you use or see is written here.",
       "close": "Any key: back to the battle"
+    },
+    "counterpart": {
+      "SELECT": "Opening a database for the first time: SELECT * to see what is there before anyone asks a question.",
+      "LIMIT": "Paging a huge report; top-N dashboards; LIMIT 10 before scrolling a million rows.",
+      "WHERE": "Filtering: the customers of one city, the orders of one day, the patients with one symptom.",
+      "ORDER BY": "Rankings and sorted reports: the best sellers first, the oldest invoices first.",
+      "JOIN": "Matching two systems that never talked: customers to orders, patients to appointments.",
+      "GROUP BY": "Counting and summing per group: sales per region, cases per week, the monthly report.",
+      "SUBQUERY": "A question inside a question: customers who spend more than the average customer.",
+      "INSERT": "Loading data: new records, imported files, the rows someone has to bring in by hand.",
+      "UPDATE": "Correcting records: a wrong address, a misspelt name, a price that changed. Read first.",
+      "DELETE": "Cleaning: duplicates, test rows, data a person asked to be forgotten. Precisely, never all of it.",
+      "TRANSACTION": "Transactions and backups: a payment that happens whole or not at all; the copy that saves a company.",
+      "CREATE VIEW": "Views and constraints: the shared report everyone trusts, the rule that keeps bad data out.",
+      "IS NULL": "Missing data: the empty field, the unknown value, and deciding what it means before counting it."
     }
   },
   "hint": {
@@ -303,7 +318,9 @@
     "hourglass": "{spell}: the next Rewind costs no turn.",
     "free_rewind": "The Hourglass turns. Your turn goes on.",
     "insight": "Insight: {tables}. +{mp} MP",
-    "telegraph": "{foe} gathers itself: read its power!"
+    "telegraph": "{foe} gathers itself: read its power!",
+    "overflow_heals": "{foe} drinks the spilled ink: +{amount} HP",
+    "overflow_hurts": "The spilled rows hit you back: -{amount} HP"
   },
   "panel": {
     "_help": "The battle screen's panels and buttons. Short: they sit in small boxes.",
@@ -617,6 +634,129 @@
     "shelf_keys": "UP/DOWN choose   DEL throw away   ESC back",
     "cook_read_only": "Read the recipes, do not rewrite them. My grandmother wrote those.",
     "no_ingredient": "{meal}? We have no {needs}.",
-    "already_ate": "One supper a night. Even I know that."
+    "already_ate": "One supper a night. Even I know that.",
+    "practice": "Notice board"
+  },
+  "practice": {
+    "asteria_paths": {
+      "title": "Three paths",
+      "prompt": "Three paths leave the square. The waymaker always writes the safe one first. Which path is safe?",
+      "hint": {
+        "1": "You only need the first row of paths.",
+        "2": "SELECT name FROM paths, cut after one row."
+      },
+      "done": "Mill Lane. The ground is dry all the way."
+    },
+    "asteria_gate": {
+      "title": "The scarecrow gate",
+      "prompt": "How many fields does the ledger list? Say the number and the gate opens. Read it all if you must; there is a cheaper way.",
+      "hint": {
+        "1": "A question about how many rows is a COUNT.",
+        "2": "SELECT COUNT(*) FROM the ledger table."
+      },
+      "done": "Three hundred. The scarecrow bows and swings aside."
+    },
+    "asteria_cloze": {
+      "title": "The carved stone",
+      "prompt": "A query is carved in the milestone, with one word worn away: SELECT field, farmer FROM ledger ____ 4. Write the missing word.",
+      "hint": {
+        "1": "The stone wants exactly four rows.",
+        "2": "The Slime taught you that word."
+      },
+      "done": "The letters glow and the stone hums: four rows, and no more."
+    },
+    "asteria_wenna": {
+      "title": "Wenna's field",
+      "prompt": "Nobody ever reads far enough to find my field. It is in the ledger somewhere. Can you bring just my field onto the page?",
+      "hint": {
+        "1": "Two hundred rows down is too far to read. Ask for the farmer by name.",
+        "2": "WHERE farmer = 'Wenna Barley' keeps only her row."
+      },
+      "done": "Field 212! The cart will come tomorrow. Here, take a herb from my garden."
+    },
+    "asteria_golf": {
+      "title": "Marta's bag",
+      "prompt": "Bring me a spell with Ember in it, and nothing you do not need. Fewer rows, less MP. I carry only what fits.",
+      "hint": {
+        "1": "Every row that names a spell costs its MP. How many rows do you really need?",
+        "2": "Ember is the first row of spells."
+      },
+      "done": "One row, three MP. That is how I pack a bag."
+    },
+    "asteria_nell": {
+      "title": "Today's orders",
+      "prompt": "I bake for the first four orders of the day, no more. Show me those four, and only those.",
+      "hint": {
+        "1": "Four rows from orders.",
+        "2": "SELECT * FROM orders, then LIMIT 4."
+      },
+      "done": "Two rye loaves, a bun, three tarts, one more loaf. I can do that by noon."
+    },
+    "asteria_tobias": {
+      "title": "A one-page report",
+      "prompt": "I print the whole ledger every morning and nobody reads it. Give me a report of the first five fields: field, crop, harvest. One page.",
+      "hint": {
+        "1": "Name the three columns, then cut at five rows.",
+        "2": "SELECT field, crop, harvest FROM ledger LIMIT 5."
+      },
+      "done": "Someone read it. Someone actually read it! Take this Ether, I never use it."
+    },
+    "asteria_below": {
+      "title": "Below the average",
+      "prompt": "The village shares seed with the families whose harvest is below the average. Who are they? Bring all of them, and nobody else.",
+      "hint": {
+        "1": "First find the average: SELECT AVG(harvest) FROM villagers is a free look.",
+        "2": "Then keep the rows WHERE harvest is below that number."
+      },
+      "done": "Wenna, Orla and Lark. The seed goes out tonight. These salts are for your road."
+    },
+    "board": {
+      "title": "The Dummy's challenge board",
+      "heaviest": "Today's crates. Which crate is the heaviest? No stakes: I am straw.",
+      "count_colour": "Today's crates. How many of them are {colour}?",
+      "colour_set": "Today's crates. Bring me every {colour} crate, and nothing else.",
+      "lighter": "Today's crates. Which crates weigh less than {weight}?",
+      "first_three": "Today's crates. Show me the first three, and only three.",
+      "hint": {
+        "1": "Look at the whole table first: SELECT * FROM crates.",
+        "2": "Name the columns you need, then filter or cut."
+      },
+      "done": "Correct. Come back tomorrow: new crates."
+    },
+    "read_only": "Practice is for reading: this table does not change.",
+    "right": "Right.",
+    "wrong": "Not quite. That cost a little energy (Fatigue).",
+    "wrong_free": "Not quite. No harm done.",
+    "reveal": "One way to write it: {sql}",
+    "golf_score": "Your result: {rows, plural, one {# row} other {# rows}}, {mp} MP. Par: {par_rows, plural, one {# row} other {# rows}}, {par_mp} MP.",
+    "golf_par": "Under par! My own query was: {sql}",
+    "golf_over": "Right answer, heavy bag. Mine was: {sql}",
+    "reward": "Reward: {reward}",
+    "board_title": "NOTICE BOARD",
+    "kind": {
+      "scrying": "scrying",
+      "riddle": "riddle gate",
+      "cloze": "carved stone",
+      "request": "request",
+      "golf": "query golf",
+      "quest": "quest",
+      "board": "daily"
+    },
+    "tricks": "Trickster goals (hidden until found)",
+    "trick_hidden": "??? Break a guardian in a clever way.",
+    "board_keys": "UP/DOWN choose   ENTER try   ESC back"
+  },
+  "encounter": {
+    "ink_mites": {
+      "name": "Ink Mites",
+      "intro": "Ink Mites swarm out of a puddle. They drink whatever spills off your page."
+    },
+    "grain_weevil": {
+      "name": "Grain Weevil",
+      "intro": "A Grain Weevil gnaws at the road. Every row that falls off your page, it spits back at you."
+    },
+    "win": "Cleared. Precise ink, nothing spilled.",
+    "fled": "It scatters into the grass. Next time, fewer rows.",
+    "lost": "You stumble back to the road, tired but whole."
   }
 }

@@ -91,8 +91,9 @@ def test_the_dummy_is_one_new_row_weak_to_fire_with_no_spells():
     assert conn.execute("SELECT name, weakness FROM enemies").fetchall() == \
         [("Training Dummy", "Fire")]
     assert conn.execute("SELECT COUNT(*) FROM foe_spells").fetchone() == (0,)
-    full = build_db()
-    assert full.execute("SELECT COUNT(*) FROM enemies").fetchone() == (3,)
+    full = build_db()                    # every foe of the catalogue, minor encounters too
+    names = [r[0] for r in full.execute("SELECT name FROM enemies")]
+    assert names[:3] == ["Asterisk Slime", "Sir Wherewell", "Training Dummy"]
 
 
 # ------------------------------------------------------------------ the flow

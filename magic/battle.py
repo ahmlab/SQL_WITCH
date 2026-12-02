@@ -61,7 +61,8 @@ class Battle:
                  ada_runes: set[str] | None = None, level: int | None = None,
                  foe_opens: bool = True, codex: Codex | None = None,
                  scrolls: dict[str, str] | None = None, ada_name: str | None = None,
-                 fatigue: Fatigue | None = None, inventory: dict[str, int] | None = None):
+                 fatigue: Fatigue | None = None, inventory: dict[str, int] | None = None,
+                 max_rounds: int | None = None, rules_of: dict | None = None):
         self.guardian: Guardian = GUARDIANS[guardian]
         g = self.guardian
         # One random generator for the whole battle: same seed, same battle (design doc 5.10).
@@ -93,6 +94,10 @@ class Battle:
         self.fatigue = fatigue
         self.fainted = False                   # spent: she faints when the fight ends
         self.looked: set[str] = set()          # tables Ada has looked at (Insight, once each)
+        # A minor encounter (data/encounters): it scatters after max_rounds ("fled": no loss,
+        # no reward), and its rules react to the Rule of the Page.
+        self.max_rounds = max_rounds
+        self.encounter_rules = dict(rules_of or {})
         self._start_round()
 
     # ------------------------------------------------------------ whose turn
@@ -151,6 +156,8 @@ class Battle:
         else:
             self.broken_round = None
         self.winner = rules.end_of_round(self.state)
+        if not self.winner and self.max_rounds and turn >= self.max_rounds:
+            self.winner = "fled"                       # the swarm scatters: nobody lost
         gained = {"ada": self.state.ada.mp - before["ada"],
                   "foe": self.state.foe.mp - before["foe"]}
         self.last_round = RoundEnd(turn, gained, self.winner)
@@ -211,6 +218,8 @@ class Battle:
                 report.codex.append(technique)
             self.state.ada.runes.add(technique)
         self.spellbook.note(sql, bool(report.casts))
+        if report.overflow and self.encounter_rules:
+            self._overflow_rules(report)
         if report.scry:
             self._insight(report)
         if self.fatigue is not None:
@@ -243,6 +252,20 @@ class Battle:
         sync_state(self.conn, self.state)
         if self.codex.unlock(INSIGHT["codex"]):
             report.codex.append(INSIGHT["codex"])
+
+    def _overflow_rules(self, report: CastReport) -> None:
+        """A minor encounter's lesson about the page: what spills off it feeds the foe or
+        hurts the witch (data/encounters/*.json, rules)."""
+        lost = report.overflow
+        if self.encounter_rules.get("overflow_heals") and self.state.foe.alive:
+            healed = rules.heal(self.state.foe, lost * self.encounter_rules["overflow_heals"])
+            report.events.append(("overflow_heals", self.state.foe.name, healed))
+        if self.encounter_rules.get("overflow_hurts"):
+            ada = self.state.ada
+            hurt = min(ada.hp, lost * self.encounter_rules["overflow_hurts"])
+            ada.hp -= hurt
+            report.events.append(("overflow_hurts", ada.name, hurt))
+        sync_state(self.conn, self.state)
 
     def inventory(self) -> dict[str, int]:
         """The satchel as it stands now (the save keeps it after the battle)."""

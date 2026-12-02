@@ -1,0 +1,16 @@
+{
+  "_comment": "Minor encounters on the road out of Asteria (prompt 08 §4, plan §5.3): one- or two-round fights on the full battle pipeline, each built around one technique (concept, from data/concepts.json). foe_id: its row in data/foes.csv and spells in data/foe_spells.csv. pattern: the SQL it casts, one per turn, in order (ai/scripted.py; {foe_id} is filled in). rounds: after this many rounds it scatters (no loss, no reward). rules: overflow_heals (each castable row lost past the page heals it by this much), overflow_hurts (each one hurts the witch by this much). Text: encounter.<id>.name/.intro/.win/.fled in data/i18n/en.json.",
+  "region": "asteria",
+  "encounters": [
+    {"id": "ink_mites", "concept": "LIMIT", "foe_id": 10, "level": 1, "rounds": 2,
+     "rules": {"overflow_heals": 10},
+     "pattern": ["SELECT name FROM foe_spells WHERE foe_id = {foe_id} LIMIT 1",
+                 "SELECT name FROM foe_spells WHERE foe_id = {foe_id} LIMIT 2"],
+     "reward": {"coins": 3}},
+    {"id": "grain_weevil", "concept": "LIMIT", "foe_id": 11, "level": 1, "rounds": 2,
+     "rules": {"overflow_hurts": 4},
+     "pattern": ["SELECT name FROM foe_spells WHERE foe_id = {foe_id} LIMIT 1",
+                 "SELECT name FROM foe_spells WHERE foe_id = {foe_id} LIMIT 1"],
+     "reward": {"items": {"Ether": 1}}}
+  ]
+}

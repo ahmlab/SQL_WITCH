@@ -1,0 +1,58 @@
+# Practice between guardians
+
+Guardians are lessons; practice is everything between them (plan §5.3, prompt 08 §4). All of it
+is checked by the *result* of the player's query, never by its text, so any query that reaches
+the answer is right. Code: `magic/practice.py` (rules), `engine/practice.py` (the notice board
+and the puzzle desk), `ai/scripted.py` and `engine/encounter.py` (minor encounters),
+`tools/check_concepts.py` (the concept map).
+
+## Puzzles (`data/puzzles/<region>.json`)
+
+A region file has shared `tables` (inline `columns` and `rows`, or a `csv` in
+`data/puzzles/tables/`) and a list of `puzzles`. Each puzzle:
+
+| field | meaning |
+|---|---|
+| `id`, `kind` | scrying, riddle, cloze, request, golf or quest |
+| `concept` | the technique it exercises (an id of `data/concepts.json`) |
+| `tables` | which shared tables it can read |
+| `reference` | the puzzle's own query: its result is the answer |
+| `goal` | `value` (the first cell), `set` with `key` (exactly those values of that column), `contains` with `key` and `costs` (query golf: the result must hold them) |
+| `template` | cloze only: the carved query with one `____`; the player writes only the blank |
+| `draft` | what the editor starts with |
+| `speaker`, `hints`, `reveal_after`, `reward` | who asks; how many hint keys; after how many wrong answers the reference is shown; coins and items paid on the first solve |
+
+Text lives in `data/i18n/en.json`: `practice.<id>.title`, `.prompt`, `.hint.1`, `.hint.2`,
+`.done`. A wrong answer costs `rise.wrong_answer` Fatigue (`data/fatigue.json`) and shows the
+next hint; nothing ever blocks the way (after `reveal_after` wrong answers the answer is shown).
+
+**Query golf** scores the rows returned and the MP they would cost (every row naming a spell of
+the `costs` table pays its `mp_cost`); the companion's `reference` is par, and it is shown
+afterwards and recorded in the Codex. It never measures time or keystrokes.
+
+**Quests** are the Hearth's notice board: three per region, with rewards.
+
+**The Dummy's board** (`data/puzzles/dummy_board.json`): every day a seeded table of crates and
+one goal from `templates` (the question is `practice.board.<id>`). No stakes, no Fatigue.
+
+## Minor encounters (`data/encounters/<region>.json`)
+
+One- or two-round fights on the full battle pipeline, each tagged with a `concept`. A foe has a
+row in `data/foes.csv` and spells in `data/foe_spells.csv`; `pattern` is the SQL it casts, turn
+by turn; `rounds` is how long before it scatters; `rules` are its lesson (`overflow_heals`,
+`overflow_hurts`: what spills off the page feeds it or hurts the witch); `reward` is paid on a
+win. Text: `encounter.<id>.name` and `.intro`. Each visit has its own seed.
+
+## The concept map (`data/concepts.json`)
+
+Every concept lists the region and guardian that teach it, two minor encounters, a puzzle that
+combines it with the previous concept, a later guardian whose fight it helps, and a real-world
+counterpart (`codex.counterpart.<id>`). A concept marked `built` must have all of them in the
+data; `partial` or `planned` ones may name `planned:<id>` until they exist. Run
+`python tools/check_concepts.py`: it fails (and so does the test suite) when a concept lacks a
+recurrence, a reference is missing, or an encounter exercises a concept not yet taught.
+
+## Trickster goals
+
+The notice board lists the trickster goals of `data/tricks.json` as `???` until the player
+finds them in a fight; then it shows the guardian's line.

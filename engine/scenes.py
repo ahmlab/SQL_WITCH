@@ -875,7 +875,7 @@ class BattleScene(Scene):
                                        ada_name=CATALOG.player["name"],
                                        fatigue=game.fatigue, inventory=self._satchel(game))
         # The guardian's body on screen, steered towards whatever its brain orders.
-        home = steering.Vec(*HOME[guardian])
+        home = steering.Vec(*HOME.get(guardian, HOME["slime"]))
         self.body = steering.Kinematic(home, max_speed=75 if guardian == "knight" else 55)
         self.places = {"home": steering.Kinematic(home),
                        "front": steering.Kinematic(steering.Vec(*FRONT)),
@@ -1522,7 +1522,7 @@ class BattleScene(Scene):
                                  "seconds": round(self.time / 1000, 1), "rewinds": self.rewinds,
                                  "tricks": self.tricks_found, "scrolls": self.scrolls_made,
                                  "retries": self.game.state.retries.get(self.key, 0)}
-            self.game.switch(ResultScene(self.game, self.battle))
+            self.finish()
         elif turn == "foe":
             self.foe_turn()
         elif turn == "ada":
@@ -1585,9 +1585,9 @@ class BattleScene(Scene):
                                 self.shown_relevance, self.body.velocity.length() > 5)
         else:
             draw_backdrop(canvas)
-            home = HOME[self.key]
+            home = HOME.get(self.key, HOME["slime"])
             gfx.ellipse(canvas, GROUND_SHADOW, (home[0] - 28, home[1] + 12, 56, 10))
-            draw_slime(canvas, self.foe_xy(), self.time, flash, state.foe.exhausted, fainted)
+            self.draw_foe_body(canvas, flash, fainted)
         # Seen from behind, standing at the bottom left of the battlefield.
         draw_protagonist(self.game, canvas, ADA_FEET,
                          self.flash["ada"] > 0 and (self.time // 40) % 2 == 0,
@@ -1616,6 +1616,14 @@ class BattleScene(Scene):
         if self.game.debug:
             self._draw_debug(canvas)
         self.guide.draw(canvas, self.time)
+
+    def draw_foe_body(self, canvas, flash: bool, fainted: bool) -> None:
+        draw_slime(canvas, self.foe_xy(), self.time, flash, self.battle.state.foe.exhausted,
+                   fainted)
+
+    def finish(self) -> None:
+        """The fight is over: the result screen (a minor encounter goes back to the road)."""
+        self.game.switch(ResultScene(self.game, self.battle))
 
     def _closed_reason(self) -> str:
         whose = self.battle.whose_turn
@@ -1910,6 +1918,10 @@ class ResultScene(Scene):
             game.record_battle(dict(getattr(battle, "stats", {}) or
                                     {"guardian": self.key, "result": battle.winner,
                                      "rounds": battle.state.turn}))
+        found = [r["trick"] for r in getattr(battle, "rewards", []) if r.get("trick")]
+        if found:                       # trickster goals found: the notice board shows them
+            known = game.state.story.setdefault("tricks_found", [])
+            known.extend(tid for tid in found if tid not in known)
         self.saved = False
         if self.won and self.key in ORDER:
             # Autosave after every guardian defeated (D12): the runes it grants are kept, and

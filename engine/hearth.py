@@ -114,7 +114,8 @@ class HearthScene:
                         lambda cid=cid: self.talk(cid)))
         due = len(h.letters_due())
         out.append((t("hearth.letters", count=due), self.letters))
-        out += [(t("hearth.stall"), self.stall), (t("hearth.mirror"), self.mirror),
+        out += [(t("hearth.practice"), self.practice),
+                (t("hearth.stall"), self.stall), (t("hearth.mirror"), self.mirror),
                 (t("hearth.shelf"), self.shelf), (t("hearth.backup"), self.backup),
                 (t("hearth.leave"), self.leave)]
         return out
@@ -195,6 +196,10 @@ class HearthScene:
         self.game.switch(QueryDesk(self.game, "hearth.stall_title", "hearth.stall_prompt",
                                    shop._db(), Shop.draft(), run, self._back_here,
                                    speaker="Shopkeeper", purse=lambda: shop.coins))
+
+    def practice(self) -> None:
+        from engine.practice import BoardScene
+        self.game.switch(BoardScene(self.game, self._back_here))
 
     def mirror(self) -> None:
         from engine.creator import CreatorScene
@@ -335,9 +340,9 @@ class QueryDesk:
         self.time += dt
 
     def submit(self, sql: str) -> None:
+        self.error = False                        # run() may set it: a wrong answer
         try:
             self.columns, self.rows, line, done = self.run(sql)
-            self.error = False
             self.line = line or t(self.prompt_key)
             self.game.audio.play("cast" if done else "scry")
             if done:

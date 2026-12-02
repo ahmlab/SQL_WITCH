@@ -19,3 +19,8 @@ foe_id,name,element,power,mp_cost,kind
 2,Dispelling Cut,Tide,0,4,dispel
 # Sir Wherewell's Aegis (data/pressure.json): power = rounds every spell bounces off.
 2,Oath of Stone,Arcane,4,5,aegis
+# Ink Mites: they drink spilled ink (data/encounters/asteria.json: overflow heals them).
+10,Blot Bite,Nature,6,2,attack
+10,Smudge,Nature,5,2,attack
+# Grain Weevil: it gnaws whatever falls off the page (overflow hurts the witch).
+11,Husk Spit,Earth,7,2,attack
