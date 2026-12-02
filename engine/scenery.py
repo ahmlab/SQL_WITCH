@@ -485,3 +485,32 @@ def draw_scribe(canvas, centre, time: int, flash: bool, fainted: bool, wrong: in
     gfx.line(canvas, render.INK, (x + 6, y + 6), (x + 16 + sway, y - 18), 1)
     gfx.polygon(canvas, render.CREAM, [(x + 14 + sway, y - 16), (x + 22 + sway, y - 26),
                                        (x + 17 + sway, y - 13)])
+
+
+# ------------------------------------------------------------------ Act 2: the Hoarder
+
+JUNK_COLOURS = (render.BARK, render.SLATE, render.LEATHER, render.SAND, render.AMBER)
+
+
+def draw_hoarder(canvas, centre, time: int, flash: bool, fainted: bool,
+                 items: list | None = None) -> None:
+    """A little hunched hoarder with a sack, half buried in a pile of junk that grows with
+    every row of clutter (a keepsake glints gold)."""
+    x, y = centre
+    items = items or []
+    for i, item in enumerate(items[:14]):                # the pile, row by row
+        px = x - 30 + (i * 17) % 60
+        py = y + 18 - (i // 4) * 6
+        colour = render.GOLD if ("'s " in str(item)) else JUNK_COLOURS[i % len(JUNK_COLOURS)]
+        gfx.rect(canvas, colour, (px, py, 9 + i % 3 * 2, 5))
+        gfx.rect(canvas, render.INK, (px, py, 9 + i % 3 * 2, 5), 1)
+    if fainted:
+        return
+    body = render.WHITE if flash else render.FOREST
+    bob = 1 if (time // 250) % 2 else 0
+    gfx.circle(canvas, body, (x, y + 2 + bob), 8)
+    gfx.circle(canvas, render.PEACH, (x - 3, y - 6 + bob), 4)
+    gfx.circle(canvas, render.INK, (x - 4, y - 7 + bob), 0.75)
+    gfx.circle(canvas, render.INK, (x - 1.5, y - 7 + bob), 0.75)
+    gfx.circle(canvas, render.SAND, (x + 9, y - 2 + bob), 6)          # the sack over a shoulder
+    gfx.line(canvas, render.BARK, (x + 6, y - 6 + bob), (x + 11, y - 8 + bob))

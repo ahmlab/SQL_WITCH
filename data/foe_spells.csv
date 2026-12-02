@@ -32,3 +32,7 @@ foe_id,name,element,power,mp_cost,kind
 21,Red Ink,Arcane,15,3,attack
 21,Decree of Pain,Arcane,26,6,attack
 21,Wax Seal,Arcane,24,5,ward
+# The Hoarder: his room absorbs spells; Junk Slide hits harder the more clutter there is.
+22,Dust Cloud,Earth,10,3,attack
+22,Junk Slide,Earth,14,6,attack
+22,Pile Up,Earth,20,5,ward

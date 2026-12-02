@@ -1098,6 +1098,12 @@ class BattleScene(Scene):
                 else:
                     self.say(t(f"battle.{effect}", name=name), 800, None,
                              "ward_up" if effect == "summon" else "cast")
+            elif kind == "keepsake_lost":
+                self.say(t("battle.keepsake_lost", item=event[1], owner=event[2], amount=event[3]),
+                         1200, self._hit("ada", event[3], False), "deflect")
+            elif kind == "delete_without_where":
+                self.say(t("battle.delete_without_where"), 1100, None, "fizzle",
+                         speaker="Grimoire")
             elif kind == "aegis":
                 self.say(t("battle.aegis_up", spell=event[2], amount=event[4]), 1100, None,
                          "ward_up")
@@ -1646,6 +1652,10 @@ class BattleScene(Scene):
             scenery.draw_graveyard(canvas)
             scenery.draw_gravedigger(canvas, self.foe_xy(), self.time, flash, fainted,
                                      state.summons.get("minions", 0), state.allies)
+            return
+        if self.key == "hoarder":
+            scenery.draw_hoarder(canvas, self.foe_xy(), self.time, flash, fainted,
+                                 state.summons.get("items", []))
             return
         if self.key == "scribe":
             scenery.draw_scribe(canvas, self.foe_xy(), self.time, flash, fainted,

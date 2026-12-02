@@ -40,3 +40,15 @@ softmax (`ai/scribe.py`): rewrite grows more useful the more decrees are true, D
 the more are wrong. Balance (sim): competent about 72%, attack-only 0%. Trick: burn his notes
 (`DELETE FROM scribe_notes`) and he can no longer remember his lies (`burn_notes`). Knobs:
 `decree_buff`, his HP and spells in the CSVs, `TEMPERATURE` and the utilities.
+
+## The Hoarder (DELETE)
+
+He fills `clutter` from his `heap` (an `INSERT ... SELECT` of his own); every row absorbs spells
+(`clutter_shield`) and makes his own spells heavier (`clutter_power`). The witch clears the room
+with DELETE, precisely: rows with `keepsake = 1` are people's treasures, and deleting one costs
+`keepsake_penalty` HP and a line she will remember. A DELETE without a WHERE is announced as a
+tragedy (the Rule of the Page still saves most of the room). His brain is a state machine
+(hoarding, guarding, lashing, sulking) with a planner for *what* to hoard (`ai/hoarder.py`): if
+she deletes precisely, he hides keepsakes among the junk; if she is careless, he piles bulk.
+Balance (sim): competent about 70%, attack-only 0%. Trick: empty his heap and he has nothing
+left to keep (`empty_heap`).

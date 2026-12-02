@@ -70,7 +70,8 @@
     "shadow_book": "Wait... that is not my book. It is your view of my book! Well played, witch.",
     "read_my_mind": "You read my own query from query_log before I cast it again? Clever.",
     "grave_trigger": "A trigger on my minions? Every one I raise lies back down. ...That is cheating. That is brilliant.",
-    "burn_notes": "My notes! Where are my notes? I cannot remember what I made up!"
+    "burn_notes": "My notes! Where are my notes? I cannot remember what I made up!",
+    "empty_heap": "My heap... is empty? There is nothing left to keep. ...It feels lighter."
   },
   "codex": {
     "unlocked": "Codex: {technique}",
@@ -158,7 +159,7 @@
       },
       "DELETE": {
         "title": "DELETE: let go, carefully",
-        "text": "DELETE FROM ... WHERE ... removes rows. Without WHERE it removes every row.",
+        "text": "DELETE FROM clutter WHERE keepsake = 0 removes only the rows the WHERE names. Without a WHERE, DELETE removes everything: in Codd the page saves you; in a real database nothing does, except a backup. Analysts delete duplicates, test rows and data a person asked to be forgotten, always precisely.",
         "dialects": "Same; TRUNCATE in PostgreSQL and MySQL empties a table faster."
       },
       "DROP": {
@@ -335,7 +336,9 @@
     "locked": "{spell}: that weakness is carved in stone.",
     "ally_banishes": "{name} drives {foe} back into its grave.",
     "ally_strikes": "{name} strikes: {damage}",
-    "minion_strikes": "{name} claws at you: {damage}"
+    "minion_strikes": "{name} claws at you: {damage}",
+    "keepsake_lost": "{item} was {owner}'s. It is gone. (-{amount} HP)",
+    "delete_without_where": "A DELETE without a WHERE. The page saved most of it."
   },
   "panel": {
     "_help": "The battle screen's panels and buttons. Short: they sit in small boxes.",

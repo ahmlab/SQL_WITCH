@@ -82,6 +82,9 @@ class Battle:
         self.state.foe.runes = set(g.runes)
         self.state.weakness_locked = g.weakness_locked
         self.fight_rules = dict(g.rules)
+        self.state.rules = dict(g.rules)
+        self.cleared_last = 0                  # clutter rows Ada deleted on her last cast
+        self.careful = False                   # did she spare every keepsake so far?
         self.chart = rules.load_type_chart(self.conn)
         self.brain = brain if brain is not None else g.make_brain(self.conn)
         self.foe_opens = foe_opens
@@ -139,6 +142,18 @@ class Battle:
         """Put what the foe's own tables hold on the state (brains read only the state), and
         the shield its minions give it."""
         if not self.fight_rules:
+            return
+        if "clutter_shield" in self.fight_rules:
+            try:
+                items = [r[0] for r in self.conn.execute("SELECT item FROM clutter")]
+                heap = [dict(zip(("item", "owner", "keepsake", "bulk"), r)) for r in
+                        self.conn.execute("SELECT item, owner, keepsake, bulk FROM heap")]
+            except Exception:
+                items, heap = [], []
+            self.state.summons = {"clutter": len(items), "items": items, "heap": heap,
+                                  "cleared_last": self.cleared_last, "careful": self.careful}
+            self.state.shield = 1 / (1 + self.fight_rules["clutter_shield"] * len(items))
+            self.state.foe_power = 1 + self.fight_rules.get("clutter_power", 0) * len(items)
             return
         if "decree_buff" in self.fight_rules:
             total = self._count("SELECT COUNT(*) FROM decrees")
@@ -295,6 +310,11 @@ class Battle:
                 report.codex.append(technique)
             self.state.ada.runes.add(technique)
         self.spellbook.note(sql, bool(report.casts))
+        if "clutter_shield" in self.fight_rules:
+            cleared = [e for e in report.events if e[0] == "write_effect" and e[2] == "clear"]
+            self.cleared_last = len(cleared)
+            if cleared:
+                self.careful = not any(e[4].get("keepsake") for e in cleared)
         self.perceive_summons()
         if report.overflow and self.encounter_rules:
             self._overflow_rules(report)

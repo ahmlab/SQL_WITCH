@@ -91,6 +91,13 @@ class Bot:
         """Act 2: summon allies from villagers when minions outnumber them."""
         rules_ = battle.guardian.rules
         state = battle.state
+        if "clutter_shield" in rules_:
+            junk = self._rows(battle, "SELECT COUNT(*) FROM clutter WHERE keepsake = 0")
+            junk = junk[0][0] if junk else 0
+            rows = min(junk, battle.page_rows())
+            if junk >= 3 and state.ada.mp >= 2 * rows:
+                return "DELETE FROM clutter WHERE keepsake = 0"
+            return None
         if "decree_buff" in rules_:
             wrong = state.summons.get("wrong", 0)
             rows = min(wrong, battle.page_rows())

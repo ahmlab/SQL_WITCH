@@ -1,0 +1,24 @@
+{
+  "_comment": "The Hoarder (prompt 09, Act 2, DELETE). clutter: what fills the room; every row absorbs spells (damage / (1 + clutter_shield x rows)). Some rows are keepsakes (keepsake = 1): people's treasures; deleting one breaks the witch's heart (keepsake_penalty HP) and the town remembers. clutter_power: his spells hit 1 + this x rows harder (the room is his weapon). heap: what he hoards from, one or two rows a turn (ai/hoarder.py plans which). docs/GUARDIANS.md.",
+  "key": "hoarder",
+  "foe_id": 22,
+  "level": 4,
+  "region": "hoardmoor",
+  "concept": "DELETE",
+  "signature": "DELETE",
+  "runes": ["INSERT", "DELETE", "WHERE", "LIMIT"],
+  "ada_runes": ["LIMIT", "WHERE", "INSERT", "UPDATE"],
+  "script": "act2",
+  "weakness_locked": false,
+  "tables": {
+    "clutter": {"columns": ["id", "item", "owner", "keepsake", "bulk"],
+                "rows": [[1, "broken chair", null, 0, 3], [2, "rusty pot", null, 0, 2], [3, "Tilly's rag doll", "Tilly", 1, 1],
+                         [4, "old newspapers", null, 0, 4], [5, "cracked lantern", null, 0, 2], [6, "Mab's wedding ring", "Mab", 1, 1]]},
+    "heap": {"columns": ["item", "owner", "keepsake", "bulk"],
+             "rows": [["mouldy sack", null, 0, 3], ["bent spoon", null, 0, 1], ["Jory's first coin", "Jory", 1, 1],
+                      ["dead clock", null, 0, 3], ["moth-eaten coat", null, 0, 2], ["box of string", null, 0, 2],
+                      ["Tilly's drawing", "Tilly", 1, 1], ["three left boots", null, 0, 3], ["sack of buttons", null, 0, 2],
+                      ["grandfather's pipe", "Mab", 1, 1], ["wobbly table", null, 0, 4], ["empty jars", null, 0, 2]]}
+  },
+  "rules": {"clutter_shield": 0.35, "keepsake_penalty": 12, "clutter_power": 0.3}
+}

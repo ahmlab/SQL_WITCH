@@ -26,7 +26,7 @@
     {"id": "UPDATE", "region": "scriptorium", "guardian": "scribe", "status": "partial",
      "encounters": ["planned:wrong_sign", "planned:misnamed_imp"], "puzzle": "planned:fix_decree",
      "later_guardian": "planned:architect"},
-    {"id": "DELETE", "region": "hoardmoor", "guardian": "planned:hoarder", "status": "planned",
+    {"id": "DELETE", "region": "hoardmoor", "guardian": "hoarder", "status": "partial",
      "encounters": ["planned:dust_bunnies", "planned:duplicate_ghost"], "puzzle": "planned:clear_clutter",
      "later_guardian": "planned:chronomancer"},
     {"id": "TRANSACTION", "region": "clocktower", "guardian": "planned:chronomancer", "status": "planned",

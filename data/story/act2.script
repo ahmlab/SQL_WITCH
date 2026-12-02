@@ -13,3 +13,10 @@ Grimoire: The Scriptorium. Every law of the town is carved here, and the town ob
 The Cursed Scribe: Welcome. Read the decrees: the bread tax is ten coins, Mr Oake is guilty, and my pay is five hundred.
 The Cursed Scribe: Change a word, if you dare. I keep notes. I will carve it back.
 Grimoire: The archive keeps what is true. Read it first; then UPDATE the stone, as many rows as the page can hold.
+
+== hoarder_intro ==
+[scene glade] [sfx rune]
+Grimoire: Hoardmoor. The town disappeared under its own things. Somewhere in here there is a road, a doll, a ring.
+The Hoarder: Visitors! Don't touch anything. Everything is important. Everything is mine.
+The Hoarder: Every turn I bring more. The more I have, the less your little spells can find me.
+Grimoire: DELETE clears rows. Precisely: read clutter first, and keep what belongs to someone.

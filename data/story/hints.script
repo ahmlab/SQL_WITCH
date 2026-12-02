@@ -110,6 +110,26 @@ The Cursed Scribe: So many corrections, and only four fit on your page. I can re
 == scribe_stuck ==
 The Cursed Scribe: Silence. Good. Silence is how a lie becomes a fact.
 
+# ------------------------------------------------------------------ the Hoarder (Act 2)
+
+== hoarder_clutter ==
+The Hoarder: Mine. All of it. Every chair, every spoon, every row. Your spells get lost in here, don't they?
+
+== hoarder_enemies ==
+The Hoarder: You want to see my row? Look under the newspapers. No, the other newspapers.
+
+== hoarder_items ==
+The Hoarder: What's in your satchel? Can I have it? I'll keep it safe. Forever.
+
+== hoarder_world ==
+The Hoarder: You threw everything away! Even the doll! Even the ring! Do you even know whose they were?
+
+== hoarder_overflow ==
+The Hoarder: Too many rows, witch. Now you know how I feel every morning.
+
+== hoarder_stuck ==
+The Hoarder: Thinking about what to keep? Keep everything. That is my advice. That is all my advice.
+
 # ------------------------------------------------------------------ the Grimoire
 
 == grimoire_world_nudge ==
@@ -135,6 +155,12 @@ Grimoire: His strength is wrong facts. Compare decrees with the archive: every r
 
 == grimoire_decrees_shape ==
 Grimoire: Set them right in one cast: {rune UPDATE} decrees SET value = (SELECT value FROM archive WHERE archive.subject = decrees.subject).
+
+== grimoire_clutter_nudge ==
+Grimoire: Every row in clutter soaks up a spell. Clear it, but look first: some of those rows belong to people.
+
+== grimoire_clutter_shape ==
+Grimoire: Only the junk: {rune DELETE} FROM clutter {rune WHERE} keepsake = 0. Never a DELETE without a WHERE.
 
 == grimoire_heal_shape ==
 Grimoire: Your HP is low. Read the herb from your items: {rune SELECT} name FROM items {rune WHERE} name = 'Healing Herb'.

@@ -418,8 +418,15 @@ def _write(conn, state, caster, changes, before, report) -> None:
             state.allies.append(ally)
         elif effect == "hex" and row.get("id") == state.foe_id:
             state.foe.weakness = state.foe.hex = row.get("weakness")
+        elif effect == "clear" and row.get("keepsake"):
+            # Someone's treasure: it is gone, and it hurts (data/guardians/hoarder.json).
+            hurt = min(me.hp - 1, int(state.rules.get("keepsake_penalty", 0))) if me.hp > 1 else 0
+            me.hp -= max(0, hurt)
+            report.events.append(("keepsake_lost", row.get("item"), row.get("owner"), hurt))
         report.casts.append(Cast(i, str(row.get("name", change.table)), me.name, effect))
         report.events.append(("write_effect", i, effect, change.table, row))
+    if any(s.verb == "delete" and "where" not in report.sql.lower() for s in report.statements):
+        report.events.append(("delete_without_where",))   # a tragedy, even when the page saves her
     report.events.append(("mp", me.name, report.mp_before, me.mp))
     if report.overflow:
         report.events.append(("overflow", report.overflow))
