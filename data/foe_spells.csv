@@ -36,3 +36,7 @@ foe_id,name,element,power,mp_cost,kind
 22,Dust Cloud,Earth,10,3,attack
 22,Junk Slide,Earth,14,6,attack
 22,Pile Up,Earth,20,5,ward
+# The Chronomancer: out of time's reach while the clock lies (data/guardians/chronomancer.json).
+23,Tick,Arcane,22,3,attack
+23,Tock,Arcane,39,6,attack
+23,Borrowed Hour,Arcane,26,6,heal

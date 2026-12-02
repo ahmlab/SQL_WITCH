@@ -63,7 +63,8 @@ class Battle:
                  foe_opens: bool = True, codex: Codex | None = None,
                  scrolls: dict[str, str] | None = None, ada_name: str | None = None,
                  fatigue: Fatigue | None = None, inventory: dict[str, int] | None = None,
-                 max_rounds: int | None = None, rules_of: dict | None = None):
+                 max_rounds: int | None = None, rules_of: dict | None = None,
+                 backups: dict | None = None):
         self.guardian: Guardian = GUARDIANS[guardian]
         g = self.guardian
         # One random generator for the whole battle: same seed, same battle (design doc 5.10).
@@ -74,6 +75,14 @@ class Battle:
         if g.tables:            # its fight's own tables (data/guardians): graves, allies...
             from magic.practice import add_tables
             add_tables(self.conn, g.tables)
+            if g.rules.get("time_lock"):
+                # The truth, kept in a state he never saw: her Hearth backup (a world backup
+                # carries the town's history), or, without one, Esme's almanac.
+                name = g.rules["backup_table"] if backups else g.rules["fallback_table"]
+                add_tables(self.conn, {name: g.truth or g.tables["clock"]})
+                self.truth_table = name
+        self.initial_tables = {r[0] for r in self.conn.execute(
+            "SELECT name FROM sqlite_master WHERE type = 'table'")}
         if ada_name:            # the protagonist's name (prompt 06): it lives in the witch row
             self.conn.execute("UPDATE witch SET name = ?", (ada_name,))
         self.state = load_state(self.conn, foe_id=g.foe_id, seed=seed)
@@ -143,6 +152,9 @@ class Battle:
         the shield its minions give it."""
         if not self.fight_rules:
             return
+        if self.fight_rules.get("time_lock"):
+            self._perceive_clock()
+            return
         if "clutter_shield" in self.fight_rules:
             try:
                 items = [r[0] for r in self.conn.execute("SELECT item FROM clutter")]
@@ -170,6 +182,44 @@ class Battle:
         self.state.summons = {"minions": minions, "graves_left": graves}
         per = self.fight_rules.get("shield_per_minion", 0)
         self.state.shield = 1 / (1 + per * minions) if per else 1.0
+
+    def _perceive_clock(self) -> None:
+        truth = getattr(self, "truth_table", None)
+        hours = self._count("SELECT COUNT(*) FROM clock")
+        wrong = self._count(f'SELECT COUNT(*) FROM "{truth}" t LEFT JOIN clock c ON c.hour = t.hour '
+                            "WHERE c.event IS NOT t.event") if truth else hours
+        try:
+            now = {r[0] for r in self.conn.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table'")}
+        except Exception:
+            now = set()
+        watched = []
+        for table in sorted(now - self.initial_tables):
+            try:
+                cols = {r[1] for r in self.conn.execute(f'PRAGMA table_info("{table}")')}
+            except Exception:
+                continue
+            if {"hour", "event"} <= cols:
+                watched.append(table)            # a copy she made in the fight: he saw it
+        self.state.summons = {"wrong": wrong, "hours": max(hours, 8), "watched": watched}
+        self.state.shield = 0.0 if wrong else 1.0     # out of time's reach while the clock lies
+
+    def _paradox(self, before_wrong: int, report: CastReport) -> None:
+        """Her cast left the clock exactly as the backup says: the paradox strikes him."""
+        r = self.fight_rules
+        if not r.get("time_lock") or before_wrong == 0 or self.state.summons.get("wrong", 1):
+            return
+        ada, foe = self.state.ada, self.state.foe
+        if ada.mp < r.get("paradox_mp", 0):
+            report.events.append(("paradox_weak",))
+            return
+        ada.mp -= r.get("paradox_mp", 0)
+        damage = min(foe.hp, round(foe.max_hp * r.get("paradox_damage", 0.25)))
+        foe.hp -= damage
+        report.events.append(("paradox", foe.name, damage))
+        if not foe.alive:
+            report.events.append(("faint", foe.name))
+        sync_state(self.conn, self.state)
 
     def _round_hooks(self) -> list[tuple]:
         """The end of a round in a fight with summons: allies banish minions (or strike),
@@ -288,6 +338,7 @@ class Battle:
         self.last_round = None
         snap = self.world.snapshot(self.state)                 # the way back, taken first
         self.perceive_summons()
+        wrong_before = self.state.summons.get("wrong", 0)
         try:
             report = resolve(self.conn, self.state, sql, "ada", self.rng, self.chart,
                              page_rows=self.page_rows())
@@ -310,6 +361,9 @@ class Battle:
                 report.codex.append(technique)
             self.state.ada.runes.add(technique)
         self.spellbook.note(sql, bool(report.casts))
+        if self.fight_rules.get("time_lock"):
+            self.perceive_summons()
+            self._paradox(wrong_before, report)
         if "clutter_shield" in self.fight_rules:
             cleared = [e for e in report.events if e[0] == "write_effect" and e[2] == "clear"]
             self.cleared_last = len(cleared)

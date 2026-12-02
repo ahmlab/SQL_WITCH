@@ -52,3 +52,21 @@ tragedy (the Rule of the Page still saves most of the room). His brain is a stat
 she deletes precisely, he hides keepsakes among the junk; if she is careless, he piles bulk.
 Balance (sim): competent about 70%, attack-only 0%. Trick: empty his heap and he has nothing
 left to keep (`empty_heap`).
+
+## The Chronomancer (transactions and backups)
+
+He rewrites the town's history in `clock` every turn, in one transaction block (his book
+teaches BEGIN ... COMMIT), and any copy of the clock the witch makes during the fight (he
+watches). While any hour lies he is out of time's reach (`time_lock`: spells do nothing). The
+truth survives only in a state he never saw: the witch's world backup from the Hearth (the fight
+adds it as `hearth_backup`; without one, Esme's `almanac`). When her cast leaves the clock
+exactly as the backup says, the paradox strikes him (`paradox_damage` of his HP, for
+`paradox_mp` MP). His brain is Monte Carlo tree search over snapshots of a small model of the
+fight (`ai/chronomancer.py`). Balance (sim): competent about 72%, attack-only 0%. Trick: a
+trigger on `clock` freezes time (`frozen_clock`).
+
+## Balance evidence
+
+`python -m pytest --runslow` runs each Act 2 guardian's band over 200 simulated first attempts
+(the competent bot must win 60-75%, the attack-only bot must lose); the default run checks the
+same over 40 fights.

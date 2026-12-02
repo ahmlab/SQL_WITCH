@@ -71,7 +71,8 @@
     "read_my_mind": "You read my own query from query_log before I cast it again? Clever.",
     "grave_trigger": "A trigger on my minions? Every one I raise lies back down. ...That is cheating. That is brilliant.",
     "burn_notes": "My notes! Where are my notes? I cannot remember what I made up!",
-    "empty_heap": "My heap... is empty? There is nothing left to keep. ...It feels lighter."
+    "empty_heap": "My heap... is empty? There is nothing left to keep. ...It feels lighter.",
+    "frozen_clock": "A trigger on my clock? Every hour I change, changes back. ...You froze time. I am impressed. And furious."
   },
   "codex": {
     "unlocked": "Codex: {technique}",
@@ -194,7 +195,7 @@
       },
       "TRANSACTION": {
         "title": "Transactions: all or nothing",
-        "text": "BEGIN ... COMMIT applies every statement or none; ROLLBACK undoes them.",
+        "text": "BEGIN; ... COMMIT; runs several statements as one: all of them happen, or none. A backup is a copy of the data taken before anything goes wrong; restoring it inside a transaction puts the past back whole. Analysts and engineers rely on both: a payment that happens whole or not at all, the copy that saves a company.",
         "dialects": "Same; MySQL needs the InnoDB engine."
       },
       "PRAGMA": {
@@ -338,7 +339,9 @@
     "ally_strikes": "{name} strikes: {damage}",
     "minion_strikes": "{name} claws at you: {damage}",
     "keepsake_lost": "{item} was {owner}'s. It is gone. (-{amount} HP)",
-    "delete_without_where": "A DELETE without a WHERE. The page saved most of it."
+    "delete_without_where": "A DELETE without a WHERE. The page saved most of it.",
+    "paradox": "Paradox! {foe} is caught in time: {damage}",
+    "paradox_weak": "True hours, but no MP to hold them."
   },
   "panel": {
     "_help": "The battle screen's panels and buttons. Short: they sit in small boxes.",

@@ -1,0 +1,21 @@
+{
+  "_comment": "The Chronomancer (prompt 09, Act 2, transactions and backups). clock: the town's history as he left it (four hours already lie); truth: what really happened (it is only in her backup). He rewrites the clock every turn (and any copy of it the witch makes during the fight: he watches). While any hour is wrong he is out of time's reach (time_lock: spells do nothing). The truth survives only in a state he never saw: the witch's world backup from the Hearth (the battle adds it as hearth_backup; without one, Esme's almanac). When the witch's cast leaves the clock exactly as the backup says, the paradox strikes him (paradox_damage of his HP, costing her paradox_mp MP). docs/GUARDIANS.md.",
+  "key": "chronomancer",
+  "foe_id": 23,
+  "level": 5,
+  "region": "clocktower",
+  "concept": "TRANSACTION",
+  "signature": "TRANSACTION",
+  "runes": ["UPDATE", "WHERE", "TRANSACTION", "LIMIT"],
+  "ada_runes": ["LIMIT", "WHERE", "INSERT", "UPDATE", "DELETE"],
+  "script": "act2",
+  "weakness_locked": false,
+  "tables": {
+    "clock": {"columns": ["hour", "event"],
+              "rows": [[1, "the bakery opens"], [2, "it never happened"], [3, "the market fills"], [4, "it never happened"], [5, "the bridge is mended"], [6, "it never happened"], [7, "it never happened"], [8, "the river floods"]]}
+  },
+  "truth": {"columns": ["hour", "event"],
+            "rows": [[1, "the bakery opens"], [2, "Esme winds the tower"], [3, "the market fills"], [4, "Bo drops the gear"], [5, "the bridge is mended"], [6, "lessons at the school"], [7, "the bells ring noon"], [8, "the river floods"]]},
+  "rules": {"time_lock": true, "paradox_damage": 0.1, "paradox_mp": 18, "rewrite_rows": 2,
+            "backup_table": "hearth_backup", "fallback_table": "almanac"}
+}

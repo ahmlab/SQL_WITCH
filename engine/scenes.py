@@ -874,7 +874,8 @@ class BattleScene(Scene):
         self.battle = battle or Battle(seed=game.seed, guardian=guardian, ada_runes=runes,
                                        codex=game.codex, scrolls=game.scrolls,
                                        ada_name=CATALOG.player["name"],
-                                       fatigue=game.fatigue, inventory=self._satchel(game))
+                                       fatigue=game.fatigue, inventory=self._satchel(game),
+                                       backups=game.state.backups)
         # The guardian's body on screen, steered towards whatever its brain orders.
         home = steering.Vec(*HOME.get(guardian, HOME["slime"]))
         self.body = steering.Kinematic(home, max_speed=75 if guardian == "knight" else 55)
@@ -1104,6 +1105,11 @@ class BattleScene(Scene):
             elif kind == "delete_without_where":
                 self.say(t("battle.delete_without_where"), 1100, None, "fizzle",
                          speaker="Grimoire")
+            elif kind == "paradox":
+                self.say(t("battle.paradox", foe=event[1].split()[-1], damage=event[2]), 1300,
+                         self._hit("foe", event[2], True), "shatter")
+            elif kind == "paradox_weak":
+                self.say(t("battle.paradox_weak"), 1000, None, "fizzle")
             elif kind == "aegis":
                 self.say(t("battle.aegis_up", spell=event[2], amount=event[4]), 1100, None,
                          "ward_up")
@@ -1652,6 +1658,10 @@ class BattleScene(Scene):
             scenery.draw_graveyard(canvas)
             scenery.draw_gravedigger(canvas, self.foe_xy(), self.time, flash, fainted,
                                      state.summons.get("minions", 0), state.allies)
+            return
+        if self.key == "chronomancer":
+            scenery.draw_chronomancer(canvas, self.foe_xy(), self.time, flash, fainted,
+                                      state.summons.get("wrong", 0), state.summons.get("hours", 8))
             return
         if self.key == "hoarder":
             scenery.draw_hoarder(canvas, self.foe_xy(), self.time, flash, fainted,

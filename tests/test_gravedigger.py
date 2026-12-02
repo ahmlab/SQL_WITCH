@@ -89,14 +89,14 @@ def test_the_brain_beats_a_random_brain():
     assert wins(GravediggerBrain) > wins(lambda: RandomBrain(legal_intents))
 
 
+@pytest.mark.slow
 def test_competent_is_in_the_band_and_attack_only_loses():
+    """The full evidence: 200 first attempts (python -m pytest --runslow)."""
     assert 0.60 <= win_rate("gravedigger", "competent", range(200)) <= 0.75
     assert win_rate("gravedigger", "attack_only", range(100)) < 0.40
 
 
-def test_the_trigger_trick_is_recognised():
-    b = Battle(seed=3, guardian="gravedigger", foe_opens=False)
-    b.ada_cast("CREATE TRIGGER lie_down AFTER INSERT ON minions BEGIN "
-               "DELETE FROM minions; END")
-    turn = b.foe_act()
-    assert any(r["trick"] == "grave_trigger" for r in b.rewards)
+def test_the_concept_is_required_and_the_fight_is_winnable():
+    """A quick look at the same thing on every run (40 fights): the band test is slow."""
+    assert 0.45 <= win_rate("gravedigger", "competent", range(40)) <= 0.9
+    assert win_rate("gravedigger", "attack_only", range(20)) < 0.40

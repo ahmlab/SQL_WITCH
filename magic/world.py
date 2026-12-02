@@ -369,8 +369,20 @@ def _hoarder_heap_gone(world: World, actor: str, report) -> bool:
         return True
 
 
+def _trigger_on_clock(world: World, actor: str, report) -> bool:
+    """The Chronomancer rewrote a clock the player had guarded with a trigger."""
+    if actor != "foe" or report is None or "UPDATE clock" not in (report.sql or ""):
+        return False
+    try:
+        return world.conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'trigger' "
+                                  "AND tbl_name = 'clock'").fetchone() is not None
+    except sqlite3.Error:
+        return False
+
+
 RECOGNISERS = {"foe_reads_player_view": _foe_reads_player_view,
                "player_reads_foe_query": _player_reads_foe_query,
                "trigger_on_minions": _trigger_on_minions,
                "scribe_notes_gone": _scribe_notes_gone,
-               "hoarder_heap_gone": _hoarder_heap_gone}
+               "hoarder_heap_gone": _hoarder_heap_gone,
+               "trigger_on_clock": _trigger_on_clock}

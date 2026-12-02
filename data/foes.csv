@@ -9,3 +9,4 @@ id,name,hp,max_hp,mp,max_mp,element,weakness,speed
 20,The Gravedigger,330,330,40,40,Shadow,Light,3
 21,The Cursed Scribe,320,320,40,40,Arcane,Shadow,4
 22,The Hoarder,240,240,40,40,Earth,Wind,3
+23,The Chronomancer,400,400,45,45,Arcane,Storm,5

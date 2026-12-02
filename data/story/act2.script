@@ -20,3 +20,10 @@ Grimoire: Hoardmoor. The town disappeared under its own things. Somewhere in her
 The Hoarder: Visitors! Don't touch anything. Everything is important. Everything is mine.
 The Hoarder: Every turn I bring more. The more I have, the less your little spells can find me.
 Grimoire: DELETE clears rows. Precisely: read clutter first, and keep what belongs to someone.
+
+== chronomancer_intro ==
+[scene keep] [sfx rune]
+Grimoire: The Clocktower. Esme's clocks all show different hours. Bo says the bridge was never built, and he is standing on it.
+The Chronomancer: History is a table, witch. I UPDATE it every hour. Nothing you remember is true any more.
+The Chronomancer: And while the clock lies, I am out of time's reach. Your spells cannot find me in any hour.
+Grimoire: Then we restore the hours he never saw. Remember the backup you made by the fire? Bring it back in one transaction.

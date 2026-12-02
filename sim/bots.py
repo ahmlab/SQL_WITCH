@@ -91,6 +91,12 @@ class Bot:
         """Act 2: summon allies from villagers when minions outnumber them."""
         rules_ = battle.guardian.rules
         state = battle.state
+        if rules_.get("time_lock"):
+            truth = getattr(battle, "truth_table", "almanac")
+            if state.summons.get("wrong", 0) and state.ada.mp >= rules_.get("paradox_mp", 0):
+                return (f"BEGIN; DELETE FROM clock; INSERT INTO clock SELECT hour, event "
+                        f"FROM {truth}; COMMIT;")
+            return None
         if "clutter_shield" in rules_:
             junk = self._rows(battle, "SELECT COUNT(*) FROM clutter WHERE keepsake = 0")
             junk = junk[0][0] if junk else 0
@@ -149,6 +155,8 @@ class Bot:
     def attack(self, battle: Battle) -> str | None:
         state = battle.state
         ada, foe = state.ada, state.foe
+        if state.shield == 0 and self.reads_book:
+            return None                     # out of reach: a reader does not waste MP on it
         chart = self.chart(battle)
         options = []
         for name, element, power, cost, kind in self.spells(battle):

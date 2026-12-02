@@ -514,3 +514,34 @@ def draw_hoarder(canvas, centre, time: int, flash: bool, fainted: bool,
     gfx.circle(canvas, render.INK, (x - 1.5, y - 7 + bob), 0.75)
     gfx.circle(canvas, render.SAND, (x + 9, y - 2 + bob), 6)          # the sack over a shoulder
     gfx.line(canvas, render.BARK, (x + 6, y - 6 + bob), (x + 11, y - 8 + bob))
+
+
+# ------------------------------------------------------------------ Act 2: the Chronomancer
+
+def draw_chronomancer(canvas, centre, time: int, flash: bool, fainted: bool, wrong: int = 0,
+                      hours: int = 8) -> None:
+    """A tall figure in a starry robe holding an hourglass, before a clock face whose hours
+    glow red while they lie; out of time's reach he flickers."""
+    x, y = centre
+    cx, cy = x + 2, y - 30
+    gfx.circle(canvas, render.CREAM, (cx, cy), 12)
+    gfx.circle(canvas, render.INK, (cx, cy), 12, 1)
+    for h in range(hours):
+        a = math.tau * h / hours - math.pi / 2
+        hx, hy = cx + 9 * math.cos(a), cy + 9 * math.sin(a)
+        gfx.circle(canvas, render.RED if h < wrong else render.INK, (hx, hy), 1.25)
+    hand = math.tau * ((time // 120) % 60) / 60 - math.pi / 2
+    gfx.line(canvas, render.INK, (cx, cy), (cx + 7 * math.cos(hand), cy + 7 * math.sin(hand)))
+    if fainted:
+        gfx.ellipse(canvas, render.NAVY, (x - 14, y + 16, 28, 6))
+        return
+    if wrong and (time // 90) % 5 == 0:
+        return                                            # out of time's reach: he flickers
+    robe = render.WHITE if flash else render.NAVY
+    gfx.polygon(canvas, robe, [(x - 12, y + 20), (x + 12, y + 20), (x + 6, y - 8), (x - 6, y - 8)])
+    for i in range(5):                                    # stars on the robe
+        gfx.circle(canvas, render.BUTTER, (x - 6 + i * 3, y + 4 + (i % 2) * 6), 0.75)
+    gfx.circle(canvas, robe, (x, y - 12), 6)
+    gfx.circle(canvas, render.LILAC, (x, y - 11), 4)
+    gfx.polygon(canvas, render.GOLD, [(x + 10, y - 4), (x + 16, y - 4), (x + 13, y)])   # hourglass
+    gfx.polygon(canvas, render.GOLD, [(x + 10, y + 4), (x + 16, y + 4), (x + 13, y)])

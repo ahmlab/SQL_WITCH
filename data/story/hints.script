@@ -130,6 +130,26 @@ The Hoarder: Too many rows, witch. Now you know how I feel every morning.
 == hoarder_stuck ==
 The Hoarder: Thinking about what to keep? Keep everything. That is my advice. That is all my advice.
 
+# ------------------------------------------------------------------ the Chronomancer (Act 2)
+
+== chronomancer_clock ==
+The Chronomancer: Hour four? It never happened. Hour six? It never happened either. Prove otherwise, witch.
+
+== chronomancer_enemies ==
+The Chronomancer: You read my row. I read every row you will ever write. I have time.
+
+== chronomancer_items ==
+The Chronomancer: An Hourglass Charm? How sweet. I am the hourglass.
+
+== chronomancer_world ==
+The Chronomancer: You broke the clock itself? Then nothing happens at all. Not even you.
+
+== chronomancer_overflow ==
+The Chronomancer: Rows falling off your page. I will rewrite those too.
+
+== chronomancer_stuck ==
+The Chronomancer: Wait as long as you like. Every second you wait, I have already lived.
+
 # ------------------------------------------------------------------ the Grimoire
 
 == grimoire_world_nudge ==
@@ -161,6 +181,12 @@ Grimoire: Every row in clutter soaks up a spell. Clear it, but look first: some 
 
 == grimoire_clutter_shape ==
 Grimoire: Only the junk: {rune DELETE} FROM clutter {rune WHERE} keepsake = 0. Never a DELETE without a WHERE.
+
+== grimoire_clock_nudge ==
+Grimoire: While the clock lies, nothing touches him. The truth is in a state he never saw: the backup you made at the Hearth.
+
+== grimoire_clock_shape ==
+Grimoire: All at once, or not at all: {rune BEGIN}; DELETE FROM clock; INSERT INTO clock SELECT hour, event FROM hearth_backup; COMMIT;
 
 == grimoire_heal_shape ==
 Grimoire: Your HP is low. Read the herb from your items: {rune SELECT} name FROM items {rune WHERE} name = 'Healing Herb'.

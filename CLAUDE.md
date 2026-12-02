@@ -96,7 +96,7 @@ working branch, `claude/happy-goldberg-og671f`.)
 ## Working here
 
 - `python -m pytest -q` runs the suite (headless: SDL dummy drivers in `tests/conftest.py`);
-  `--runslow` adds the full music re-render.
+  `--runslow` adds the full music re-render and the Act 2 balance bands (200 simulated fights each).
 - `python main.py --start tutorial|slime|knight`, `--seed N`, `--locale es|zh-Hans|zh-Hant|qps`,
   `--save-dir DIR`, `--skip-creator`, `--smoke-test` (CI and packaging; it never touches real
   saves).

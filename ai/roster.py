@@ -36,6 +36,7 @@ class Guardian:
     rules: dict = field(default_factory=dict)    # its fight's own rules (data/guardians)
     weakness_locked: bool = False                # a hex on its weakness is refused
     concept: str = ""
+    truth: dict | None = None                    # what a time-locked fight's backup holds
 
 
 def _slime_brain(conn) -> SlimeBrain:
@@ -86,7 +87,7 @@ def _encounter(e: dict) -> Guardian:
 def _act2() -> dict[str, Guardian]:
     """Guardians defined in data/guardians/*.json, with their brain and style from ai/."""
     import json
-    from ai import gravedigger, hoarder, scribe
+    from ai import chronomancer, gravedigger, hoarder, scribe
     from magic.db import DATA_DIR
     minds = {"gravedigger": (lambda conn: gravedigger.GravediggerBrain(),
                              gravedigger.render_gravedigger, gravedigger.RUNES,
@@ -94,7 +95,10 @@ def _act2() -> dict[str, Guardian]:
              "scribe": (lambda conn: scribe.ScribeBrain(), scribe.render_scribe, scribe.RUNES,
                         scribe.SIGNATURE),
              "hoarder": (lambda conn: hoarder.HoarderBrain(), hoarder.render_hoarder,
-                         hoarder.RUNES, hoarder.SIGNATURE)}
+                         hoarder.RUNES, hoarder.SIGNATURE),
+             "chronomancer": (lambda conn: chronomancer.ChronomancerBrain(),
+                              chronomancer.render_chronomancer, chronomancer.RUNES,
+                              chronomancer.SIGNATURE)}
     out = {}
     for path in sorted((DATA_DIR / "guardians").glob("*.json")):
         with open(path, encoding="utf-8") as f:
@@ -103,7 +107,8 @@ def _act2() -> dict[str, Guardian]:
         out[d["key"]] = Guardian(d["key"], d["foe_id"], d["level"], frozenset(runes), signature,
                                  frozenset(d.get("ada_runes", [])), style, make,
                                  d.get("script", "intro"), d.get("tables", {}), d.get("rules", {}),
-                                 d.get("weakness_locked", False), d.get("concept", ""))
+                                 d.get("weakness_locked", False), d.get("concept", ""),
+                                 d.get("truth"))
     return out
 
 
