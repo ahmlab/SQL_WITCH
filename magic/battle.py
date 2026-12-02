@@ -395,6 +395,18 @@ INSIGHT = EXPLORATION["insight"]
 INSIGHT_TABLES = set(INSIGHT["tables"])
 
 
+def earned_satchel(guardian: str) -> dict[str, int]:
+    """What a player carries into a guardian's fight on a first attempt: the starting satchel
+    (data/items.csv) plus what every earlier guardian dropped (data/exploration.json)."""
+    from ai.roster import ORDER
+    from magic.db import DATA_DIR, read_csv
+    satchel = {r["name"]: r["qty"] for r in read_csv(DATA_DIR / "items.csv") if r["qty"]}
+    for key in ORDER[:ORDER.index(guardian)] if guardian in ORDER else []:
+        for name, qty in EXPLORATION["drops"].get(key, {}).items():
+            satchel[name] = satchel.get(name, 0) + qty
+    return satchel
+
+
 def _summary(report: CastReport) -> tuple[str, dict]:
     """One line for the Rewind page: what the cast after this snapshot did."""
     for statement in report.statements:

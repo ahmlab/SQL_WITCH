@@ -873,7 +873,7 @@ class BattleScene(Scene):
         self.battle = battle or Battle(seed=game.seed, guardian=guardian, ada_runes=runes,
                                        codex=game.codex, scrolls=game.scrolls,
                                        ada_name=CATALOG.player["name"],
-                                       fatigue=game.fatigue, inventory=game.state.inventory)
+                                       fatigue=game.fatigue, inventory=self._satchel(game))
         # The guardian's body on screen, steered towards whatever its brain orders.
         home = steering.Vec(*HOME[guardian])
         self.body = steering.Kinematic(home, max_speed=75 if guardian == "knight" else 55)
@@ -928,6 +928,15 @@ class BattleScene(Scene):
         self._sync_fatigue()
         if self.phase == "input":
             self._hint_turn()
+
+    def _satchel(self, game) -> dict[str, int] | None:
+        """The save's satchel. A save from before the satchel was saved (inventory None) gets
+        the starting satchel plus what the guardians it already beat dropped, so an old save
+        reaching Sir Wherewell still carries the Rust Salts the Slime left."""
+        if game.state.inventory is not None or self.key not in ORDER:
+            return game.state.inventory
+        from magic.battle import earned_satchel
+        return earned_satchel(self.key)
 
     def enter(self):
         pygame.key.start_text_input()

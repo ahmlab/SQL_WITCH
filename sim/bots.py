@@ -155,16 +155,9 @@ BOTS = {"novice": novice, "attack_only": attack_only, "competent": competent, "e
 # ------------------------------------------------------------------ fights
 
 def first_attempt_satchel(guardian: str) -> dict[str, int]:
-    """What a player carries into a guardian's first attempt: the starting satchel plus what
-    the earlier guardians dropped (data/exploration.json)."""
-    from ai.roster import ORDER
-    from magic.battle import EXPLORATION
-    from magic.db import DATA_DIR, read_csv
-    satchel = {r["name"]: r["qty"] for r in read_csv(DATA_DIR / "items.csv") if r["qty"]}
-    for key in ORDER[:ORDER.index(guardian)] if guardian in ORDER else []:
-        for name, qty in EXPLORATION["drops"].get(key, {}).items():
-            satchel[name] = satchel.get(name, 0) + qty
-    return satchel
+    """What a player carries into a guardian's first attempt (magic.battle.earned_satchel)."""
+    from magic.battle import earned_satchel
+    return earned_satchel(guardian)
 
 
 def play(guardian: str, bot: Bot, seed: int, max_steps: int = 400, **battle_kwargs) -> Battle:

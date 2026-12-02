@@ -152,3 +152,16 @@ def test_a_cast_is_not_an_insight():
         battle.foe_act()
     report = battle.ada_cast("SELECT name FROM spells LIMIT 1")
     assert report.insight == []
+
+
+def test_an_old_save_without_a_satchel_reaches_the_knight_with_the_slimes_drops():
+    import pygame
+    from engine import render
+    from engine.audio import Silent
+    from engine.scenes import BattleScene, Game
+    pygame.init()
+    game = Game(render.Canvas(), seed=1, audio=Silent())
+    game.state.inventory = None                       # a save from before prompt 08
+    scene = BattleScene(game, "knight")
+    items = dict(scene.battle.conn.execute("SELECT name, qty FROM items").fetchall())
+    assert items.get("Rust Salts") == 1
