@@ -3,7 +3,8 @@
   "tricks": [
     {"id": "shadow_book", "pattern": "foe_reads_player_view", "line_key": "trick.shadow_book", "speaker": "foe", "reward": {"codex": "trickster", "achievement": "shadow_book"}},
     {"id": "read_my_mind", "pattern": "player_reads_foe_query", "line_key": "trick.read_my_mind", "speaker": "foe", "reward": {"codex": "trickster", "achievement": "read_my_mind"}},
-    {"id": "grave_trigger", "pattern": "trigger_on_minions", "line_key": "trick.grave_trigger", "speaker": "foe", "reward": {"codex": "trickster", "achievement": "grave_trigger"}}
+    {"id": "grave_trigger", "pattern": "trigger_on_minions", "line_key": "trick.grave_trigger", "speaker": "foe", "reward": {"codex": "trickster", "achievement": "grave_trigger"}},
+    {"id": "burn_notes", "pattern": "scribe_notes_gone", "line_key": "trick.burn_notes", "speaker": "foe", "reward": {"codex": "trickster", "achievement": "burn_notes"}}
   ],
   "_future": "Patterns for later guardians: index_beats_shuffle (the Sorting Sage), rollback_foe_turn (the Chronomancer: needs world backups at the Hearth)."
 }

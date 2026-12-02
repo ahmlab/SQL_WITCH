@@ -28,3 +28,7 @@ foe_id,name,element,power,mp_cost,kind
 20,Grave Dust,Shadow,10,3,attack
 20,Shovel Swing,Shadow,18,6,attack
 20,Last Rites,Shadow,30,8,heal
+# The Cursed Scribe: every wrong decree makes these hit harder (data/guardians/scribe.json).
+21,Red Ink,Arcane,15,3,attack
+21,Decree of Pain,Arcane,26,6,attack
+21,Wax Seal,Arcane,24,5,ward

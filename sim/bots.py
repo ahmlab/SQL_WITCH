@@ -91,6 +91,13 @@ class Bot:
         """Act 2: summon allies from villagers when minions outnumber them."""
         rules_ = battle.guardian.rules
         state = battle.state
+        if "decree_buff" in rules_:
+            wrong = state.summons.get("wrong", 0)
+            rows = min(wrong, battle.page_rows())
+            if wrong >= 2 and state.ada.mp >= 2 * rows:
+                truth = "(SELECT value FROM archive WHERE archive.subject = decrees.subject)"
+                return f"UPDATE decrees SET value = {truth} WHERE value IS NOT {truth}"
+            return None
         if not rules_.get("allies_fight"):
             return None
         left = self._rows(battle, "SELECT COUNT(*) FROM villagers WHERE name NOT IN "

@@ -138,6 +138,7 @@ class HintDirector:
                     "aegis": context.get("aegis", 0)},
             "items": context.get("items", 0),
             "minions": context.get("minions", 0), "allies": context.get("allies", 0),
+            "wrong": context.get("wrong", 0),
             "guardian": self.guardian,
         }
 
@@ -208,7 +209,8 @@ def context_of(battle) -> dict:
             "heals": counts["hp"], "ethers": counts["mp"],
             "integrity": state.integrity, "explain": explain or {},
             "aegis": state.foe.aegis, "items": every,
-            "minions": state.summons.get("minions", 0), "allies": len(state.allies)}
+            "minions": state.summons.get("minions", 0), "allies": len(state.allies),
+            "wrong": state.summons.get("wrong", 0)}
 
 
 def all_keys() -> dict[str, str]:

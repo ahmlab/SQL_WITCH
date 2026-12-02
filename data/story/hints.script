@@ -90,6 +90,26 @@ The Gravedigger: So many rows lost off your page. I know a place for lost rows.
 == gravedigger_stuck ==
 The Gravedigger: Take your time. Time is the one thing I have plenty of.
 
+# ------------------------------------------------------------------ the Cursed Scribe (Act 2)
+
+== scribe_decrees ==
+The Cursed Scribe: The stone says the bread tax is ten coins. The stone is never wrong. Ask anyone. Ask the stone.
+
+== scribe_enemies ==
+The Cursed Scribe: My weakness? Written in stone, witch. Your little hexes will not move it.
+
+== scribe_items ==
+The Cursed Scribe: Rummage in your satchel. My power is not in a satchel. It is in what everyone believes.
+
+== scribe_world ==
+The Cursed Scribe: You have scratched my tablets! Who will tell people what is true now?
+
+== scribe_overflow ==
+The Cursed Scribe: So many corrections, and only four fit on your page. I can rewrite faster than you can read.
+
+== scribe_stuck ==
+The Cursed Scribe: Silence. Good. Silence is how a lie becomes a fact.
+
 # ------------------------------------------------------------------ the Grimoire
 
 == grimoire_world_nudge ==
@@ -109,6 +129,12 @@ Grimoire: His power is rows he INSERTs. So is yours: the villagers table is full
 
 == grimoire_summon_shape ==
 Grimoire: Bring them in: {rune INSERT} INTO allies (name, power, element) SELECT name, power, element FROM villagers LIMIT 2.
+
+== grimoire_decrees_nudge ==
+Grimoire: His strength is wrong facts. Compare decrees with the archive: every row that differs feeds him.
+
+== grimoire_decrees_shape ==
+Grimoire: Set them right in one cast: {rune UPDATE} decrees SET value = (SELECT value FROM archive WHERE archive.subject = decrees.subject).
 
 == grimoire_heal_shape ==
 Grimoire: Your HP is low. Read the herb from your items: {rune SELECT} name FROM items {rune WHERE} name = 'Healing Herb'.

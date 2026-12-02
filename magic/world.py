@@ -349,6 +349,17 @@ def _trigger_on_minions(world: World, actor: str, report) -> bool:
         return False
 
 
+def _scribe_notes_gone(world: World, actor: str, report) -> bool:
+    """The Cursed Scribe tried to copy a forgery back and his notes were empty or gone."""
+    if actor != "foe" or report is None or "scribe_notes" not in (report.sql or ""):
+        return False
+    try:
+        return not world.conn.execute("SELECT 1 FROM scribe_notes LIMIT 1").fetchone()
+    except sqlite3.Error:
+        return True
+
+
 RECOGNISERS = {"foe_reads_player_view": _foe_reads_player_view,
                "player_reads_foe_query": _player_reads_foe_query,
-               "trigger_on_minions": _trigger_on_minions}
+               "trigger_on_minions": _trigger_on_minions,
+               "scribe_notes_gone": _scribe_notes_gone}

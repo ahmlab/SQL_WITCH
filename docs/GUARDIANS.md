@@ -28,3 +28,15 @@ low, raise while there is room, punish a witch with allies, dig otherwise. Balan
 competent bot wins about 73% of first attempts, the attack-only bot 13%. Tricks: a trigger on
 `minions` that lays every risen back down (`grave_trigger`). Knobs: the graves' `power`, his HP
 in `data/foes.csv`, `RAISE_ROWS` and `MAX_MINIONS` in `ai/gravedigger.py`.
+
+## The Cursed Scribe (UPDATE)
+
+Stone `decrees` state wrong facts, and each wrong one (it differs from the `archive`) makes him
+stronger: his spells hit `1 + decree_buff x wrong` harder and the witch's hit that much softer.
+She reads the archive and corrects the stone with UPDATE; one UPDATE with a subquery fixes as
+many rows as her page holds. On his turn he may copy a forgery back from `scribe_notes`. His
+weakness is carved in stone (`weakness_locked`): a hex is refused. His brain is utility +
+softmax (`ai/scribe.py`): rewrite grows more useful the more decrees are true, Decree of Pain
+the more are wrong. Balance (sim): competent about 72%, attack-only 0%. Trick: burn his notes
+(`DELETE FROM scribe_notes`) and he can no longer remember his lies (`burn_notes`). Knobs:
+`decree_buff`, his HP and spells in the CSVs, `TEMPERATURE` and the utilities.

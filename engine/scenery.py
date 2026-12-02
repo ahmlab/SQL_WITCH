@@ -454,3 +454,34 @@ def draw_gravedigger(canvas, centre, time: int, flash: bool, fainted: bool,
         gfx.circle(canvas, render.PEACH, (ax, ay - 8), 3)
         gfx.rect(canvas, render.ELEMENT_COLOURS.get(ally.get("element"), render.FOREST),
                  (ax - 3, ay - 5, 6, 8))
+
+
+# ------------------------------------------------------------------ Act 2: the Cursed Scribe
+
+def draw_scribe(canvas, centre, time: int, flash: bool, fainted: bool, wrong: int = 0,
+                total: int = 6) -> None:
+    """A hunched scribe in red robes with an enormous quill, between his stone tablets: each
+    tablet glows red while its decree is wrong, and goes pale when the witch corrects it."""
+    x, y = centre
+    for i in range(total):                                # the tablets behind him
+        tx, ty = x - 34 + i * 13, y - 4 + (i % 2) * 3
+        gfx.rect(canvas, render.SLATE, (tx, ty, 10, 14))
+        gfx.circle(canvas, render.SLATE, (tx + 5, ty), 5)
+        glow = render.RED if i < wrong else render.SAND
+        for line in range(3):
+            gfx.line(canvas, glow, (tx + 2, ty + 3 + line * 3), (tx + 8, ty + 3 + line * 3))
+    if fainted:
+        gfx.ellipse(canvas, render.WINE, (x - 14, y + 16, 28, 6))
+        return
+    robe = render.WHITE if flash else render.WINE
+    bob = 1 if (time // 350) % 2 else 0
+    gfx.polygon(canvas, robe, [(x - 11, y + 20), (x + 11, y + 20), (x + 5, y - 4 + bob),
+                               (x - 7, y - 2 + bob)])
+    gfx.circle(canvas, robe, (x - 2, y - 8 + bob), 6)
+    gfx.circle(canvas, render.PEACH, (x - 1, y - 7 + bob), 4)
+    gfx.circle(canvas, render.INK, (x - 2.5, y - 8 + bob), 0.75)
+    gfx.circle(canvas, render.INK, (x + 0.5, y - 8 + bob), 0.75)
+    sway = (time // 200) % 3 - 1                           # the quill scratches
+    gfx.line(canvas, render.INK, (x + 6, y + 6), (x + 16 + sway, y - 18), 1)
+    gfx.polygon(canvas, render.CREAM, [(x + 14 + sway, y - 16), (x + 22 + sway, y - 26),
+                                       (x + 17 + sway, y - 13)])

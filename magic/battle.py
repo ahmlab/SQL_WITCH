@@ -99,6 +99,7 @@ class Battle:
         # every round and cast. None (tests, the simulator): a rested witch, always 4 rows.
         self.fatigue = fatigue
         self.fainted = False                   # spent: she faints when the fight ends
+        self.perceive_summons()
         self.looked: set[str] = set()          # tables Ada has looked at (Insight, once each)
         # A minor encounter (data/encounters): it scatters after max_rounds ("fled": no loss,
         # no reward), and its rules react to the Rule of the Page.
@@ -138,6 +139,15 @@ class Battle:
         """Put what the foe's own tables hold on the state (brains read only the state), and
         the shield its minions give it."""
         if not self.fight_rules:
+            return
+        if "decree_buff" in self.fight_rules:
+            total = self._count("SELECT COUNT(*) FROM decrees")
+            wrong = self._count("SELECT COUNT(*) FROM decrees d JOIN archive a "
+                                "ON a.subject = d.subject WHERE d.value IS NOT a.value")
+            b = self.fight_rules["decree_buff"]
+            self.state.summons = {"decrees": total, "wrong": wrong, "corrected": total - wrong}
+            self.state.shield = 1 / (1 + b * wrong)
+            self.state.foe_power = 1 + b * wrong
             return
         minions = self._count("SELECT COUNT(*) FROM minions")
         graves = self._count("SELECT COUNT(*) FROM graves WHERE name NOT IN "

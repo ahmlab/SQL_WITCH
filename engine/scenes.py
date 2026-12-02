@@ -1647,6 +1647,10 @@ class BattleScene(Scene):
             scenery.draw_gravedigger(canvas, self.foe_xy(), self.time, flash, fainted,
                                      state.summons.get("minions", 0), state.allies)
             return
+        if self.key == "scribe":
+            scenery.draw_scribe(canvas, self.foe_xy(), self.time, flash, fainted,
+                                state.summons.get("wrong", 0), state.summons.get("decrees", 6))
+            return
         draw_slime(canvas, self.foe_xy(), self.time, flash, state.foe.exhausted, fainted)
 
     def finish(self) -> None:

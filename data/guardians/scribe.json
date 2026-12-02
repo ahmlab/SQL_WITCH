@@ -1,0 +1,25 @@
+{
+  "_comment": "The Cursed Scribe (prompt 09, Act 2, UPDATE). decrees: what the stone says (wrong, to his profit); archive: what is true (read it first); scribe_notes: his forgeries, which he copies back on his turn. rules: decree_buff (each wrong decree makes his spells hit 1 + this harder, and divides the damage he takes by 1 + this). His weakness is carved in stone: a hex is refused. docs/GUARDIANS.md.",
+  "key": "scribe",
+  "foe_id": 21,
+  "level": 4,
+  "region": "scriptorium",
+  "concept": "UPDATE",
+  "signature": "UPDATE",
+  "runes": ["UPDATE", "WHERE", "SUBQUERY", "LIMIT"],
+  "ada_runes": ["LIMIT", "WHERE", "INSERT"],
+  "script": "act2",
+  "weakness_locked": true,
+  "tables": {
+    "decrees": {"columns": ["id", "subject", "value"],
+                "rows": [[1, "bread tax", "10 coins"], [2, "well water", "2 coins a bucket"], [3, "curfew", "sunset"],
+                         [4, "Mr Oake", "guilty"], [5, "mill wheel", "the Scribe's"], [6, "scribe pay", "500 coins"]]},
+    "archive": {"columns": ["subject", "value"],
+                "rows": [["bread tax", "1 coin"], ["well water", "free"], ["curfew", "midnight"],
+                         ["Mr Oake", "innocent"], ["mill wheel", "the village's"], ["scribe pay", "5 coins"]]},
+    "scribe_notes": {"columns": ["id", "value"],
+                     "rows": [[1, "10 coins"], [2, "2 coins a bucket"], [3, "sunset"], [4, "guilty"],
+                              [5, "the Scribe's"], [6, "500 coins"]]}
+  },
+  "rules": {"decree_buff": 0.26}
+}

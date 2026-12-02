@@ -86,11 +86,13 @@ def _encounter(e: dict) -> Guardian:
 def _act2() -> dict[str, Guardian]:
     """Guardians defined in data/guardians/*.json, with their brain and style from ai/."""
     import json
-    from ai import gravedigger
+    from ai import gravedigger, scribe
     from magic.db import DATA_DIR
     minds = {"gravedigger": (lambda conn: gravedigger.GravediggerBrain(),
                              gravedigger.render_gravedigger, gravedigger.RUNES,
-                             gravedigger.SIGNATURE)}
+                             gravedigger.SIGNATURE),
+             "scribe": (lambda conn: scribe.ScribeBrain(), scribe.render_scribe, scribe.RUNES,
+                        scribe.SIGNATURE)}
     out = {}
     for path in sorted((DATA_DIR / "guardians").glob("*.json")):
         with open(path, encoding="utf-8") as f:

@@ -6,3 +6,10 @@ Grimoire: Gravesend. Count the stones: there are more names here than people in 
 The Gravedigger: Another visitor. Do you know why I win? Every turn, I INSERT. The dead rise from my graves, row by row.
 The Gravedigger: You can read all you like. Reading never brought anyone back.
 Grimoire: Reading is how we know who to bring. The villagers table: real people. INSERT them into allies, and they stand with us.
+
+== scribe_intro ==
+[scene keep] [sfx rune]
+Grimoire: The Scriptorium. Every law of the town is carved here, and the town obeys the stone.
+The Cursed Scribe: Welcome. Read the decrees: the bread tax is ten coins, Mr Oake is guilty, and my pay is five hundred.
+The Cursed Scribe: Change a word, if you dare. I keep notes. I will carve it back.
+Grimoire: The archive keeps what is true. Read it first; then UPDATE the stone, as many rows as the page can hold.

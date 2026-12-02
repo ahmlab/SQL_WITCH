@@ -90,6 +90,7 @@ class BattleState:
     allies: list = field(default_factory=list)   # summoned by INSERT (magic/writes.py)
     summons: dict = field(default_factory=dict)  # what the foe's own tables hold (minions...)
     shield: float = 1.0                 # damage to the foe is multiplied by this (minions)
+    foe_power: float = 1.0              # the foe's spells are multiplied by this (decrees)
     weakness_locked: bool = False       # this guardian refuses a hex on its weakness
     free_rewinds: int = 0               # an Hourglass Charm: the next Rewind costs no turn
 

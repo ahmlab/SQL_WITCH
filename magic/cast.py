@@ -464,7 +464,9 @@ def _cast(conn, state, caster, plans, page, chart, rng, report) -> None:
         else:
             rage = RAGE_MULT if (caster == "foe" and state.foe_rage) else 1.0
             if target_side == "foe" and caster == "ada":
-                rage *= state.shield              # the Gravedigger's minions shield him
+                rage *= state.shield              # minions or wrong decrees shield the foe
+            elif caster == "foe":
+                rage *= state.foe_power           # wrong decrees make the Scribe hit harder
             _apply_spell(plan, me, state.side(target_side), chart, rng, report, rage)
         if readable:
             seen.add(pair)

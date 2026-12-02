@@ -69,7 +69,8 @@
   "trick": {
     "shadow_book": "Wait... that is not my book. It is your view of my book! Well played, witch.",
     "read_my_mind": "You read my own query from query_log before I cast it again? Clever.",
-    "grave_trigger": "A trigger on my minions? Every one I raise lies back down. ...That is cheating. That is brilliant."
+    "grave_trigger": "A trigger on my minions? Every one I raise lies back down. ...That is cheating. That is brilliant.",
+    "burn_notes": "My notes! Where are my notes? I cannot remember what I made up!"
   },
   "codex": {
     "unlocked": "Codex: {technique}",
@@ -152,7 +153,7 @@
       },
       "UPDATE": {
         "title": "UPDATE: correct the world",
-        "text": "UPDATE ... SET ... WHERE ... changes rows. Forget the WHERE and you change them all.",
+        "text": "UPDATE decrees SET value = (SELECT value FROM archive WHERE archive.subject = decrees.subject) corrects every row at once, from a table you trust. Read before you write: an UPDATE without the right WHERE changes rows nobody meant to touch. Analysts correct master data the same way: a wrong address, a price that changed.",
         "dialects": "Same everywhere."
       },
       "DELETE": {

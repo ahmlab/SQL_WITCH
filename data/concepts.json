@@ -23,7 +23,7 @@
     {"id": "INSERT", "region": "gravesend", "guardian": "gravedigger", "status": "partial",
      "encounters": ["planned:empty_cradle", "planned:missing_ledger"], "puzzle": "planned:raise_record",
      "later_guardian": "planned:chronomancer"},
-    {"id": "UPDATE", "region": "scriptorium", "guardian": "planned:cursed_scribe", "status": "planned",
+    {"id": "UPDATE", "region": "scriptorium", "guardian": "scribe", "status": "partial",
      "encounters": ["planned:wrong_sign", "planned:misnamed_imp"], "puzzle": "planned:fix_decree",
      "later_guardian": "planned:architect"},
     {"id": "DELETE", "region": "hoardmoor", "guardian": "planned:hoarder", "status": "planned",

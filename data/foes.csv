@@ -7,3 +7,4 @@ id,name,hp,max_hp,mp,max_mp,element,weakness,speed
 11,Grain Weevil,90,90,10,10,Earth,Frost,2
 # Act 2 guardians (data/guardians/*.json).
 20,The Gravedigger,330,330,40,40,Shadow,Light,3
+21,The Cursed Scribe,320,320,40,40,Arcane,Shadow,4
