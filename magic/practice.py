@@ -55,6 +55,8 @@ def _table_rows(spec: dict) -> tuple[list[str], list[dict]]:
 
 def _sql_type(values) -> str:
     kinds = {type(v) for v in values if v is not None}
+    if not kinds:
+        return ""                     # an empty table: no affinity, values stay as written
     if kinds <= {int}:
         return "INT"
     if kinds <= {int, float}:
@@ -64,13 +66,18 @@ def _sql_type(values) -> str:
 
 def build_tables(tables: dict) -> sqlite3.Connection:
     conn = sqlite3.connect(":memory:")
+    add_tables(conn, tables)
+    return conn
+
+
+def add_tables(conn: sqlite3.Connection, tables: dict) -> None:
+    """Create tables from data ({"columns", "rows"} or {"csv"}) in an existing database."""
     for name, spec in tables.items():
         columns, rows = _table_rows(spec)
         cols = ", ".join(f'"{c}" {_sql_type([r.get(c) for r in rows])}' for c in columns)
         conn.execute(f'CREATE TABLE "{name}" ({cols})')
         insert_rows(conn, name, rows)
     conn.commit()
-    return conn
 
 
 @dataclass

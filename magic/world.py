@@ -338,5 +338,17 @@ def _player_reads_foe_query(world: World, actor: str, report) -> bool:
     return "query_log" in report.sql.lower() and any(last in map(str, row) for row in report.rows)
 
 
+def _trigger_on_minions(world: World, actor: str, report) -> bool:
+    """The Gravedigger raised the dead into a table the player had trapped with a trigger."""
+    if actor != "foe" or report is None or report.kind != "write":
+        return False
+    try:
+        return world.conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'trigger' "
+                                  "AND tbl_name = 'minions'").fetchone() is not None
+    except sqlite3.Error:
+        return False
+
+
 RECOGNISERS = {"foe_reads_player_view": _foe_reads_player_view,
-               "player_reads_foe_query": _player_reads_foe_query}
+               "player_reads_foe_query": _player_reads_foe_query,
+               "trigger_on_minions": _trigger_on_minions}

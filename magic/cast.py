@@ -21,7 +21,7 @@ import sqlite3
 from dataclasses import dataclass, field
 
 from i18n import t
-from magic import guard, rules
+from magic import guard, rules, writes
 from magic.rules import BattleState, Combatant
 
 # Tuning constants from design doc 3.3. Change them here, never inline.
@@ -184,6 +184,7 @@ class CastReport:
     integrity: str = "intact"
     page_rows: int = PAGE_ROWS         # the page this cast was read on (Fatigue, Focus)
     insight: list = field(default_factory=list)      # tables looked at for the first time
+    writes: object = None              # magic.writes.WriteResult: what a write changed
 
     @property
     def mp_after(self) -> int:
@@ -345,7 +346,9 @@ def resolve(conn, state: BattleState, sql: str, caster: str, rng: random.Random,
     me = state.side(caster)
     runes = guard.inspect(sql)
     outcome = guard.Outcome()
+    before = writes.capture(conn) if runes.kind in ("write", "transaction") else None
     columns, rows = guard.run_query(conn, sql, outcome=outcome)
+    changes = writes.diff(conn, before) if before is not None else []
     page = split_page(columns, rows, page_rows)
     chart = chart if chart is not None else rules.load_type_chart(conn)
 
@@ -360,7 +363,10 @@ def resolve(conn, state: BattleState, sql: str, caster: str, rng: random.Random,
     names = {state.ada.name: "ada", state.foe.name: "foe"}
     plans = [p for i, row in enumerate(rows) if (p := _read_row(i, row, book, items, names))]
 
-    if not plans and report.kind == "read":
+    if changes:
+        # A write has effects by what it changed (prompt 09): the Rule of the Page for writes.
+        _write(conn, state, caster, changes, before, report)
+    elif not plans and report.kind == "read":
         _scry(state, caster, report)
     elif not plans:
         # It changed the world: an action, not a look. It ends the turn.
@@ -371,6 +377,52 @@ def resolve(conn, state: BattleState, sql: str, caster: str, rng: random.Random,
     _log(conn, state, me, report)
     sync_state(conn, state)
     return report
+
+
+def _write(conn, state, caster, changes, before, report) -> None:
+    me = state.side(caster)
+
+    def refuse(change):
+        if change.effect["effect"] == "hex" and state.weakness_locked:
+            return "locked"
+        if change.effect["effect"] == "summon":
+            existing = {dict(zip(cols, row)).get("name")
+                        for t, (cols, rows) in before.items() if t == change.table
+                        for row in rows.values()}
+            if change.row.get("name") in existing:
+                return "duplicate"
+        return None
+
+    result = writes.apply(conn, changes, me.mp, report.page_rows, refuse)
+    me.mp -= result.mp_spent
+    report.mp_spent += result.mp_spent
+    report.writes = result
+    report.columns, report.rows = result.echo_columns, result.echo_rows
+    report.visible = min(len(report.rows), report.page_rows)
+    report.visible_columns = list(range(len(report.columns)))
+    for i, change in enumerate(changes):
+        fizzle = next((f for f in result.fizzled if f[0] is change), None)
+        label = f"{writes.MARK[change.verb]}{change.table}"
+        if fizzle:
+            _, reason, paid = fizzle
+            report.fizzles.append(Fizzle(i, label, reason, paid))
+            report.events.append(("fizzle", i, label, reason))
+            if reason == "overflow":
+                report.overflow += 1
+            continue
+        effect = change.effect["effect"]
+        row = change.row
+        if effect == "summon":
+            ally = {"name": row.get("name"), "power": _number(row.get("power")) or 0,
+                    "element": row.get("element")}
+            state.allies.append(ally)
+        elif effect == "hex" and row.get("id") == state.foe_id:
+            state.foe.weakness = state.foe.hex = row.get("weakness")
+        report.casts.append(Cast(i, str(row.get("name", change.table)), me.name, effect))
+        report.events.append(("write_effect", i, effect, change.table, row))
+    report.events.append(("mp", me.name, report.mp_before, me.mp))
+    if report.overflow:
+        report.events.append(("overflow", report.overflow))
 
 
 def _scry(state: BattleState, caster: str, report: CastReport) -> None:
@@ -411,6 +463,8 @@ def _cast(conn, state, caster, plans, page, chart, rng, report) -> None:
             _use_item(conn, state, plan, state.side(target_side), report)
         else:
             rage = RAGE_MULT if (caster == "foe" and state.foe_rage) else 1.0
+            if target_side == "foe" and caster == "ada":
+                rage *= state.shield              # the Gravedigger's minions shield him
             _apply_spell(plan, me, state.side(target_side), chart, rng, report, rage)
         if readable:
             seen.add(pair)

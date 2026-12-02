@@ -1,0 +1,30 @@
+# Guardians from data
+
+Act 2 and 3 guardians are defined in `data/guardians/<key>.json` (prompt 09), with their brain
+and SQL style in `ai/<key>.py`. A guardian file holds:
+
+- `foe_id`: its row in `data/foes.csv` (HP, MP, element, weakness) and spells in `data/foe_spells.csv`;
+- `level`: the protagonist's level in the fight (`data/levels.csv`);
+- `concept`, `signature`, `runes`: what it teaches and writes;
+- `script`: where its arrival scene is (`data/story/<script>.script`, node `<key>_intro`);
+- `tables`: its fight's own tables, created next to the usual ones;
+- `rules`: its fight's own rules, read by `magic/battle.py`;
+- `weakness_locked`: whether a hex on its weakness is refused.
+
+Its hint lines are nodes `<key>_<topic>` in `data/story/hints.script`; its reactions are in
+`data/reactions.json`, its tricks in `data/tricks.json`, its concept in `data/concepts.json`.
+These guardians are playable with `python main.py --start <key>` and in the simulator; they join
+the story's road when their regions are built (`data/regions.json`).
+
+## The Gravedigger (INSERT)
+
+He raises the dead: every raise is `INSERT INTO minions ... SELECT ... FROM graves`. Each minion
+shields him (`shield_per_minion`: spells do `1 / (1 + that x minions)` of their damage) and hits
+the witch at the end of every round (`minions_strike`). The answer is the same verb:
+`INSERT INTO allies ... SELECT ... FROM villagers` brings real people to her side, and each ally
+banishes a minion at the end of the round, then strikes him once none are left
+(`allies_fight`). His brain is a behaviour tree (`ai/bt.py`, `ai/gravedigger.py`): mend when
+low, raise while there is room, punish a witch with allies, dig otherwise. Balance (sim): the
+competent bot wins about 73% of first attempts, the attack-only bot 13%. Tricks: a trigger on
+`minions` that lays every risen back down (`grave_trigger`). Knobs: the graves' `power`, his HP
+in `data/foes.csv`, `RAISE_ROWS` and `MAX_MINIONS` in `ai/gravedigger.py`.

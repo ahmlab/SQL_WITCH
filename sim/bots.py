@@ -39,6 +39,7 @@ class Bot:
     reads_book: bool = False        # reacts to the guardian's telegraph and Aegis
     heal_below: float = 0.35
     limits: bool = True             # names only what it can pay for
+    writes: bool = False            # brings allies with INSERT ... SELECT (Act 2)
     known: dict = field(default_factory=dict)
 
     # ------------------------------------------------------------ what it can read
@@ -76,11 +77,32 @@ class Bot:
         ada, foe = state.ada, state.foe
         if not self.limits:
             return "SELECT name FROM spells"
+        if self.writes:
+            move = self.write(battle)
+            if move:
+                return move
         if self.heals:
             move = self.defend(battle)
             if move:
                 return move
         return self.attack(battle) or "SELECT * FROM witch"
+
+    def write(self, battle: Battle) -> str | None:
+        """Act 2: summon allies from villagers when minions outnumber them."""
+        rules_ = battle.guardian.rules
+        state = battle.state
+        if not rules_.get("allies_fight"):
+            return None
+        left = self._rows(battle, "SELECT COUNT(*) FROM villagers WHERE name NOT IN "
+                                  "(SELECT name FROM allies)")
+        left = left[0][0] if left else 0
+        minions = state.summons.get("minions", 0)
+        if left and state.ada.mp >= 8 and (minions > len(state.allies) or len(state.allies) < 2):
+            rows = min(2, left, battle.page_rows())
+            return ("INSERT INTO allies (name, power, element) SELECT name, power, element "
+                    "FROM villagers WHERE name NOT IN (SELECT name FROM allies) "
+                    f"ORDER BY power DESC LIMIT {rows}")
+        return None
 
     def defend(self, battle: Battle) -> str | None:
         ada, foe = battle.state.ada, battle.state.foe
@@ -142,11 +164,11 @@ def attack_only() -> Bot:
 
 
 def competent() -> Bot:
-    return Bot("competent", heals=True, reads_book=True)
+    return Bot("competent", heals=True, reads_book=True, writes=True)
 
 
 def expert() -> Bot:
-    return Bot("expert", heals=True, reads_book=True, heal_below=0.5)
+    return Bot("expert", heals=True, reads_book=True, heal_below=0.5, writes=True)
 
 
 BOTS = {"novice": novice, "attack_only": attack_only, "competent": competent, "expert": expert}

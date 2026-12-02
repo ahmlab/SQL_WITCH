@@ -70,6 +70,26 @@ Sir Wherewell: My Oath of Stone holds. Your spells are words against a wall. Wha
 == knight_stuck ==
 Sir Wherewell: I am {mode}, and still you hesitate. Write something, witch.
 
+# ------------------------------------------------------------------ the Gravedigger (Act 2)
+
+== gravedigger_summon ==
+The Gravedigger: Count them, witch. Mine rise from every grave. Yours? Nobody comes when you call.
+
+== gravedigger_enemies ==
+The Gravedigger: Look me up, by all means. I am in enemies. They are in graves. You are alone.
+
+== gravedigger_items ==
+The Gravedigger: A satchel. Of course. The living always carry so much.
+
+== gravedigger_world ==
+The Gravedigger: You broke the ledger of the dead? Then nobody is buried. Nobody is anything.
+
+== gravedigger_overflow ==
+The Gravedigger: So many rows lost off your page. I know a place for lost rows.
+
+== gravedigger_stuck ==
+The Gravedigger: Take your time. Time is the one thing I have plenty of.
+
 # ------------------------------------------------------------------ the Grimoire
 
 == grimoire_world_nudge ==
@@ -83,6 +103,12 @@ Grimoire: Nothing gets through an Aegis. Not spells. Items still work.
 
 == grimoire_aegis_shape ==
 Grimoire: Salts dissolve stone: {rune SELECT} name FROM items {rune WHERE} kind = 'cleanse'.
+
+== grimoire_summon_nudge ==
+Grimoire: His power is rows he INSERTs. So is yours: the villagers table is full of people who would stand with you.
+
+== grimoire_summon_shape ==
+Grimoire: Bring them in: {rune INSERT} INTO allies (name, power, element) SELECT name, power, element FROM villagers LIMIT 2.
 
 == grimoire_heal_shape ==
 Grimoire: Your HP is low. Read the herb from your items: {rune SELECT} name FROM items {rune WHERE} name = 'Healing Herb'.

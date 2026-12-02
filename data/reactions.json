@@ -18,6 +18,9 @@
     {"id": "rollback_no_transaction", "when": {"table": "*", "change": "rollback_no_transaction", "actor": "player"}, "speaker": "foe", "line_key": "reaction.rollback_no_transaction", "effect": "none", "cooldown": 2},
     {"id": "commit", "when": {"table": "*", "change": "committed", "actor": "player"}, "speaker": "foe", "line_key": "reaction.commit", "effect": "codex_unlock", "page": "TRANSACTION", "cooldown": 5},
     {"id": "transaction_left_open", "when": {"table": "*", "change": "transaction_left_open", "actor": "player"}, "speaker": "grimoire", "line_key": "miscast.transaction_left_open", "effect": "none", "cooldown": 0},
-    {"id": "rewind", "when": {"table": "*", "change": "rewind", "actor": "player"}, "speaker": "foe", "line_key": "reaction.rewind", "effect": "none", "cooldown": 0}
+    {"id": "rewind", "when": {"table": "*", "change": "rewind", "actor": "player"}, "speaker": "foe", "line_key": "reaction.rewind", "effect": "none", "cooldown": 0},
+    {"id": "empty_graves", "when": {"table": "graves", "change": "emptied", "actor": "player"}, "speaker": "foe", "line_key": "reaction.empty_graves", "effect": "none", "cooldown": 99},
+    {"id": "drop_minions", "when": {"table": "minions", "change": "dropped", "actor": "player"}, "speaker": "foe", "line_key": "reaction.drop_minions", "effect": "foe_forgets", "cooldown": 99},
+    {"id": "drop_villagers", "when": {"table": "villagers", "change": "dropped", "actor": "player"}, "speaker": "grimoire", "line_key": "reaction.drop_villagers", "effect": "none", "cooldown": 99}
   ]
 }

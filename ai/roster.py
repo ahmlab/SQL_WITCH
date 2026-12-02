@@ -9,7 +9,7 @@ STATUS: the Asterisk Slime, Sir Wherewell, the tutorial's Training Dummy, minor 
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import Callable
 
 from ai.dummy import DummyBrain, render_dummy
@@ -31,6 +31,11 @@ class Guardian:
     ada_runes: frozenset[str]                    # what Ada already knows when it starts
     style: Callable
     make_brain: Callable                         # (sqlite connection) -> brain
+    script: str = "intro"                        # where its arrival scene is (data/story)
+    tables: dict = field(default_factory=dict)   # its fight's own tables (data/guardians)
+    rules: dict = field(default_factory=dict)    # its fight's own rules (data/guardians)
+    weakness_locked: bool = False                # a hex on its weakness is refused
+    concept: str = ""
 
 
 def _slime_brain(conn) -> SlimeBrain:
@@ -78,6 +83,29 @@ def _encounter(e: dict) -> Guardian:
                     scripted_style(pattern), lambda conn: ScriptBrain(pattern))
 
 
+def _act2() -> dict[str, Guardian]:
+    """Guardians defined in data/guardians/*.json, with their brain and style from ai/."""
+    import json
+    from ai import gravedigger
+    from magic.db import DATA_DIR
+    minds = {"gravedigger": (lambda conn: gravedigger.GravediggerBrain(),
+                             gravedigger.render_gravedigger, gravedigger.RUNES,
+                             gravedigger.SIGNATURE)}
+    out = {}
+    for path in sorted((DATA_DIR / "guardians").glob("*.json")):
+        with open(path, encoding="utf-8") as f:
+            d = json.load(f)
+        make, style, runes, signature = minds[d["key"]]
+        out[d["key"]] = Guardian(d["key"], d["foe_id"], d["level"], frozenset(runes), signature,
+                                 frozenset(d.get("ada_runes", [])), style, make,
+                                 d.get("script", "intro"), d.get("tables", {}), d.get("rules", {}),
+                                 d.get("weakness_locked", False), d.get("concept", ""))
+    return out
+
+
+GUARDIANS.update(_act2())
+ACT2 = [key for key in GUARDIANS if GUARDIANS[key].tables]   # playable with --start, not yet
+                                                             # on the story's road
 ENCOUNTERS = encounters()                    # minor encounters fight like guardians
 GUARDIANS.update({key: _encounter(e) for key, e in ENCOUNTERS.items()})
 ORDER = ["slime", "knight"]                 # the story's fights; the dummy is not one of them

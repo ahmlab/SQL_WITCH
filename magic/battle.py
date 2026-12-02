@@ -54,6 +54,7 @@ class RoundEnd:
     turn: int                    # the round that just ended
     mp_gained: dict[str, int]
     winner: str | None
+    events: list = None          # what happened at the round's end (allies, minions)
 
 
 class Battle:
@@ -70,12 +71,17 @@ class Battle:
         self.seed = seed
         self.conn = guard.harden(build_db(level or g.level, foe_ids=[g.foe_id],
                                           inventory=inventory))
+        if g.tables:            # its fight's own tables (data/guardians): graves, allies...
+            from magic.practice import add_tables
+            add_tables(self.conn, g.tables)
         if ada_name:            # the protagonist's name (prompt 06): it lives in the witch row
             self.conn.execute("UPDATE witch SET name = ?", (ada_name,))
         self.state = load_state(self.conn, foe_id=g.foe_id, seed=seed)
         # The Glade assumes nothing beyond SELECT and FROM; each guardian then adds its rune.
         self.state.ada.runes = set(g.ada_runes if ada_runes is None else ada_runes)
         self.state.foe.runes = set(g.runes)
+        self.state.weakness_locked = g.weakness_locked
+        self.fight_rules = dict(g.rules)
         self.chart = rules.load_type_chart(self.conn)
         self.brain = brain if brain is not None else g.make_brain(self.conn)
         self.foe_opens = foe_opens
@@ -120,6 +126,65 @@ class Battle:
         self.queue = list(self.turn_order)
         rules.start_turn(self.state, self.queue[0])
 
+    # ------------------------------------------------------------ a guardian's own rules
+
+    def _count(self, sql: str) -> int:
+        try:
+            return int(self.conn.execute(sql).fetchone()[0] or 0)
+        except Exception:
+            return 0
+
+    def perceive_summons(self) -> None:
+        """Put what the foe's own tables hold on the state (brains read only the state), and
+        the shield its minions give it."""
+        if not self.fight_rules:
+            return
+        minions = self._count("SELECT COUNT(*) FROM minions")
+        graves = self._count("SELECT COUNT(*) FROM graves WHERE name NOT IN "
+                             "(SELECT name FROM minions)")
+        self.state.summons = {"minions": minions, "graves_left": graves}
+        per = self.fight_rules.get("shield_per_minion", 0)
+        self.state.shield = 1 / (1 + per * minions) if per else 1.0
+
+    def _round_hooks(self) -> list[tuple]:
+        """The end of a round in a fight with summons: allies banish minions (or strike),
+        minions strike the witch. Real rows decide it: the minions table, the summoned allies."""
+        events: list[tuple] = []
+        r = self.fight_rules
+        if not r:
+            return events
+        state = self.state
+        # The risen strike first (they climb out swinging); then the allies answer.
+        if r.get("minions_strike"):
+            try:
+                minions = self.conn.execute("SELECT name, power, element FROM minions").fetchall()
+            except Exception:
+                minions = []
+            for name, power, element in minions:
+                if not state.ada.alive or not isinstance(power, int):
+                    continue
+                hit = rules.damage(max(0, power), element, state.ada, self.chart, self.rng)
+                rules.apply_hit(state.ada, hit)
+                events.append(("minion_strikes", name, hit.amount))
+        if r.get("allies_fight"):
+            for ally in state.allies:
+                try:
+                    weakest = self.conn.execute(
+                        "SELECT rowid, name FROM minions ORDER BY power, rowid LIMIT 1").fetchone()
+                except Exception:
+                    weakest = None
+                if weakest:
+                    self.conn.execute("DELETE FROM minions WHERE rowid = ?", (weakest[0],))
+                    events.append(("ally_banishes", ally["name"], weakest[1]))
+                elif state.foe.alive:
+                    hit = rules.damage(ally["power"], ally["element"], state.foe, self.chart,
+                                       self.rng)
+                    rules.apply_hit(state.foe, hit)
+                    events.append(("ally_strikes", ally["name"], hit.amount))
+        self.perceive_summons()
+        sync_state(self.conn, self.state)
+        return events
+
     def page_rows(self) -> int:
         """The rows Ada's page shows right now (her Fatigue band, plus Focus)."""
         return self.fatigue.page_rows() if self.fatigue is not None else PAGE_ROWS
@@ -155,12 +220,13 @@ class Battle:
                 return
         else:
             self.broken_round = None
-        self.winner = rules.end_of_round(self.state)
+        hooks = self._round_hooks()
+        self.winner = rules.winner(self.state) or rules.end_of_round(self.state)
         if not self.winner and self.max_rounds and turn >= self.max_rounds:
             self.winner = "fled"                       # the swarm scatters: nobody lost
         gained = {"ada": self.state.ada.mp - before["ada"],
                   "foe": self.state.foe.mp - before["foe"]}
-        self.last_round = RoundEnd(turn, gained, self.winner)
+        self.last_round = RoundEnd(turn, gained, self.winner, hooks)
         if self.fatigue is not None:
             self.fatigue.rise("round")
         sync_state(self.conn, self.state)      # the regenerated MP must be visible to queries
@@ -196,6 +262,7 @@ class Battle:
             raise RuntimeError(f"It is not Ada's turn ({self.whose_turn}).")
         self.last_round = None
         snap = self.world.snapshot(self.state)                 # the way back, taken first
+        self.perceive_summons()
         try:
             report = resolve(self.conn, self.state, sql, "ada", self.rng, self.chart,
                              page_rows=self.page_rows())
@@ -218,6 +285,7 @@ class Battle:
                 report.codex.append(technique)
             self.state.ada.runes.add(technique)
         self.spellbook.note(sql, bool(report.casts))
+        self.perceive_summons()
         if report.overflow and self.encounter_rules:
             self._overflow_rules(report)
         if report.scry:
@@ -364,6 +432,7 @@ class Battle:
             raise RuntimeError(f"It is not the foe's turn ({self.whose_turn}).")
         self.last_round = None
         self.foe_turns += 1
+        self.perceive_summons()
         snapshot = copy.deepcopy(self.state)                  # perceive: a copy it cannot change
         intent = self.brain.decide(snapshot, self.rng)        # decide
         reasoning = self.brain.explain()
@@ -385,6 +454,7 @@ class Battle:
                                 visible_columns=[], runes=frozenset(), mp_before=self.state.foe.mp,
                                 scry=True, kind="read")
             report.events.append(("confused", self.state.foe.name))
+        self.perceive_summons()
         found = self.world.assess("foe", report=report)
         self._apply(found, report)
         invitation, acknowledged = self._invitation(report)   # reveal

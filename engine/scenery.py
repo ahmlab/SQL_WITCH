@@ -411,3 +411,46 @@ def draw_knight(canvas: pygame.Surface, centre: tuple[float, float], t: int, fla
             canvas.set_at((render.snap(cx + math.cos(angle) * 19),
                            render.snap(cy + math.sin(angle) * 23)),
                           render.AQUA if i % 4 else render.LILAC)
+
+
+# ------------------------------------------------------------------ Act 2: the Gravedigger
+
+def draw_graveyard(canvas, ground_y: int = 60) -> None:
+    """Tombstones over the glade's meadow: Gravesend (drawn on top of the glade backdrop)."""
+    for x, h in ((206, 12), (226, 9), (290, 13), (304, 10), (190, 8)):
+        gfx.rect(canvas, render.SLATE, (x, ground_y + 2 - h, 8, h))
+        gfx.circle(canvas, render.SLATE, (x + 4, ground_y + 2 - h), 4)
+        gfx.line(canvas, render.INK, (x + 2, ground_y - h + 4), (x + 6, ground_y - h + 4))
+
+
+def draw_gravedigger(canvas, centre, time: int, flash: bool, fainted: bool,
+                     minions: int = 0, allies: list | None = None) -> None:
+    """A tall hooded figure leaning on a shovel; his risen hover around him as pale wisps;
+    the witch's summoned allies stand on her side of the field."""
+    x, y = centre
+    sway = 1 if (time // 400) % 2 else 0
+    cloak = render.WHITE if flash else render.NIGHT
+    for i in range(min(minions, 6)):                     # the risen
+        a = time / 600 + i * 1.05
+        mx, my = x + 26 * math.cos(a), y - 4 + 8 * math.sin(a * 1.3)
+        gfx.circle(canvas, render.LILAC, (mx, my), 4)
+        gfx.circle(canvas, render.WHITE, (mx - 1, my - 1), 1.5)
+        gfx.polygon(canvas, render.LILAC, [(mx - 4, my), (mx + 4, my), (mx, my + 8)])
+    if fainted:
+        gfx.ellipse(canvas, render.NIGHT, (x - 14, y + 14, 28, 6))
+        gfx.line(canvas, render.BARK, (x - 12, y + 16), (x + 16, y + 12), 2)
+        return
+    gfx.polygon(canvas, cloak, [(x - 10, y + 20), (x + 10, y + 20), (x + 6, y - 8 + sway),
+                                (x - 6, y - 8 + sway)])
+    gfx.circle(canvas, cloak, (x, y - 10 + sway), 7)                  # the hood
+    gfx.circle(canvas, render.INK, (x, y - 9 + sway), 4.5)             # the face in shadow
+    gfx.circle(canvas, render.BUTTER, (x - 1.5, y - 10 + sway), 0.75)
+    gfx.circle(canvas, render.BUTTER, (x + 1.5, y - 10 + sway), 0.75)
+    gfx.line(canvas, render.BARK, (x + 12, y - 12), (x + 8, y + 20), 2)   # the shovel
+    gfx.polygon(canvas, render.SLATE, [(x + 5, y + 18), (x + 11, y + 18), (x + 10, y + 25),
+                                       (x + 6, y + 25)])
+    for i, ally in enumerate((allies or [])[:4]):        # the witch's allies, by her side
+        ax, ay = 74 + i * 14, 70
+        gfx.circle(canvas, render.PEACH, (ax, ay - 8), 3)
+        gfx.rect(canvas, render.ELEMENT_COLOURS.get(ally.get("element"), render.FOREST),
+                 (ax - 3, ay - 5, 6, 8))

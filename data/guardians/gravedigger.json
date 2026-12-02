@@ -1,0 +1,31 @@
+{
+  "_comment": "The Gravedigger (prompt 09, Act 2, INSERT). Its fight's own tables, rules and voice. tables: created in its battle database next to the usual ones. rules: shield_per_minion (each minion row divides the damage spells do to him: damage / (1 + this x minions)), minions_strike (each minion hits the witch at the end of every round for its power), allies_fight (each ally summoned by INSERT banishes one minion at the end of the round, or, with none left, strikes him for its power). The style's SQL is in ai/gravedigger.py. docs/GUARDIANS.md.",
+  "key": "gravedigger",
+  "foe_id": 20,
+  "level": 4,
+  "region": "gravesend",
+  "concept": "INSERT",
+  "signature": "INSERT",
+  "runes": ["INSERT", "WHERE", "LIMIT", "SUBQUERY"],
+  "ada_runes": ["LIMIT", "WHERE"],
+  "script": "act2",
+  "weakness_locked": false,
+  "tables": {
+    "graves": {"columns": ["name", "power", "element"],
+               "rows": [["Old Abel", 10, "Shadow"],
+                        ["Bertha Wick", 12, "Shadow"],
+                        ["Corporal Finch", 15, "Earth"],
+                        ["Dorit the Miller", 10, "Shadow"],
+                        ["Ezra Hollow", 13, "Frost"],
+                        ["Fen Blackwood", 11, "Shadow"],
+                        ["Gilda Moss", 10, "Earth"],
+                        ["Hob the Tanner", 13, "Shadow"]]},
+    "minions": {"columns": ["name", "power", "element"], "rows": []},
+    "villagers": {"columns": ["name", "job", "power", "element"],
+                  "rows": [["Maud", "undertaker", 14, "Light"], ["Percy", "ghost-clerk", 10, "Arcane"],
+                           ["Rook", "orphan", 8, "Wind"], ["Sexton Ivo", "bell-ringer", 12, "Light"],
+                           ["Widow Lane", "baker", 9, "Fire"], ["Tam the Smith", "smith", 16, "Earth"]]},
+    "allies": {"columns": ["name", "power", "element"], "rows": []}
+  },
+  "rules": {"shield_per_minion": 0.6, "minions_strike": true, "allies_fight": true}
+}

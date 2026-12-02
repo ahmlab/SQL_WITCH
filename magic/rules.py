@@ -45,6 +45,8 @@ class Combatant:
     # An Aegis (prompt 08, the pressure phase): for this many rounds every spell bounces off.
     # Items still work, and a cleansing item strips it.
     aegis: int = 0
+    # A hex (prompt 09): the weakness the witch wrote into enemies.weakness. Super effective.
+    hex: str | None = None
 
     @property
     def hp_ratio(self) -> float:
@@ -85,6 +87,10 @@ class BattleState:
     foe_forgets: bool = False           # the foe's book is gone: it stares at an empty page
     ending: str | None = None           # "confused": the fight dissolves at the end of the round
     extra_looks: int = 0                # a Scrying Lens: more free looks on Ada's next turn
+    allies: list = field(default_factory=list)   # summoned by INSERT (magic/writes.py)
+    summons: dict = field(default_factory=dict)  # what the foe's own tables hold (minions...)
+    shield: float = 1.0                 # damage to the foe is multiplied by this (minions)
+    weakness_locked: bool = False       # this guardian refuses a hex on its weakness
     free_rewinds: int = 0               # an Hourglass Charm: the next Rewind costs no turn
 
     def side(self, who: str) -> Combatant:
@@ -117,8 +123,12 @@ def load_type_chart(conn) -> dict[tuple[str, str], float]:
 
 
 def effectiveness(element: str, target: Combatant, chart: dict) -> float:
-    # A missing pair is neutral, so a new element never crashes a battle.
-    return chart.get((element, target.element or VOID), 1.0)
+    # A missing pair is neutral, so a new element never crashes a battle. A weakness written by
+    # a hex (UPDATE enemies SET weakness = ..., prompt 09) is always super effective.
+    multiplier = chart.get((element, target.element or VOID), 1.0)
+    if target.hex and element == target.hex:
+        multiplier = max(multiplier, SUPER_EFFECTIVE)
+    return multiplier
 
 
 def damage(power: int, element: str, target: Combatant, chart: dict,

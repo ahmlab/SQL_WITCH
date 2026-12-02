@@ -24,3 +24,7 @@ foe_id,name,element,power,mp_cost,kind
 10,Smudge,Nature,5,2,attack
 # Grain Weevil: it gnaws whatever falls off the page (overflow hurts the witch).
 11,Husk Spit,Earth,7,2,attack
+# The Gravedigger: his real power is in his minions (INSERT INTO minions ... SELECT ... FROM graves).
+20,Grave Dust,Shadow,10,3,attack
+20,Shovel Swing,Shadow,18,6,attack
+20,Last Rites,Shadow,30,8,heal

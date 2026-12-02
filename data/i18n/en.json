@@ -61,11 +61,15 @@
     "rollback_no_transaction": "ROLLBACK what? There is nothing to undo. You have to BEGIN first.",
     "commit": "COMMIT. Done is done: there is no ROLLBACK for that any more.",
     "rewind": "Back again, are we? Time is a page you can turn, it seems.",
-    "rewind_grimoire": "I turned the world back to turn {turn}. It cost you this turn."
+    "rewind_grimoire": "I turned the world back to turn {turn}. It cost you this turn.",
+    "empty_graves": "You emptied my graveyard? Then where will the dead sleep? ...Where will I?",
+    "drop_minions": "My table of the risen... gone. I have nowhere to put them.",
+    "drop_villagers": "The villagers table is gone. Those were people, not rows. F6 can bring them back."
   },
   "trick": {
     "shadow_book": "Wait... that is not my book. It is your view of my book! Well played, witch.",
-    "read_my_mind": "You read my own query from query_log before I cast it again? Clever."
+    "read_my_mind": "You read my own query from query_log before I cast it again? Clever.",
+    "grave_trigger": "A trigger on my minions? Every one I raise lies back down. ...That is cheating. That is brilliant."
   },
   "codex": {
     "unlocked": "Codex: {technique}",
@@ -143,7 +147,7 @@
       },
       "INSERT": {
         "title": "INSERT: bring something into the world",
-        "text": "INSERT INTO items (name, kind, amount, qty) VALUES (...) adds a row.",
+        "text": "INSERT INTO allies (name, power, element) SELECT name, power, element FROM villagers WHERE ... copies real rows into a table. In battle each inserted row costs MP and only as many as fit on the page take effect. Analysts load data the same way: new records, imported files, the rows someone brings in.",
         "dialects": "Same; PostgreSQL adds RETURNING, SQLite has it too since 3.35."
       },
       "UPDATE": {
@@ -320,7 +324,17 @@
     "insight": "Insight: {tables}. +{mp} MP",
     "telegraph": "{foe} gathers itself: read its power!",
     "overflow_heals": "{foe} drinks the spilled ink: +{amount} HP",
-    "overflow_hurts": "The spilled rows hit you back: -{amount} HP"
+    "overflow_hurts": "The spilled rows hit you back: -{amount} HP",
+    "summon": "{name} answers the call and stands with you!",
+    "banish": "{name} sinks back into the earth.",
+    "hex": "Hex: {foe} is now weak to {element}!",
+    "correct": "The decree is corrected: {name}.",
+    "clear": "{name} is cleared away.",
+    "forged": "{spell}: nobody by that name.",
+    "locked": "{spell}: that weakness is carved in stone.",
+    "ally_banishes": "{name} drives {foe} back into its grave.",
+    "ally_strikes": "{name} strikes: {damage}",
+    "minion_strikes": "{name} claws at you: {damage}"
   },
   "panel": {
     "_help": "The battle screen's panels and buttons. Short: they sit in small boxes.",

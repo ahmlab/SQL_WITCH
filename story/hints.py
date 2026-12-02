@@ -137,6 +137,7 @@ class HintDirector:
             "foe": {"mode": mode_of(explain), "intent": explain.get("intent", ""),
                     "aegis": context.get("aegis", 0)},
             "items": context.get("items", 0),
+            "minions": context.get("minions", 0), "allies": context.get("allies", 0),
             "guardian": self.guardian,
         }
 
@@ -206,7 +207,8 @@ def context_of(battle) -> dict:
             "mp": ada.mp / ada.max_mp if ada.max_mp else 0.0,
             "heals": counts["hp"], "ethers": counts["mp"],
             "integrity": state.integrity, "explain": explain or {},
-            "aegis": state.foe.aegis, "items": every}
+            "aegis": state.foe.aegis, "items": every,
+            "minions": state.summons.get("minions", 0), "allies": len(state.allies)}
 
 
 def all_keys() -> dict[str, str]:

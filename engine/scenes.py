@@ -244,7 +244,8 @@ class Game:
             # its Codex, runes and Scrolls (there is no later content yet to continue to).
             at = self.state.at = ORDER[0]
         key = "intro" if at in ("tutorial", "slime") else f"{at}_intro"
-        self.switch(DialogueScene(self, key, at))
+        script = GUARDIANS[at].script if at in GUARDIANS else "intro"
+        self.switch(DialogueScene(self, key, at, script=script))
 
     def new_game(self) -> None:
         """A new profile and run: the first-launch flow (language, consent, the creator)."""
@@ -1075,6 +1076,8 @@ class BattleScene(Scene):
                     self.say(t("battle.again", spell=event[2]), 600, None, "fizzle")
                 elif event[3] == "no_mana":
                     self.say(t("battle.no_mp", spell=event[2]), 450, None, "fizzle")
+                elif event[3] in ("forged", "locked"):
+                    self.say(t(f"battle.{event[3]}", spell=event[2]), 900, None, "fizzle")
                 else:
                     self.say(t("battle.none_left", spell=event[2]), 450)
             elif kind == "mp":
@@ -1086,6 +1089,15 @@ class BattleScene(Scene):
                     self.say(t("battle.mp", before=before, after=after), 600,
                              self._set_shown(self.side_of(name), 1, after),
                              "mp_down" if after < before else "mp_up")
+            elif kind == "write_effect":
+                _, _, effect, table, row = event
+                name = str(row.get("name", table))
+                if effect == "hex":
+                    self.say(t("battle.hex", foe=self.battle.state.foe.name.split()[-1],
+                               element=row.get("weakness")), 1000, None, "rune")
+                else:
+                    self.say(t(f"battle.{effect}", name=name), 800, None,
+                             "ward_up" if effect == "summon" else "cast")
             elif kind == "aegis":
                 self.say(t("battle.aegis_up", spell=event[2], amount=event[4]), 1100, None,
                          "ward_up")
@@ -1161,6 +1173,17 @@ class BattleScene(Scene):
         end = self.battle.last_round
         if end and end.turn not in self.rounds_told:
             self.rounds_told.add(end.turn)
+            for event in end.events or []:          # allies and minions, at the round's end
+                kind = event[0]
+                if kind == "ally_banishes":
+                    self.say(t("battle.ally_banishes", name=event[1], foe=event[2]), 700, None,
+                             "hit")
+                elif kind == "ally_strikes":
+                    self.say(t("battle.ally_strikes", name=event[1], damage=event[2]), 650,
+                             self._hit("foe", event[2], False), "hit")
+                elif kind == "minion_strikes":
+                    self.say(t("battle.minion_strikes", name=event[1], damage=event[2]), 650,
+                             self._hit("ada", event[2], False), "hit", "hp_down")
             self.say(t("battle.round_end", turn=end.turn, mp=end.mp_gained["ada"]), 700, self._sync_shown,
                      *(("mp_up",) if end.mp_gained["ada"] else ()))
 
@@ -1618,8 +1641,13 @@ class BattleScene(Scene):
         self.guide.draw(canvas, self.time)
 
     def draw_foe_body(self, canvas, flash: bool, fainted: bool) -> None:
-        draw_slime(canvas, self.foe_xy(), self.time, flash, self.battle.state.foe.exhausted,
-                   fainted)
+        state = self.battle.state
+        if self.key == "gravedigger":
+            scenery.draw_graveyard(canvas)
+            scenery.draw_gravedigger(canvas, self.foe_xy(), self.time, flash, fainted,
+                                     state.summons.get("minions", 0), state.allies)
+            return
+        draw_slime(canvas, self.foe_xy(), self.time, flash, state.foe.exhausted, fainted)
 
     def finish(self) -> None:
         """The fight is over: the result screen (a minor encounter goes back to the road)."""

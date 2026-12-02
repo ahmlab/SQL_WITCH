@@ -1,0 +1,10 @@
+{
+  "_comment": "The casting contract for writes (prompt 09 §1, magic/writes.py, docs/WRITES.md). A write has effects by what it changed, not by names in a result. Each entry: a table, the verb that triggers it, the effect, and the MP each affected row costs. update entries may list the columns that count. summon checks every inserted ally against its source table (it must copy a real row: no conjured allies). The Rule of the Page still applies: only the first page_rows changed rows take effect; the rest are paid and undone, and every change is echoed on the page. A transaction block is one cast: one cost, one snapshot.",
+  "effects": [
+    {"table": "allies", "verb": "insert", "effect": "summon", "mp": 4, "source": "villagers", "match": ["name", "power", "element"]},
+    {"table": "minions", "verb": "delete", "effect": "banish", "mp": 3},
+    {"table": "enemies", "verb": "update", "columns": ["weakness"], "effect": "hex", "mp": 6},
+    {"table": "decrees", "verb": "update", "effect": "correct", "mp": 3},
+    {"table": "clutter", "verb": "delete", "effect": "clear", "mp": 2}
+  ]
+}

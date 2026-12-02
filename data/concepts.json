@@ -20,7 +20,7 @@
     {"id": "SUBQUERY", "region": "crypt", "guardian": "planned:nested_lich", "status": "planned",
      "encounters": ["planned:nested_doll", "planned:echo_bat"], "puzzle": "planned:crypt_inner",
      "later_guardian": "planned:gravedigger"},
-    {"id": "INSERT", "region": "gravesend", "guardian": "planned:gravedigger", "status": "planned",
+    {"id": "INSERT", "region": "gravesend", "guardian": "gravedigger", "status": "partial",
      "encounters": ["planned:empty_cradle", "planned:missing_ledger"], "puzzle": "planned:raise_record",
      "later_guardian": "planned:chronomancer"},
     {"id": "UPDATE", "region": "scriptorium", "guardian": "planned:cursed_scribe", "status": "planned",
