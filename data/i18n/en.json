@@ -218,6 +218,11 @@
         "title": "Looking first",
         "text": "Before writing anything, an analyst reads the shape of the data: which tables exist, which columns they have, what a few rows look like. SELECT * FROM a table LIMIT 5 is the oldest habit in the trade. In battle every first look at a table pays a little MP.",
         "dialects": "PostgreSQL and MySQL: the same. Their own catalogues (information_schema) list every table and column; SQLite keeps them in sqlite_master and PRAGMA table_info."
+      },
+      "AUTOMATON": {
+        "title": "Directing the machine",
+        "text": "A machine can draft a query faster than you can type it. It cannot know what you meant. Ask precisely; then read the draft against your request: the table, the columns, every comparison, every LIMIT. A corrected draft is still your work, and it teaches the machine.",
+        "dialects": "Every database: a drafted query is still SQL, and it still needs reading."
       }
     },
     "screen": {
@@ -238,7 +243,8 @@
       "DELETE": "Cleaning: duplicates, test rows, data a person asked to be forgotten. Precisely, never all of it.",
       "TRANSACTION": "Transactions and backups: a payment that happens whole or not at all; the copy that saves a company.",
       "CREATE VIEW": "Views and constraints: the shared report everyone trusts, the rule that keeps bad data out.",
-      "IS NULL": "Missing data: the empty field, the unknown value, and deciding what it means before counting it."
+      "IS NULL": "Missing data: the empty field, the unknown value, and deciding what it means before counting it.",
+      "AUTOMATON": "Working with an AI that writes queries: ask precisely, read every draft against what you asked, correct it before you trust it."
     }
   },
   "hint": {
@@ -498,7 +504,10 @@
       "bind.tables": "Key: tables",
       "bind.rewind": "Key: rewind",
       "bind.scroll": "Key: save Scroll",
-      "bind.codex": "Key: Codex"
+      "bind.codex": "Key: Codex",
+      "bind": {
+        "automaton": "Key: ask the Automaton"
+      }
     },
     "value": {
       "windowed": "windowed",
@@ -820,6 +829,32 @@
       "keep_1": "A signpost: THE FILTER KEEP. Only the relevant may pass.",
       "keep_2": "Refugees wait by the road with their papers. Some have waited for days.",
       "library_1": "Books lie open in the grass, in no order at all."
+    }
+  },
+  "automaton": {
+    "page_title": "ASK THE AUTOMATON",
+    "row": {
+      "shape": "shape",
+      "table": "table",
+      "column": "column",
+      "value": "value",
+      "limit": "limit"
+    },
+    "page_keys": "UP/DOWN LEFT/RIGHT  ENTER draft",
+    "drift": "AUTOMATON drift {rate}% (F9)",
+    "request": {
+      "filter": "You asked: {select} from {table} where {column} {op} {value}, limit {limit}.",
+      "sort": "You asked: {select} from {table} sorted by {column} {order}, limit {limit}.",
+      "aggregate": "You asked: how many rows of {table} for each {column}.",
+      "join": "You asked: {select} from {table} joined to {other} on {on}, where {jcolumn} {jop} {jvalue}, limit {limit}.",
+      "write": "You asked: copy {select} into {table} where {column} {op} {value}, limit {limit}."
+    },
+    "blind": "You asked for {asked}; it wrote {wrote}.",
+    "caught": "Slip caught. Drift now {rate}%.",
+    "task_done": "Right result. Caught: {count}/3. By hand: {hand}.",
+    "trial_won": {
+      "corrections": "Three corrections. You read me. I will work with you.",
+      "by_hand": "You wrote everything yourself. Slow. Correct. I respect that."
     }
   }
 }

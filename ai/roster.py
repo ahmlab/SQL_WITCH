@@ -38,6 +38,7 @@ class Guardian:
     concept: str = ""
     truth: dict | None = None                    # what a time-locked fight's backup holds
     views: dict = field(default_factory=dict)    # its fight's own views (name -> SELECT)
+    tasks: list = field(default_factory=list)    # the Automaton's trial: one request a round
 
 
 def _slime_brain(conn) -> SlimeBrain:
@@ -88,7 +89,7 @@ def _encounter(e: dict) -> Guardian:
 def _act2() -> dict[str, Guardian]:
     """Guardians defined in data/guardians/*.json, with their brain and style from ai/."""
     import json
-    from ai import architect, chronomancer, gravedigger, hoarder, scribe
+    from ai import architect, automaton, chronomancer, gravedigger, hoarder, scribe
     from magic.db import DATA_DIR
     minds = {"gravedigger": (lambda conn: gravedigger.GravediggerBrain(),
                              gravedigger.render_gravedigger, gravedigger.RUNES,
@@ -101,7 +102,9 @@ def _act2() -> dict[str, Guardian]:
                               chronomancer.render_chronomancer, chronomancer.RUNES,
                               chronomancer.SIGNATURE),
              "architect": (lambda conn: architect.ArchitectBrain(), architect.render_architect,
-                           architect.RUNES, architect.SIGNATURE)}
+                           architect.RUNES, architect.SIGNATURE),
+             "automaton": (lambda conn: automaton.AutomatonBrain(), automaton.render_automaton,
+                           automaton.RUNES, automaton.SIGNATURE)}
     out = {}
     for path in sorted((DATA_DIR / "guardians").glob("*.json")):
         with open(path, encoding="utf-8") as f:
@@ -111,12 +114,13 @@ def _act2() -> dict[str, Guardian]:
                                  frozenset(d.get("ada_runes", [])), style, make,
                                  d.get("script", "intro"), d.get("tables", {}), d.get("rules", {}),
                                  d.get("weakness_locked", False), d.get("concept", ""),
-                                 d.get("truth"), d.get("views", {}))
+                                 d.get("truth"), d.get("views", {}), d.get("tasks", []))
     return out
 
 
 GUARDIANS.update(_act2())
-ACT2 = [key for key in GUARDIANS if GUARDIANS[key].tables]   # playable with --start, not yet
+ACT2 = [key for key in GUARDIANS if GUARDIANS[key].tables or GUARDIANS[key].tasks]
+                                                             # playable with --start, not yet
                                                              # on the story's road
 ENCOUNTERS = encounters()                    # minor encounters fight like guardians
 GUARDIANS.update({key: _encounter(e) for key, e in ENCOUNTERS.items()})

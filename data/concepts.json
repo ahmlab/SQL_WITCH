@@ -35,6 +35,9 @@
     {"id": "CREATE VIEW", "region": "drafting_halls", "guardian": "architect", "status": "partial",
      "encounters": ["planned:brick_golem", "planned:loose_stone"], "puzzle": "planned:better_view",
      "later_guardian": "planned:automaton"},
+    {"id": "AUTOMATON", "region": "foundry", "guardian": "automaton", "status": "partial",
+     "encounters": ["planned:hasty_golem", "planned:copy_sprite"], "puzzle": "planned:read_the_draft",
+     "later_guardian": "planned:null"},
     {"id": "IS NULL", "region": "null_sea", "guardian": "planned:null", "status": "planned",
      "encounters": ["planned:blank_wave", "planned:missing_name"], "puzzle": "planned:coalesce_tide",
      "later_guardian": "planned:null"}

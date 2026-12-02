@@ -64,7 +64,7 @@ class Battle:
                  scrolls: dict[str, str] | None = None, ada_name: str | None = None,
                  fatigue: Fatigue | None = None, inventory: dict[str, int] | None = None,
                  max_rounds: int | None = None, rules_of: dict | None = None,
-                 backups: dict | None = None):
+                 backups: dict | None = None, automaton: dict | None = None):
         self.guardian: Guardian = GUARDIANS[guardian]
         g = self.guardian
         # One random generator for the whole battle: same seed, same battle (design doc 5.10).
@@ -83,6 +83,16 @@ class Battle:
                 self.truth_table = name
         for name, select in g.views.items():
             self.conn.execute(f'CREATE VIEW "{name}" AS {select}')
+        # The Automaton (prompt 09 §3): its saved record (drift rate, corrections), the last
+        # draft it wrote, and, in its trial, the task of the round and the progress.
+        from magic import automaton as automaton_rules
+        self.automaton = automaton if automaton is not None else {
+            "drift": automaton_rules.TUNING["trial_rate"], "corrections": 0, "blind": 0,
+            "joined": False}
+        self.last_draft = None
+        self.trial = bool(g.rules.get("trial"))
+        self.task_index = self.trial_corrections = self.by_hand = 0
+        self.trial_won = False
         self.builds = 0                           # the Architect's successful builds
         self.reshaped = False                     # has the witch reshaped his fortress?
         self.initial_tables = {r[0] for r in self.conn.execute(
@@ -156,6 +166,11 @@ class Battle:
         the shield its minions give it."""
         if not self.fight_rules:
             return
+        if self.trial:
+            self.state.summons = {"task": self.task_index, "corrections": self.trial_corrections,
+                                  "by_hand": self.by_hand, "drift": self.automaton["drift"]}
+            self.state.shield = 0.0          # it cannot be hurt: the trial is won by reading
+            return
         if self.fight_rules.get("time_lock"):
             self._perceive_clock()
             return
@@ -199,6 +214,75 @@ class Battle:
         self.state.summons = {"minions": minions, "graves_left": graves}
         per = self.fight_rules.get("shield_per_minion", 0)
         self.state.shield = 1 / (1 + per * minions) if per else 1.0
+
+    # ------------------------------------------------------------ the Automaton
+
+    def current_request(self):
+        """The trial's task of the round, as a request the witch can ask it to draft."""
+        from magic.automaton import Request
+        tasks = self.guardian.tasks
+        if not tasks:
+            return None
+        spec = dict(tasks[self.task_index % len(tasks)])
+        return Request(**spec)
+
+    def ask(self, request=None):
+        """Ask the Automaton for a draft (the trial's task by default). It goes into the editor;
+        the next cast is judged against it."""
+        from magic import automaton
+        request = request or self.current_request()
+        if request is None:
+            return None
+        self.last_draft = automaton.draft(request, self.conn, self.rng, self.automaton["drift"])
+        self.last_draft.request = request
+        return self.last_draft
+
+    def _task_rows(self):
+        from magic.automaton import _rows, render
+        request = self.current_request()
+        return _rows(self.conn, render(request)) if request else None
+
+    def _automaton_before(self, sql: str) -> dict:
+        from magic import automaton
+        info = {"verdict": automaton.judge(self.last_draft, sql, self.conn), "task_ok": False}
+        if self.trial:
+            want = self._task_rows()
+            got = automaton._rows(self.conn, sql) if sql.lstrip().upper().startswith("SELECT") \
+                else None
+            info["task_ok"] = want is not None and want == got
+        return info
+
+    def _automaton_after(self, info: dict, report: CastReport) -> None:
+        from magic import automaton
+        verdict, draft = info["verdict"], self.last_draft
+        record = self.automaton
+        if verdict in ("correction", "blind"):
+            record["drift"] = automaton.update_rate(record["drift"], verdict)
+            record["corrections" if verdict == "correction" else "blind"] += 1
+        if verdict == "blind":
+            report.events.append(("drift_cast", draft.slip, draft.note))
+        elif verdict == "correction":
+            report.events.append(("drift_caught", draft.slip, record["drift"]))
+        self.last_draft = None
+        if not self.trial:
+            return
+        r = self.fight_rules
+        if info["task_ok"]:
+            if verdict == "correction":
+                self.trial_corrections += 1
+            elif verdict == "by_hand":
+                self.by_hand += 1
+            self.task_index += 1
+            report.events.append(("task_done", verdict, self.trial_corrections, self.by_hand))
+        if self.trial_corrections >= r.get("corrections_to_win", 3) or \
+                self.by_hand >= r.get("by_hand_to_win", 5):
+            self.trial_won = True
+            record["joined"] = True
+            if self.codex.unlock("AUTOMATON"):
+                report.codex.append("AUTOMATON")
+            report.events.append(("trial_won", "by_hand" if self.by_hand >= r.get(
+                "by_hand_to_win", 5) else "corrections"))
+        self.perceive_summons()
 
     def _perceive_clock(self) -> None:
         truth = getattr(self, "truth_table", None)
@@ -288,7 +372,7 @@ class Battle:
 
     def _advance(self) -> None:
         """The current side is done: check for a winner, then pass the turn or end the round."""
-        self.winner = rules.winner(self.state)
+        self.winner = rules.winner(self.state) or ("ada" if self.trial_won else None)
         if self.winner:
             self._over()
             return
@@ -356,6 +440,7 @@ class Battle:
         snap = self.world.snapshot(self.state)                 # the way back, taken first
         self.perceive_summons()
         wrong_before = self.state.summons.get("wrong", 0)
+        drafted = self._automaton_before(sql) if (self.trial or self.last_draft) else None
         try:
             report = resolve(self.conn, self.state, sql, "ada", self.rng, self.chart,
                              page_rows=self.page_rows())
@@ -378,6 +463,8 @@ class Battle:
                 report.codex.append(technique)
             self.state.ada.runes.add(technique)
         self.spellbook.note(sql, bool(report.casts))
+        if drafted is not None:
+            self._automaton_after(drafted, report)
         if self.fight_rules.get("time_lock"):
             self.perceive_summons()
             self._paradox(wrong_before, report)

@@ -99,7 +99,8 @@ def _cycle(options, value, step):
 ROWS = ["language", "display", "scale", "fill", "volume.master", "volume.music",
         "volume.effects", "volume.ui", "text_speed", "auto_advance", "screen_shake", "flashes",
         "palette", "grimoire_font", "telemetry", "share_queries",
-        "bind.cast", "bind.help", "bind.tables", "bind.rewind", "bind.scroll", "bind.codex"]
+        "bind.cast", "bind.help", "bind.tables", "bind.rewind", "bind.scroll", "bind.codex",
+        "bind.automaton"]
 
 
 class SettingsScene:

@@ -44,3 +44,6 @@ foe_id,name,element,power,mp_cost,kind
 24,Plumb Line,Earth,23,3,attack
 24,Falling Masonry,Earth,40,6,attack
 24,Scaffold,Earth,28,5,ward
+# The Automaton: perfect syntax, sometimes the wrong spell.
+25,Piston Strike,Arcane,42,4,attack
+25,Steam Burst,Arcane,22,3,attack

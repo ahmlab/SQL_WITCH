@@ -170,6 +170,26 @@ The Architect: Your page overflows. Poor design. You should have planned your co
 == architect_stuck ==
 The Architect: Planning? Good. Plan well. I already have.
 
+# ------------------------------------------------------------------ the Automaton (Act 3)
+
+== automaton_draft ==
+The Automaton: Waiting? I could have written that query forty times by now. Press F9. Trust me.
+
+== automaton_enemies ==
+The Automaton: My row says I cannot be hurt. My row is correct. My rows are always correct. Mostly.
+
+== automaton_items ==
+The Automaton: Your satchel holds herbs. Mine holds every query ever written. Shall I pick one?
+
+== automaton_world ==
+The Automaton: You broke a table I was about to use. Interesting. I will guess what it said.
+
+== automaton_overflow ==
+The Automaton: Too many rows. I would have added a LIMIT. Probably the right one.
+
+== automaton_stuck ==
+The Automaton: Thinking is slow. I do not think. I write.
+
 # ------------------------------------------------------------------ the Grimoire
 
 == grimoire_world_nudge ==
@@ -213,6 +233,12 @@ Grimoire: His fortress is a view over bricks, and he lays every stone twice. A r
 
 == grimoire_fortress_shape ==
 Grimoire: First clear the copies, then make the rule: {rune BEGIN}; DELETE the duplicates; CREATE UNIQUE INDEX one_stone ON bricks(name); COMMIT; then build a better view of your own.
+
+== grimoire_draft_nudge ==
+Grimoire: Ask it (F9), then read its draft against the task before you cast. A wrong column, a wrong table, one character in a comparison.
+
+== grimoire_draft_shape ==
+Grimoire: If the draft is right, cast it. If it slipped, fix the slip in the editor first: that is what teaches it.
 
 == grimoire_heal_shape ==
 Grimoire: Your HP is low. Read the herb from your items: {rune SELECT} name FROM items {rune WHERE} name = 'Healing Herb'.

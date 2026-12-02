@@ -1,0 +1,9 @@
+{
+  "_comment": "The Automaton's drift (magic/automaton.py, docs/AUTOMATON.md). trial_rate: its drift rate when the player first meets it. Each corrected draft (edited before casting, reaching the intended result) lowers the rate by correction_step; each drifted draft cast as it was raises it by blind_step; the rate stays between min_rate and max_rate. A request spelled out in full drifts less: the rate is multiplied by 1 - specificity_discount x specificity (0..1).",
+  "trial_rate": 0.6,
+  "correction_step": 0.1,
+  "blind_step": 0.05,
+  "min_rate": 0.05,
+  "max_rate": 0.9,
+  "specificity_discount": 0.3
+}

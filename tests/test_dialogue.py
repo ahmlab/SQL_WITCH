@@ -458,7 +458,7 @@ def test_low_hp_with_an_unused_herb_and_low_mp_with_an_unused_ether():
 def test_every_hint_node_the_data_names_exists():
     data = hints_module.settings()
     nodes = hints_module.get(data["script"]).nodes
-    pools = {"slime": 0, "knight": 0, "gravedigger": 0, "scribe": 0, "hoarder": 0, "chronomancer": 0, "architect": 0, "grimoire": 0}
+    pools = {"slime": 0, "knight": 0, "gravedigger": 0, "scribe": 0, "hoarder": 0, "chronomancer": 0, "architect": 0, "automaton": 0, "grimoire": 0}
     shared = {"world", "heal", "ether", "overflow", "habit", "enemies", "items", "stuck"}
     for topic in data["topics"]:
         for step in topic["steps"]:
@@ -471,7 +471,7 @@ def test_every_hint_node_the_data_names_exists():
                 assert any(step.replace("{guardian}", g) in nodes for g in pools)
     for node in nodes:
         pools[node.split("_")[0]] += 1
-    assert pools == {"slime": 10, "knight": 10, "gravedigger": 6, "scribe": 6, "hoarder": 6, "chronomancer": 6, "architect": 6, "grimoire": 25}
+    assert pools == {"slime": 10, "knight": 10, "gravedigger": 6, "scribe": 6, "hoarder": 6, "chronomancer": 6, "architect": 6, "automaton": 6, "grimoire": 27}
 
 
 def test_the_battle_scene_speaks_a_hint_when_ada_is_stuck():

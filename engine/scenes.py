@@ -871,11 +871,13 @@ class BattleScene(Scene):
         self.key = guardian
         runes = set(game.runes) | set(GUARDIANS[guardian].ada_runes)
         # A scene may be handed its battle (the tutorial runs its own); otherwise a new one.
+        from magic.automaton import saved as automaton_record
         self.battle = battle or Battle(seed=game.seed, guardian=guardian, ada_runes=runes,
                                        codex=game.codex, scrolls=game.scrolls,
                                        ada_name=CATALOG.player["name"],
                                        fatigue=game.fatigue, inventory=self._satchel(game),
-                                       backups=game.state.backups)
+                                       backups=game.state.backups,
+                                       automaton=automaton_record(game.state.story))
         # The guardian's body on screen, steered towards whatever its brain orders.
         home = steering.Vec(*HOME.get(guardian, HOME["slime"]))
         self.body = steering.Kinematic(home, max_speed=75 if guardian == "knight" else 55)
@@ -927,6 +929,8 @@ class BattleScene(Scene):
         self.hints = HintDirector(guardian) if self.HINTS else None
         self.speech_box = DialogueBox(pygame.Rect(4, 70, 312, 28), rows=3, opaque=True)
         self.hint_context: dict = {}
+        self.automaton_page = None                  # "ask the Automaton" (F9), when it is open
+        self.automaton_line = ""                    # what was asked, to read the draft against
         self._sync_fatigue()
         if self.phase == "input":
             self._hint_turn()
@@ -1105,6 +1109,19 @@ class BattleScene(Scene):
             elif kind == "delete_without_where":
                 self.say(t("battle.delete_without_where"), 1100, None, "fizzle",
                          speaker="Grimoire")
+            elif kind == "drift_cast":
+                note = event[2] or {}
+                self.say(t("automaton.blind", asked=note.get("asked", "?"),
+                           wrote=note.get("wrote", "?")), 1500, None, "fizzle", speaker="Grimoire")
+            elif kind == "drift_caught":
+                self.say(t("automaton.caught", rate=round(event[2] * 100)), 1100, None, "rune")
+            elif kind == "task_done":
+                self.say(t("automaton.task_done", count=event[2], hand=event[3]), 900, None,
+                         "rune")
+                self.automaton_line = ""
+            elif kind == "trial_won":
+                self.say(t(f"automaton.trial_won.{event[1]}"), 1600, None, "invitation",
+                         speaker=self.battle.state.foe.name)
             elif kind == "tripped":
                 self.say(t("battle.tripped", foe=event[1].split()[-1]), 1200, None, "shatter")
             elif kind == "paradox":
@@ -1429,6 +1446,19 @@ class BattleScene(Scene):
         if settings_screen.pressed(event, "codex", self.game.settings):
             self.codex_open = True
             return
+        if self.automaton_page is not None:          # the Automaton's page takes the keyboard
+            if not self.automaton_page.handle(event):
+                self.automaton_page = None
+            return
+        if settings_screen.pressed(event, "automaton", self.game.settings) and \
+                self.phase == "input" and self.automaton_ready():
+            from engine.automaton_page import AutomatonPage
+            page = AutomatonPage(self)
+            if self.battle.trial:
+                page.ask()                            # the trial drafts the task of the round
+            else:
+                self.automaton_page = page
+            return
         if settings_screen.pressed(event, "rewind", self.game.settings):
             self.toggle_rewind()
             return
@@ -1643,6 +1673,7 @@ class BattleScene(Scene):
         self.fx.draw(canvas)
         self._draw_guide_button(canvas)
         self._draw_tables_button(canvas)
+        self._draw_automaton(canvas)
         self._draw_speech(canvas)                     # over the battle, under the overlays
         if self.tables_open:
             self._draw_tables(canvas)
@@ -1654,12 +1685,34 @@ class BattleScene(Scene):
             self._draw_debug(canvas)
         self.guide.draw(canvas, self.time)
 
+    def automaton_ready(self) -> bool:
+        """F9 works in the Automaton's trial and, once it has joined, in every fight."""
+        return self.battle.trial or self.battle.automaton.get("joined", False)
+
+    def _draw_automaton(self, canvas) -> None:
+        if not self.automaton_ready():
+            return
+        from engine.automaton_page import drift_label
+        f = render.font()
+        label = drift_label(self.battle)
+        f.draw(canvas, label, (LEFT_PAGE.right - f.width(label), LEFT_PAGE.y - 9), render.GOLD,
+               shadow=render.INK)
+        if self.automaton_line:
+            for i, line in enumerate(wrap(self.automaton_line, 74)[:2]):
+                f.draw(canvas, line, (6, 60 + i * 8), render.BUTTER, shadow=render.INK)
+        if self.automaton_page is not None:
+            self.automaton_page.draw(canvas)
+
     def draw_foe_body(self, canvas, flash: bool, fainted: bool) -> None:
         state = self.battle.state
         if self.key == "gravedigger":
             scenery.draw_graveyard(canvas)
             scenery.draw_gravedigger(canvas, self.foe_xy(), self.time, flash, fainted,
                                      state.summons.get("minions", 0), state.allies)
+            return
+        if self.key == "automaton":
+            scenery.draw_automaton(canvas, self.foe_xy(), self.time, flash,
+                                   state.summons.get("corrections", 0))
             return
         if self.key == "architect":
             scenery.draw_architect(canvas, self.foe_xy(), self.time, flash, fainted,

@@ -91,6 +91,14 @@ class Bot:
         """Act 2: summon allies from villagers when minions outnumber them."""
         rules_ = battle.guardian.rules
         state = battle.state
+        if getattr(battle, "trial", False):
+            # A reader asks for the draft and reads it against the request before casting.
+            if state.ada.hp_ratio < self.heal_below:
+                return None                              # mend first (defend() does)
+            draft = battle.ask()
+            # A competent reader misses the subtlest slip (> for >=); an expert misses none.
+            missed = draft.slip == "off_by_one" and self.heal_below < 0.5
+            return draft.intended if draft.slip and not missed else draft.sql
         if "fortress_shield" in rules_:
             s = state.summons
             if not s.get("locked"):

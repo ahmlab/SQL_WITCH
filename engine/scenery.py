@@ -571,3 +571,26 @@ def draw_architect(canvas, centre, time: int, flash: bool, fainted: bool, rows: 
     swing = 2 if (time // 300) % 2 else 0
     gfx.polygon(canvas, render.BUTTER, [(x + 8, y - 2 - swing), (x + 20, y - 2 - swing),
                                         (x + 8, y + 10 - swing)])      # the set square
+
+
+# ------------------------------------------------------------------ Act 3: the Automaton
+
+def draw_automaton(canvas, centre, time: int, flash: bool, corrections: int = 0) -> None:
+    """A brass figure with a glass chest full of turning gears; a lamp lights for every draft
+    the witch has corrected."""
+    x, y = centre
+    brass = render.WHITE if flash else render.GOLD
+    gfx.rect(canvas, brass, (x - 9, y - 6, 18, 24))
+    gfx.rect(canvas, render.INK, (x - 9, y - 6, 18, 24), 1)
+    gfx.circle(canvas, render.SKY, (x, y + 4), 6)                       # the glass chest
+    spin = (time // 80) % 8
+    for i in range(4):
+        a = math.tau * (i + spin / 8) / 4
+        gfx.line(canvas, render.AMBER, (x, y + 4), (x + 5 * math.cos(a), y + 4 + 5 * math.sin(a)))
+    gfx.rect(canvas, brass, (x - 6, y - 16, 12, 10))                    # the head
+    gfx.rect(canvas, render.INK, (x - 6, y - 16, 12, 10), 1)
+    gfx.rect(canvas, render.RED, (x - 4, y - 13, 3, 2))
+    gfx.rect(canvas, render.RED, (x + 1, y - 13, 3, 2))
+    for i in range(3):                                                  # lamps: corrections
+        lit = i < corrections
+        gfx.circle(canvas, render.BUTTER if lit else render.SLATE, (x - 6 + i * 6, y - 20), 1.5)

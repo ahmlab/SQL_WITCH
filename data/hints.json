@@ -21,6 +21,8 @@
      "steps": ["{guardian}_clock", "grimoire_clock_nudge", "grimoire_clock_shape"]},
     {"id": "fortress", "when": "fortress >= 6 and turn >= 2 and guardian == architect", "idle_s": 2, "loud": true,
      "steps": ["{guardian}_fortress", "grimoire_fortress_nudge", "grimoire_fortress_shape"]},
+    {"id": "draft", "when": "turn >= 1 and guardian == automaton", "idle_s": 4,
+     "steps": ["{guardian}_draft", "grimoire_draft_nudge", "grimoire_draft_shape"]},
     {"id": "heal", "when": "hp < 0.35 and heals > 0 and not heal_used", "idle_s": 2, "loud": true,
      "steps": ["{guardian}_heal", "grimoire_heal_shape"]},
     {"id": "ether", "when": "mp < 0.25 and ethers > 0 and not ether_used", "idle_s": 2, "loud": true,
