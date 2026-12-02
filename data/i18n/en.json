@@ -72,7 +72,8 @@
     "grave_trigger": "A trigger on my minions? Every one I raise lies back down. ...That is cheating. That is brilliant.",
     "burn_notes": "My notes! Where are my notes? I cannot remember what I made up!",
     "empty_heap": "My heap... is empty? There is nothing left to keep. ...It feels lighter.",
-    "frozen_clock": "A trigger on my clock? Every hour I change, changes back. ...You froze time. I am impressed. And furious."
+    "frozen_clock": "A trigger on my clock? Every hour I change, changes back. ...You froze time. I am impressed. And furious.",
+    "no_quarry": "My quarry! You moved my quarry! An architect without stone is just a man with a ruler."
   },
   "codex": {
     "unlocked": "Codex: {technique}",
@@ -175,7 +176,7 @@
       },
       "CREATE VIEW": {
         "title": "CREATE VIEW: a saved question",
-        "text": "A view is a query with a name; reading it runs the query. Your Scrolls are views.",
+        "text": "CREATE VIEW fortress AS SELECT ... saves a query as a table others can read; a UNIQUE index is a rule the data must keep: no two rows with the same name. Together they make a structure people can rely on. Analysts share views as the report everyone trusts, and constraints keep bad data out.",
         "dialects": "Same everywhere."
       },
       "CREATE INDEX": {
@@ -341,7 +342,8 @@
     "keepsake_lost": "{item} was {owner}'s. It is gone. (-{amount} HP)",
     "delete_without_where": "A DELETE without a WHERE. The page saved most of it.",
     "paradox": "Paradox! {foe} is caught in time: {damage}",
-    "paradox_weak": "True hours, but no MP to hold them."
+    "paradox_weak": "True hours, but no MP to hold them.",
+    "tripped": "{foe} trips on your UNIQUE rule!"
   },
   "panel": {
     "_help": "The battle screen's panels and buttons. Short: they sit in small boxes.",
@@ -766,7 +768,8 @@
     },
     "tricks": "Trickster goals (hidden until found)",
     "trick_hidden": "??? Break a guardian in a clever way.",
-    "board_keys": "UP/DOWN choose   ENTER try   ESC back"
+    "board_keys": "UP/DOWN choose   ENTER try   ESC back",
+    "tricks_count": "Trickster goals: {found} of {total} found (hidden until found)"
   },
   "encounter": {
     "ink_mites": {

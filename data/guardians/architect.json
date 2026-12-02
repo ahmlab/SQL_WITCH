@@ -1,0 +1,23 @@
+{
+  "_comment": "The Architect (prompt 09, Act 2, views and constraints). bricks: what his fortress is made of; quarry: the stones he lays, always in pairs of the same name; fortress: a VIEW over bricks that he rebuilds every turn (DROP VIEW, CREATE VIEW, in one transaction with his INSERT). Every row the fortress view shows shields him (damage / (1 + fortress_shield x rows)). The witch wins with a constraint he trips on (a UNIQUE index on bricks(name): his paired INSERT fails, so his whole transaction fails and the fortress stops being rebuilt) and a better view (her own fortress view, which then stands). docs/GUARDIANS.md.",
+  "key": "architect",
+  "foe_id": 24,
+  "level": 5,
+  "region": "drafting_halls",
+  "concept": "CREATE VIEW",
+  "signature": "CREATE VIEW",
+  "runes": ["INSERT", "CREATE VIEW", "DROP", "TRANSACTION", "LIMIT"],
+  "ada_runes": ["LIMIT", "WHERE", "INSERT", "UPDATE", "DELETE", "TRANSACTION"],
+  "script": "act2",
+  "weakness_locked": false,
+  "tables": {
+    "bricks": {"columns": ["name", "strength"],
+               "rows": [["corner stone", 9], ["lintel", 6], ["keystone", 12], ["buttress", 8], ["arch", 7], ["gate post", 5]]},
+    "quarry": {"columns": ["name", "strength"],
+               "rows": [["corner stone", 9], ["corner stone", 9], ["keystone", 12], ["keystone", 12],
+                        ["buttress", 8], ["buttress", 8], ["lintel", 6], ["lintel", 6],
+                        ["arch", 7], ["arch", 7], ["gate post", 5], ["gate post", 5]]}
+  },
+  "views": {"fortress": "SELECT name, strength FROM bricks"},
+  "rules": {"fortress_shield": 0.3, "fortress_view": "fortress"}
+}

@@ -10,3 +10,4 @@ id,name,hp,max_hp,mp,max_mp,element,weakness,speed
 21,The Cursed Scribe,320,320,40,40,Arcane,Shadow,4
 22,The Hoarder,240,240,40,40,Earth,Wind,3
 23,The Chronomancer,400,400,45,45,Arcane,Storm,5
+24,The Architect,560,560,45,45,Earth,Frost,4

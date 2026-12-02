@@ -91,6 +91,17 @@ class Bot:
         """Act 2: summon allies from villagers when minions outnumber them."""
         rules_ = battle.guardian.rules
         state = battle.state
+        if "fortress_shield" in rules_:
+            s = state.summons
+            if not s.get("locked"):
+                return ("BEGIN; DELETE FROM bricks WHERE rowid NOT IN (SELECT MIN(rowid) FROM "
+                        "bricks GROUP BY name); CREATE UNIQUE INDEX one_stone ON bricks(name); "
+                        "COMMIT;")
+            if s.get("rows", 0) > 2:
+                view = rules_.get("fortress_view", "fortress")
+                return (f"BEGIN; DROP VIEW IF EXISTS {view}; CREATE VIEW {view} AS SELECT name, "
+                        f"strength FROM bricks WHERE strength > 10; COMMIT;")
+            return None
         if rules_.get("time_lock"):
             truth = getattr(battle, "truth_table", "almanac")
             if state.summons.get("wrong", 0) and state.ada.mp >= rules_.get("paradox_mp", 0):

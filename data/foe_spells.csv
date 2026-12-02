@@ -40,3 +40,7 @@ foe_id,name,element,power,mp_cost,kind
 23,Tick,Arcane,22,3,attack
 23,Tock,Arcane,39,6,attack
 23,Borrowed Hour,Arcane,26,6,heal
+# The Architect: his fortress is a view; these are his tools.
+24,Plumb Line,Earth,23,3,attack
+24,Falling Masonry,Earth,40,6,attack
+24,Scaffold,Earth,28,5,ward

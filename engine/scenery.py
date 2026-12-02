@@ -545,3 +545,29 @@ def draw_chronomancer(canvas, centre, time: int, flash: bool, fainted: bool, wro
     gfx.circle(canvas, render.LILAC, (x, y - 11), 4)
     gfx.polygon(canvas, render.GOLD, [(x + 10, y - 4), (x + 16, y - 4), (x + 13, y)])   # hourglass
     gfx.polygon(canvas, render.GOLD, [(x + 10, y + 4), (x + 16, y + 4), (x + 13, y)])
+
+
+# ------------------------------------------------------------------ Act 2: the Architect
+
+def draw_architect(canvas, centre, time: int, flash: bool, fainted: bool, rows: int = 0,
+                   locked: bool = False) -> None:
+    """A lean figure with a set square before the wall his fortress view shows: one brick per
+    row; a gold seal on the wall once the witch's UNIQUE rule holds."""
+    x, y = centre
+    for i in range(min(rows, 18)):                       # the fortress, brick by brick
+        bx, by = x - 34 + (i % 6) * 11 + (5 if (i // 6) % 2 else 0), y + 14 - (i // 6) * 6
+        gfx.rect(canvas, render.SAND, (bx, by, 10, 5))
+        gfx.rect(canvas, render.LEATHER, (bx, by, 10, 5), 1)
+    if locked:
+        gfx.circle(canvas, render.GOLD, (x - 30, y - 10), 4)
+        gfx.circle(canvas, render.AMBER, (x - 30, y - 10), 2)
+    if fainted:
+        gfx.ellipse(canvas, render.SLATE, (x - 14, y + 16, 28, 6))
+        return
+    coat = render.WHITE if flash else render.SLATE
+    gfx.rect(canvas, coat, (x - 6, y - 6, 12, 26))
+    gfx.circle(canvas, render.PEACH, (x, y - 11), 5)
+    gfx.rect(canvas, render.INK, (x - 6, y - 17, 12, 3))              # a flat cap
+    swing = 2 if (time // 300) % 2 else 0
+    gfx.polygon(canvas, render.BUTTER, [(x + 8, y - 2 - swing), (x + 20, y - 2 - swing),
+                                        (x + 8, y + 10 - swing)])      # the set square

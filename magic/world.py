@@ -380,9 +380,20 @@ def _trigger_on_clock(world: World, actor: str, report) -> bool:
         return False
 
 
+def _architect_quarry_gone(world: World, actor: str, report) -> bool:
+    """The Architect reached for his quarry and it was gone (renamed, dropped or emptied)."""
+    if actor != "foe" or report is None or "FROM quarry" not in (report.sql or ""):
+        return False
+    try:
+        return not world.conn.execute("SELECT 1 FROM quarry LIMIT 1").fetchone()
+    except sqlite3.Error:
+        return True
+
+
 RECOGNISERS = {"foe_reads_player_view": _foe_reads_player_view,
                "player_reads_foe_query": _player_reads_foe_query,
                "trigger_on_minions": _trigger_on_minions,
                "scribe_notes_gone": _scribe_notes_gone,
                "hoarder_heap_gone": _hoarder_heap_gone,
-               "trigger_on_clock": _trigger_on_clock}
+               "trigger_on_clock": _trigger_on_clock,
+               "architect_quarry_gone": _architect_quarry_gone}

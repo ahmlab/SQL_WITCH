@@ -103,9 +103,12 @@ class BoardScene:
                 f.draw(canvas, ">", (box.x + 3, y), render.GOLD)
             f.draw(canvas, label, (box.x + 10, y), colour)
         y = box.bottom - 46
-        f.draw(canvas, t("practice.tricks"), (box.x + 6, y), render.VIOLET)
         found = set(self.game.state.story.get("tricks_found", []))
-        for j, trick in enumerate(tricks()[:3]):
+        every = tricks()
+        f.draw(canvas, t("practice.tricks_count", found=len(found & {x["id"] for x in every}),
+                         total=len(every)), (box.x + 6, y), render.VIOLET)
+        shown = [x for x in every if x["id"] in found] + [x for x in every if x["id"] not in found]
+        for j, trick in enumerate(shown[:3]):           # the found ones first, then the hidden
             line = t(trick["line_key"]) if trick["id"] in found else t("practice.trick_hidden")
             f.draw(canvas, wrap(line, 70)[0], (box.x + 10, y + 9 + j * 9),
                    render.GOLD if trick["id"] in found else render.SAND)

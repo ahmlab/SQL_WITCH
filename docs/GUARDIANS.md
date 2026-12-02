@@ -65,6 +65,17 @@ exactly as the backup says, the paradox strikes him (`paradox_damage` of his HP,
 fight (`ai/chronomancer.py`). Balance (sim): competent about 72%, attack-only 0%. Trick: a
 trigger on `clock` freezes time (`frozen_clock`).
 
+## The Architect (views and constraints)
+
+His fortress is a VIEW over `bricks`, and every row it shows shields him
+(`fortress_shield`). Each build is one transaction: INSERT two stones of the same name from his
+`quarry`, DROP the view, CREATE it again (his book teaches CREATE VIEW). The witch wins with a
+constraint he trips on, a UNIQUE index on `bricks(name)` (first she deletes the copies; then his
+paired INSERT fails, the whole transaction fails, nothing is rebuilt), and a better view of her
+own, which then stands. His brain is expectimax (`ai/architect.py`): his move, then a chance
+node for her reply. Balance (sim): competent about 70-75%, attack-only 0%. Trick: move his quarry
+(`ALTER TABLE quarry RENAME ...`) and he has nothing to build with (`no_quarry`).
+
 ## Balance evidence
 
 `python -m pytest --runslow` runs each Act 2 guardian's band over 200 simulated first attempts

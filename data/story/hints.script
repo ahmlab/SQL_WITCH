@@ -150,6 +150,26 @@ The Chronomancer: Rows falling off your page. I will rewrite those too.
 == chronomancer_stuck ==
 The Chronomancer: Wait as long as you like. Every second you wait, I have already lived.
 
+# ------------------------------------------------------------------ the Architect (Act 2)
+
+== architect_fortress ==
+The Architect: Count the stones in my fortress, witch. Every one I lay, I lay twice. Nobody checks.
+
+== architect_enemies ==
+The Architect: My row is in enemies. My strength is in a view. You cannot hit a view.
+
+== architect_items ==
+The Architect: Items? Unstructured. No schema. I pity you.
+
+== architect_world ==
+The Architect: You broke my tables! A city without rules collapses. I told everyone.
+
+== architect_overflow ==
+The Architect: Your page overflows. Poor design. You should have planned your columns.
+
+== architect_stuck ==
+The Architect: Planning? Good. Plan well. I already have.
+
 # ------------------------------------------------------------------ the Grimoire
 
 == grimoire_world_nudge ==
@@ -187,6 +207,12 @@ Grimoire: While the clock lies, nothing touches him. The truth is in a state he 
 
 == grimoire_clock_shape ==
 Grimoire: All at once, or not at all: {rune BEGIN}; DELETE FROM clock; INSERT INTO clock SELECT hour, event FROM hearth_backup; COMMIT;
+
+== grimoire_fortress_nudge ==
+Grimoire: His fortress is a view over bricks, and he lays every stone twice. A rule against repeated names would stop him.
+
+== grimoire_fortress_shape ==
+Grimoire: First clear the copies, then make the rule: {rune BEGIN}; DELETE the duplicates; CREATE UNIQUE INDEX one_stone ON bricks(name); COMMIT; then build a better view of your own.
 
 == grimoire_heal_shape ==
 Grimoire: Your HP is low. Read the herb from your items: {rune SELECT} name FROM items {rune WHERE} name = 'Healing Herb'.

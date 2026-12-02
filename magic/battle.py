@@ -81,6 +81,10 @@ class Battle:
                 name = g.rules["backup_table"] if backups else g.rules["fallback_table"]
                 add_tables(self.conn, {name: g.truth or g.tables["clock"]})
                 self.truth_table = name
+        for name, select in g.views.items():
+            self.conn.execute(f'CREATE VIEW "{name}" AS {select}')
+        self.builds = 0                           # the Architect's successful builds
+        self.reshaped = False                     # has the witch reshaped his fortress?
         self.initial_tables = {r[0] for r in self.conn.execute(
             "SELECT name FROM sqlite_master WHERE type = 'table'")}
         if ada_name:            # the protagonist's name (prompt 06): it lives in the witch row
@@ -154,6 +158,19 @@ class Battle:
             return
         if self.fight_rules.get("time_lock"):
             self._perceive_clock()
+            return
+        if "fortress_shield" in self.fight_rules:
+            view = self.fight_rules.get("fortress_view", "fortress")
+            rows = self._count(f'SELECT COUNT(*) FROM "{view}"')
+            try:
+                locked = any("UNIQUE" in (r[0] or "").upper() and "BRICKS" in (r[0] or "").upper()
+                             for r in self.conn.execute(
+                                 "SELECT sql FROM sqlite_master WHERE type = 'index'"))
+            except Exception:
+                locked = False
+            self.state.summons = {"rows": rows, "locked": locked, "builds": self.builds,
+                                  "reshaped": self.reshaped}
+            self.state.shield = 1 / (1 + self.fight_rules["fortress_shield"] * rows)
             return
         if "clutter_shield" in self.fight_rules:
             try:
@@ -364,6 +381,8 @@ class Battle:
         if self.fight_rules.get("time_lock"):
             self.perceive_summons()
             self._paradox(wrong_before, report)
+        if "fortress_shield" in self.fight_rules and report.kind in ("schema", "transaction"):
+            self.reshaped = True
         if "clutter_shield" in self.fight_rules:
             cleared = [e for e in report.events if e[0] == "write_effect" and e[2] == "clear"]
             self.cleared_last = len(cleared)
@@ -538,6 +557,12 @@ class Battle:
                                 visible_columns=[], runes=frozenset(), mp_before=self.state.foe.mp,
                                 scry=True, kind="read")
             report.events.append(("confused", self.state.foe.name))
+            if "fortress_shield" in self.fight_rules and "INSERT INTO bricks" in sql and \
+                    self.state.summons.get("locked"):
+                report.events.append(("tripped", self.state.foe.name))   # her UNIQUE rule
+        if "fortress_shield" in self.fight_rules and not confused and \
+                report.kind == "transaction" and "INSERT INTO bricks" in sql:
+            self.builds += 1
         self.perceive_summons()
         found = self.world.assess("foe", report=report)
         self._apply(found, report)

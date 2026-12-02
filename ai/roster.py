@@ -37,6 +37,7 @@ class Guardian:
     weakness_locked: bool = False                # a hex on its weakness is refused
     concept: str = ""
     truth: dict | None = None                    # what a time-locked fight's backup holds
+    views: dict = field(default_factory=dict)    # its fight's own views (name -> SELECT)
 
 
 def _slime_brain(conn) -> SlimeBrain:
@@ -87,7 +88,7 @@ def _encounter(e: dict) -> Guardian:
 def _act2() -> dict[str, Guardian]:
     """Guardians defined in data/guardians/*.json, with their brain and style from ai/."""
     import json
-    from ai import chronomancer, gravedigger, hoarder, scribe
+    from ai import architect, chronomancer, gravedigger, hoarder, scribe
     from magic.db import DATA_DIR
     minds = {"gravedigger": (lambda conn: gravedigger.GravediggerBrain(),
                              gravedigger.render_gravedigger, gravedigger.RUNES,
@@ -98,7 +99,9 @@ def _act2() -> dict[str, Guardian]:
                          hoarder.RUNES, hoarder.SIGNATURE),
              "chronomancer": (lambda conn: chronomancer.ChronomancerBrain(),
                               chronomancer.render_chronomancer, chronomancer.RUNES,
-                              chronomancer.SIGNATURE)}
+                              chronomancer.SIGNATURE),
+             "architect": (lambda conn: architect.ArchitectBrain(), architect.render_architect,
+                           architect.RUNES, architect.SIGNATURE)}
     out = {}
     for path in sorted((DATA_DIR / "guardians").glob("*.json")):
         with open(path, encoding="utf-8") as f:
@@ -108,7 +111,7 @@ def _act2() -> dict[str, Guardian]:
                                  frozenset(d.get("ada_runes", [])), style, make,
                                  d.get("script", "intro"), d.get("tables", {}), d.get("rules", {}),
                                  d.get("weakness_locked", False), d.get("concept", ""),
-                                 d.get("truth"))
+                                 d.get("truth"), d.get("views", {}))
     return out
 
 

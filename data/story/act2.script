@@ -27,3 +27,10 @@ Grimoire: The Clocktower. Esme's clocks all show different hours. Bo says the br
 The Chronomancer: History is a table, witch. I UPDATE it every hour. Nothing you remember is true any more.
 The Chronomancer: And while the clock lies, I am out of time's reach. Your spells cannot find me in any hour.
 Grimoire: Then we restore the hours he never saw. Remember the backup you made by the fire? Bring it back in one transaction.
+
+== architect_intro ==
+[scene keep] [sfx rune]
+Grimoire: The Drafting Halls. The houses fall down every week and the Architect builds them again, exactly as before.
+The Architect: Welcome to my fortress. It is a view: SELECT name, strength FROM bricks. Every turn I rebuild it, stone by stone.
+The Architect: Rules? A city with rules never grows. I lay what I like, as often as I like.
+Grimoire: Then we give his city one rule he cannot break: no stone twice. And a view of our own, built honestly.

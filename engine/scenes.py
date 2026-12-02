@@ -1105,6 +1105,8 @@ class BattleScene(Scene):
             elif kind == "delete_without_where":
                 self.say(t("battle.delete_without_where"), 1100, None, "fizzle",
                          speaker="Grimoire")
+            elif kind == "tripped":
+                self.say(t("battle.tripped", foe=event[1].split()[-1]), 1200, None, "shatter")
             elif kind == "paradox":
                 self.say(t("battle.paradox", foe=event[1].split()[-1], damage=event[2]), 1300,
                          self._hit("foe", event[2], True), "shatter")
@@ -1658,6 +1660,10 @@ class BattleScene(Scene):
             scenery.draw_graveyard(canvas)
             scenery.draw_gravedigger(canvas, self.foe_xy(), self.time, flash, fainted,
                                      state.summons.get("minions", 0), state.allies)
+            return
+        if self.key == "architect":
+            scenery.draw_architect(canvas, self.foe_xy(), self.time, flash, fainted,
+                                   state.summons.get("rows", 0), state.summons.get("locked", False))
             return
         if self.key == "chronomancer":
             scenery.draw_chronomancer(canvas, self.foe_xy(), self.time, flash, fainted,
