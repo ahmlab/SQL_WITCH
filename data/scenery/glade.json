@@ -1,0 +1,110 @@
+{
+ "_comment": "Scenery of glade (prompt 10, engine/layers.py, docs/ART_PIPELINE.md). layers: back to front; kind generator (a procedural placeholder, engine/layers.py GENERATORS) or image (a PNG in assets/scenery/, generated art after conforming). parallax: how far a layer moves with the camera (0 = fixed, 1 = with the ground). scroll: logical pixels per second (clouds). sway: logical pixels of sway (foreground). props: animated things (frames, ms per frame; light: the radius of an additive glow). weather: a particle layer (rain, snow, ash, leaves, embers, fireflies). framings: how each view places the same scenery. accents: this region's three accent colours (the conform step allows the palette plus these).",
+ "region": "glade",
+ "accents": [
+  "FOREST",
+  "TEAL",
+  "BUTTER"
+ ],
+ "layers": [
+  {
+   "id": "sky",
+   "kind": "generator",
+   "generator": "sky",
+   "parallax": 0.0,
+   "args": {
+    "horizon": "VIOLET",
+    "stars": 130,
+    "seed": 7
+   }
+  },
+  {
+   "id": "far",
+   "kind": "generator",
+   "generator": "hills",
+   "parallax": 0.15,
+   "args": {
+    "colour": "DUSK",
+    "height": 34,
+    "amp": 18,
+    "freq": 0.004,
+    "seed": 3
+   }
+  },
+  {
+   "id": "mid",
+   "kind": "generator",
+   "generator": "pines",
+   "parallax": 0.4,
+   "args": {
+    "dark": "NIGHT",
+    "light": "TEAL",
+    "seed": 11
+   }
+  },
+  {
+   "id": "near",
+   "kind": "generator",
+   "generator": "meadow",
+   "parallax": 1.0,
+   "args": {
+    "top": "FOREST",
+    "bottom": "FOREST",
+    "blades": 800,
+    "flowers": 40,
+    "seed": 3
+   }
+  },
+  {
+   "id": "front",
+   "kind": "generator",
+   "generator": "grass_front",
+   "parallax": 1.2,
+   "args": {
+    "colour": "INK",
+    "tufts": 30,
+    "seed": 17
+   },
+   "sway": 1.5
+  }
+ ],
+ "props": [
+  {
+   "id": "moon",
+   "kind": "moon",
+   "at": [
+    276,
+    0
+   ],
+   "ms": 1000
+  }
+ ],
+ "weather": {
+  "kind": "fireflies",
+  "count": 22,
+  "seed": 4
+ },
+ "framings": {
+  "battle": {
+   "ground_y": 60,
+   "camera": 0
+  },
+  "dialogue": {
+   "ground_y": 110,
+   "camera": 12
+  },
+  "title": {
+   "ground_y": 120,
+   "camera": 6
+  },
+  "result": {
+   "ground_y": 150,
+   "camera": 0,
+   "weather": false
+  },
+  "hearth": {
+   "ground_y": 128,
+   "camera": 24
+  }
+ }
+}

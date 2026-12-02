@@ -1,0 +1,11 @@
+{
+ "prompt": "procedural placeholder: sky for crypt",
+ "seed": 71,
+ "model": "engine/layers.py:sky",
+ "template": "placeholder",
+ "ground_y": 60,
+ "size": [
+  1472,
+  720
+ ]
+}

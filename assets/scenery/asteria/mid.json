@@ -1,0 +1,11 @@
+{
+ "prompt": "procedural placeholder: houses for asteria",
+ "seed": 5,
+ "model": "engine/layers.py:houses",
+ "template": "placeholder",
+ "ground_y": 60,
+ "size": [
+  1472,
+  720
+ ]
+}

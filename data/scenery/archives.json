@@ -1,0 +1,86 @@
+{
+ "_comment": "Scenery of archives (prompt 10, engine/layers.py, docs/ART_PIPELINE.md). layers: back to front; kind generator (a procedural placeholder, engine/layers.py GENERATORS) or image (a PNG in assets/scenery/, generated art after conforming). parallax: how far a layer moves with the camera (0 = fixed, 1 = with the ground). scroll: logical pixels per second (clouds). sway: logical pixels of sway (foreground). props: animated things (frames, ms per frame; light: the radius of an additive glow). weather: a particle layer (rain, snow, ash, leaves, embers, fireflies). framings: how each view places the same scenery. accents: this region's three accent colours (the conform step allows the palette plus these).",
+ "region": "archives",
+ "accents": [
+  "TEAL",
+  "AMBER",
+  "FOAM"
+ ],
+ "layers": [
+  {
+   "id": "sky",
+   "kind": "generator",
+   "generator": "sky",
+   "parallax": 0.0,
+   "args": {
+    "horizon": "TEAL",
+    "stars": 50,
+    "seed": 51
+   }
+  },
+  {
+   "id": "far",
+   "kind": "generator",
+   "generator": "hills",
+   "parallax": 0.12,
+   "args": {
+    "colour": "NIGHT",
+    "height": 20,
+    "amp": 6,
+    "seed": 11
+   }
+  },
+  {
+   "id": "mid",
+   "kind": "generator",
+   "generator": "arches",
+   "parallax": 0.45,
+   "args": {
+    "stone": "TEAL",
+    "inner": "INK"
+   }
+  },
+  {
+   "id": "near",
+   "kind": "generator",
+   "generator": "meadow",
+   "parallax": 1.0,
+   "args": {
+    "top": "TEAL",
+    "bottom": "NIGHT",
+    "blades": 100,
+    "flowers": 0,
+    "seed": 4
+   }
+  }
+ ],
+ "props": [],
+ "weather": {
+  "kind": "snow",
+  "count": 34,
+  "seed": 3
+ },
+ "framings": {
+  "battle": {
+   "ground_y": 60,
+   "camera": 0
+  },
+  "dialogue": {
+   "ground_y": 110,
+   "camera": 12
+  },
+  "title": {
+   "ground_y": 120,
+   "camera": 6
+  },
+  "result": {
+   "ground_y": 150,
+   "camera": 0,
+   "weather": false
+  },
+  "hearth": {
+   "ground_y": 128,
+   "camera": 24
+  }
+ }
+}

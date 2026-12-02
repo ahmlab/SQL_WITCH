@@ -1,0 +1,101 @@
+{
+ "_comment": "Scenery of asteria (prompt 10, engine/layers.py, docs/ART_PIPELINE.md). layers: back to front; kind generator (a procedural placeholder, engine/layers.py GENERATORS) or image (a PNG in assets/scenery/, generated art after conforming). parallax: how far a layer moves with the camera (0 = fixed, 1 = with the ground). scroll: logical pixels per second (clouds). sway: logical pixels of sway (foreground). props: animated things (frames, ms per frame; light: the radius of an additive glow). weather: a particle layer (rain, snow, ash, leaves, embers, fireflies). framings: how each view places the same scenery. accents: this region's three accent colours (the conform step allows the palette plus these).",
+ "region": "asteria",
+ "accents": [
+  "GOLD",
+  "GRASS",
+  "CLAY"
+ ],
+ "layers": [
+  {
+   "id": "sky",
+   "kind": "generator",
+   "generator": "sky",
+   "parallax": 0.0,
+   "args": {
+    "horizon": "LAVENDER",
+    "stars": 80,
+    "seed": 21
+   }
+  },
+  {
+   "id": "far",
+   "kind": "generator",
+   "generator": "hills",
+   "parallax": 0.15,
+   "args": {
+    "colour": "VIOLET",
+    "height": 26,
+    "amp": 10,
+    "freq": 0.006,
+    "seed": 5
+   }
+  },
+  {
+   "id": "mid",
+   "kind": "generator",
+   "generator": "houses",
+   "parallax": 0.45,
+   "args": {
+    "wall": "CLAY",
+    "roof": "AMBER",
+    "seed": 5
+   }
+  },
+  {
+   "id": "near",
+   "kind": "generator",
+   "generator": "fields",
+   "parallax": 1.0,
+   "args": {
+    "crops": [
+     "GOLD",
+     "GRASS",
+     "AMBER",
+     "FOREST"
+    ]
+   }
+  }
+ ],
+ "props": [
+  {
+   "id": "lamp",
+   "kind": "lantern",
+   "at": [
+    150,
+    40
+   ],
+   "ms": 300,
+   "light": 10,
+   "colour": "GOLD"
+  }
+ ],
+ "weather": {
+  "kind": "leaves",
+  "count": 18,
+  "seed": 6
+ },
+ "framings": {
+  "battle": {
+   "ground_y": 60,
+   "camera": 0
+  },
+  "dialogue": {
+   "ground_y": 110,
+   "camera": 12
+  },
+  "title": {
+   "ground_y": 120,
+   "camera": 6
+  },
+  "result": {
+   "ground_y": 150,
+   "camera": 0,
+   "weather": false
+  },
+  "hearth": {
+   "ground_y": 128,
+   "camera": 24
+  }
+ }
+}

@@ -1,0 +1,11 @@
+{
+ "prompt": "procedural placeholder: stones for crypt",
+ "seed": 13,
+ "model": "engine/layers.py:stones",
+ "template": "placeholder",
+ "ground_y": 60,
+ "size": [
+  1472,
+  720
+ ]
+}

@@ -1,0 +1,84 @@
+{
+ "_comment": "Scenery of crypt (prompt 10, engine/layers.py, docs/ART_PIPELINE.md). layers: back to front; kind generator (a procedural placeholder, engine/layers.py GENERATORS) or image (a PNG in assets/scenery/, generated art after conforming). parallax: how far a layer moves with the camera (0 = fixed, 1 = with the ground). scroll: logical pixels per second (clouds). sway: logical pixels of sway (foreground). props: animated things (frames, ms per frame; light: the radius of an additive glow). weather: a particle layer (rain, snow, ash, leaves, embers, fireflies). framings: how each view places the same scenery. accents: this region's three accent colours (the conform step allows the palette plus these).",
+ "region": "crypt",
+ "accents": [
+  "VIOLET",
+  "CREAM",
+  "GREY"
+ ],
+ "layers": [
+  {
+   "id": "sky",
+   "kind": "generator",
+   "generator": "sky",
+   "parallax": 0.0,
+   "args": {
+    "horizon": "NIGHT",
+    "stars": 140,
+    "seed": 71
+   }
+  },
+  {
+   "id": "far",
+   "kind": "generator",
+   "generator": "arches",
+   "parallax": 0.15,
+   "args": {
+    "stone": "DUSK",
+    "inner": "INK"
+   }
+  },
+  {
+   "id": "mid",
+   "kind": "generator",
+   "generator": "stones",
+   "parallax": 0.5,
+   "args": {
+    "stone": "GREY",
+    "seed": 13
+   }
+  },
+  {
+   "id": "near",
+   "kind": "generator",
+   "generator": "meadow",
+   "parallax": 1.0,
+   "args": {
+    "top": "DUSK",
+    "bottom": "INK",
+    "blades": 150,
+    "flowers": 0,
+    "seed": 9
+   }
+  }
+ ],
+ "props": [],
+ "weather": {
+  "kind": "ash",
+  "count": 28,
+  "seed": 5
+ },
+ "framings": {
+  "battle": {
+   "ground_y": 60,
+   "camera": 0
+  },
+  "dialogue": {
+   "ground_y": 110,
+   "camera": 12
+  },
+  "title": {
+   "ground_y": 120,
+   "camera": 6
+  },
+  "result": {
+   "ground_y": 150,
+   "camera": 0,
+   "weather": false
+  },
+  "hearth": {
+   "ground_y": 128,
+   "camera": 24
+  }
+ }
+}

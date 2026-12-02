@@ -1,0 +1,11 @@
+{
+ "prompt": "procedural placeholder: shelves for library",
+ "seed": 9,
+ "model": "engine/layers.py:shelves",
+ "template": "placeholder",
+ "ground_y": 60,
+ "size": [
+  1472,
+  720
+ ]
+}

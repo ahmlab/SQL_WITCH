@@ -334,6 +334,12 @@ class Game:
     def update(self, dt: int) -> None:
         self.scene.update(dt)
         self.audio.update(dt)                     # music fades move on with the game's clock
+        # The scenery's clock (looks only): its animation time, the hour the map has reached,
+        # and whether motion is reduced (screen shake off: no particles, no sway).
+        SCENE_CLOCK["ms"] += dt
+        SCENE_CLOCK["time"] = ("dawn", "day", "dusk", "night")[
+            self.state.story.get("hour", 3) % 4] if self.state.story.get("hour") else "night"
+        SCENE_CLOCK["motion"] = self.settings.screen_shake
         seconds = dt / 1000
         self.state.playtime_s += seconds
         self.session["seconds"] = round(self.session["seconds"] + seconds, 3)
@@ -390,10 +396,18 @@ def hd(canvas) -> bool:
     return getattr(canvas, "scale", 1) >= render.WORLD_SCALE
 
 
-def draw_backdrop(canvas: pygame.Surface, ground_y: int = 60) -> None:
-    """Night sky in bands, a few stars, the moon and the grass of the Tutorial Glade."""
+VIEW_OF_GROUND = {60: "battle", 110: "dialogue", 120: "title", 150: "result"}
+SCENE_CLOCK = {"time": "night", "ms": 0, "motion": True}   # set by the Game every frame
+
+
+def draw_backdrop(canvas: pygame.Surface, ground_y: int = 60, region: str = "glade") -> None:
+    """A region's layered scenery (engine/layers.py, data/scenery/<region>.json) in the view
+    that matches the ground line; the pixel version on plain surfaces (tests)."""
     if hd(canvas):
-        gfx.blit_hd(canvas, hd_art.glade(ground_y), (0, 0))
+        from engine import layers
+        view = VIEW_OF_GROUND.get(ground_y, "battle")
+        layers.scenery(region).draw(canvas, view, SCENE_CLOCK["ms"], SCENE_CLOCK["time"],
+                                    SCENE_CLOCK["motion"])
         return
     bands = [(0, render.INK), (12, render.NIGHT), (28, render.DUSK), (44, render.VIOLET)]
     for y, colour in bands:

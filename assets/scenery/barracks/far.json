@@ -1,0 +1,11 @@
+{
+ "prompt": "procedural placeholder: walls for barracks",
+ "seed": null,
+ "model": "engine/layers.py:walls",
+ "template": "placeholder",
+ "ground_y": 60,
+ "size": [
+  1472,
+  720
+ ]
+}

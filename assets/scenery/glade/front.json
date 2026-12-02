@@ -1,0 +1,11 @@
+{
+ "prompt": "procedural placeholder: grass_front for glade",
+ "seed": 17,
+ "model": "engine/layers.py:grass_front",
+ "template": "placeholder",
+ "ground_y": 60,
+ "size": [
+  1472,
+  720
+ ]
+}

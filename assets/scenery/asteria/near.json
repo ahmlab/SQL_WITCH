@@ -1,0 +1,11 @@
+{
+ "prompt": "procedural placeholder: fields for asteria",
+ "seed": null,
+ "model": "engine/layers.py:fields",
+ "template": "placeholder",
+ "ground_y": 60,
+ "size": [
+  1472,
+  720
+ ]
+}

@@ -1,0 +1,11 @@
+{
+ "prompt": "procedural placeholder: hills for asteria",
+ "seed": 5,
+ "model": "engine/layers.py:hills",
+ "template": "placeholder",
+ "ground_y": 60,
+ "size": [
+  1472,
+  720
+ ]
+}

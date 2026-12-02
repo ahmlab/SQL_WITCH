@@ -72,3 +72,39 @@ being loaded there instead: paint it at 4x its logical size (Ada: 80 x 164 pixel
 grid) and keep its feet where the old sprite's were. The layered creator sheets are HD too (80 x 164,
 hd_scale 4 in `witch.json`): paint them with hard pixels (no anti-aliasing), so every pixel is a
 palette or swap colour and the creator's colours replace the swap colours exactly.
+
+## Scenery (layered backgrounds, prompt 10)
+
+A region's background is a data file, `data/scenery/<region>.json`: its layers back to front
+(a procedural `generator` placeholder from `engine/layers.py`, or an `image` in
+`assets/scenery/`), each with a `parallax` factor, an optional `scroll` (clouds) and `sway`
+(foreground), its animated `props` (with an optional additive `light`), its `weather` (rain, snow,
+ash, leaves, embers, fireflies) and its `framings`: how the battle, dialogue, title, result and
+Hearth views place the same scenery. Time of day comes from `data/scenery/palette_ramps.json`
+(regenerate with `python tools/art/make_ramps.py`, then edit by hand if needed). Reduced motion
+(screen shake off) turns off particles, sway and scrolling.
+
+To replace a placeholder with generated art: generate the plane (`docs/ART_PROMPTS.md`), conform
+it, check it, then point the layer at it:
+
+    python tools/art/conform.py raw/glade_far.png assets/scenery/glade/far.png --size 1472 720 --accents FOREST TEAL BUTTER
+    python tools/art/side_by_side.py raw/glade_far.png assets/scenery/glade/far.png review.png
+    python tools/art/consistency.py assets/art/anchors assets/scenery/glade/far.png
+    python tools/import_scenery.py glade
+
+and in the region file: `{"id": "far", "kind": "image", "path": "glade/far.png", "parallax": 0.15}`.
+
+## The generative pipeline
+
+- **Placeholders and masks:** `python tools/art/export_placeholders.py` writes every region's
+  procedural planes as PNG at the generation size (4x, plus the parallax margin) with sidecars.
+- **Conform** (`tools/art/conform.py`): area downscale, nearest palette colour (32 + the region's
+  three accents), hard alpha, optional INK outline; `check()` rejects stray colours and
+  anti-aliased fringes.
+- **Consistency** (`tools/art/consistency.py`): palette histogram and edge density against the
+  style anchors; outliers are flagged for regeneration.
+- **Sidecars** (`tools/art/sidecar.py`): every generated file has a JSON next to it with its
+  prompt, seed, model and template; the test suite fails on any PNG under `assets/scenery/`
+  without one.
+- **Portraits:** `python tools/art/contact_sheet.py sheet.png` shows every option in every
+  emotion.

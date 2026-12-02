@@ -1,0 +1,11 @@
+{
+ "prompt": "procedural placeholder: meadow for keep",
+ "seed": 8,
+ "model": "engine/layers.py:meadow",
+ "template": "placeholder",
+ "ground_y": 60,
+ "size": [
+  1472,
+  720
+ ]
+}

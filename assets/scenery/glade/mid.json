@@ -1,0 +1,11 @@
+{
+ "prompt": "procedural placeholder: pines for glade",
+ "seed": 11,
+ "model": "engine/layers.py:pines",
+ "template": "placeholder",
+ "ground_y": 60,
+ "size": [
+  1472,
+  720
+ ]
+}
