@@ -36,7 +36,8 @@ Grimoire: Ask the {color gold}slime{/color}.
 - **Stage directions** in square brackets, before a line (on its own line or at its start):
   `[scene office|void|glade|keep]`, `[sleep 0-3]` (how sleepy Ada is in the office), `[book]`,
   `[slime]`, `[knight]` (who is on stage), `[sfx name]` (a sound from
-  `assets/audio/sounds.json`), `[music name]`, `[portrait ada sad]` (a portrait and its
+  `assets/audio/sounds.json`), `[music name]` (a music state of `data/music.json`, such as
+  `[music letter]`, or a theme of `sounds.json`; docs/MUSIC.md), `[portrait ada sad]` (a portrait and its
   emotion; the art goes in `assets/portraits/ada_sad.png`), `[shake]` (the screen trembles),
   `[wait 400]` (a silence before the line, in milliseconds). `[end]` ends the conversation.
 - **Pacing inside a line.** `{speed fast}`, `{speed slow}`, `{speed normal}`, `{pause 300}`

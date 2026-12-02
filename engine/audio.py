@@ -10,7 +10,18 @@ replaces it while Ada's HP is low. Switching fades one out and the other in; the
 is paused rather than stopped, so it resumes where it was. A music entry may list several
 files: the scene picks one per battle (pick_track), never with the battle's random generator.
 
-STATUS: effects, battle themes chosen from sounds.json, the danger cross-fade; F2 mutes.
+Adaptive music (prompt 11): a piece written as stems (data/music.json, engine/music.py) plays
+on six more reserved channels, one per stem, all started in the same frame and looped, so they
+stay aligned. set_music_state() moves to a state: for a stem piece the stems cross-fade to the
+state's gains on the next bar line; for a battle state it is the theme/danger switch above; a
+state still to be composed keeps what is playing. music_context() asks the MusicDirector which
+state the moment calls for (battle: HP, integrity, Fatigue; Hearth: time of day, a letter).
+Memory: a stem is decoded to the mixer's format (22.05 kHz stereo, 16 bit: about 5.3 MB per
+minute), so the Hearth's six 67.5 s stems hold about 36 MB while it plays; they are loaded on
+first use (about half a second) and kept.
+
+STATUS: effects, battle themes chosen from sounds.json, the danger cross-fade; F2 mutes; stems,
+states and the director.
 """
 
 from __future__ import annotations
@@ -21,10 +32,15 @@ from pathlib import Path
 
 import pygame
 
+from engine.music import MusicDirector, StemMix
+
 AUDIO_DIR = Path(__file__).resolve().parent.parent / "assets" / "audio"
 CONFIG = AUDIO_DIR / "sounds.json"
 MUSIC_FADE_MS = 600          # every music change fades: no hard cuts, no clicks
 THEME, DANGER = 0, 1         # the two reserved channels
+STEM_CHANNELS = tuple(range(2, 8))   # six more for the stems of an adaptive piece
+CHANNELS, RESERVED = 20, 2 + len(STEM_CHANNELS)
+STEM_EXTENSIONS = (".ogg", ".wav")   # the engine plays whichever it finds
 
 
 def pick_track(files: list[str], last: str | None, rng) -> int:
@@ -37,10 +53,16 @@ def pick_track(files: list[str], last: str | None, rng) -> int:
     return rng.choice(options)
 
 
+MIXER_RATE = 22050           # every sound and stem is written at this rate (tools/make_sounds)
+MIXER_BUFFER = 256           # frames: 11.6 ms at 22.05 kHz, as snappy as 512 at 44.1 kHz
+
+
 def init_mixer() -> bool:
-    """Start the mixer if possible. Call before pygame.init() for a small, snappy buffer."""
+    """Start the mixer if possible. Call before pygame.init() for a small, snappy buffer.
+    The mixer runs at the files' own rate: SDL's resampler would treat the sample after the
+    end of a loop as silence, and that half-step is a click at every seam of a stem."""
     try:
-        pygame.mixer.pre_init(44100, -16, 2, 512)
+        pygame.mixer.pre_init(MIXER_RATE, -16, 2, MIXER_BUFFER)
         return True
     except pygame.error:
         return False
@@ -70,6 +92,13 @@ class Audio:
         # effects (spells, hits) and ui (keys, menus, voices). set_levels() applies them live.
         self.levels = {"master": 1.0, "music": 1.0, "effects": 1.0, "ui": 1.0}
         self._base: dict[str, tuple[float, str]] = {}   # cached sound -> (volume, category)
+        # Adaptive music: the director (data/music.json), the stem piece playing and its mix.
+        self.director = MusicDirector()
+        self.state: str | None = None                   # the music state asked for last
+        self.stem_piece: str | None = None
+        self.mix: StemMix | None = None
+        self._stem_channels: dict[str, object] = {}
+        self._stems_out = 0.0                           # stems fading out: volume now
 
     @staticmethod
     def _read_config(path: Path) -> dict:
@@ -175,9 +204,9 @@ class Audio:
 
     def _channel(self, which: int):
         if self._channels is None:
-            pygame.mixer.set_num_channels(16)
-            pygame.mixer.set_reserved(2)              # effects never take the music's channels
-            self._channels = (pygame.mixer.Channel(THEME), pygame.mixer.Channel(DANGER))
+            pygame.mixer.set_num_channels(CHANNELS)
+            pygame.mixer.set_reserved(RESERVED)       # effects never take the music's channels
+            self._channels = tuple(pygame.mixer.Channel(i) for i in range(RESERVED))
         return self._channels[which]
 
     def _fade(self, which: int, wanted: float, then: str | None = None) -> None:
@@ -185,6 +214,8 @@ class Audio:
 
     def play_music(self, name: str, choice: int = 0) -> str | None:
         """Start a music entry from its first bar (file `choice` of its list). Returns the file."""
+        if self.stem_piece is not None:
+            self.stop_stems()
         files = self.music_files(name)
         filename = files[choice % len(files)] if files else None
         self.music, self.music_file, self.danger = name, filename, False
@@ -230,6 +261,7 @@ class Audio:
 
     def update(self, dt: int) -> None:
         """Move the music fades on by dt milliseconds (Game.update calls this every frame)."""
+        self._update_stems(dt)
         if not self.enabled or self._channels is None:
             return
         step = dt / MUSIC_FADE_MS
@@ -248,7 +280,9 @@ class Audio:
 
     def stop_music(self, fade_ms: int = 500) -> None:
         self.music, self.music_file, self.danger = None, None, False
+        self.state = None
         self.music_log.append("stop")
+        self.stop_stems(fade_ms)
         if self.enabled and pygame.mixer.get_init() and self._channels is not None:
             for which in (THEME, DANGER):
                 channel = self._channel(which)
@@ -261,7 +295,112 @@ class Audio:
         if self.enabled and pygame.mixer.get_init() and self._channels is not None:
             for which, fade in self._fades.items():
                 self._channel(which).set_volume(0.0 if self.muted else fade[0])
+            self._update_stems(0)
         return self.muted
+
+    # ------------------------------------------------------------ adaptive music (stems)
+
+    def _stem_sound(self, piece: dict, stem: str):
+        key = f"stem:{piece['folder']}/{stem}"
+        if key not in self._sounds:
+            sound = None
+            for ext in STEM_EXTENSIONS:
+                path = self.folder / piece["folder"] / f"{stem}{ext}"
+                if path.exists():
+                    try:
+                        sound = pygame.mixer.Sound(str(path))
+                        self._base[key] = (float(piece.get("volume", 1.0)), "music")
+                        sound.set_volume(self._volume({"volume": piece.get("volume", 1.0)},
+                                                      "music"))
+                    except pygame.error as error:
+                        print(f"[audio] stem {path.name}: cannot play ({error}).")
+                    break
+            else:
+                if key not in self._warned:
+                    self._warned.add(key)
+                    print(f"[audio] stem '{stem}' of {piece['folder']} not found.")
+            self._sounds[key] = sound
+        return self._sounds[key]
+
+    def play_stems(self, name: str, gains: dict[str, float], fade_ms: float = 0.0) -> None:
+        """Start a stem piece from its first bar: every stem on its own channel, all in the
+        same frame (loaded first, so starting them is quick), each at its state's gain."""
+        piece = self.director.data["pieces"][name]
+        self.stop_music(fade_ms=MUSIC_FADE_MS)
+        self.music_log.append(f"stems {name}")
+        self.stem_piece = name
+        self.mix = StemMix(piece["stems"], piece["bar_ms"], piece["bars"])
+        self.mix.set_target(gains, fade_ms)            # clock 0 is a bar line: fades in now
+        self._stems_out = 0.0
+        self._stem_channels = {}
+        if not self.enabled:
+            return
+        sounds = {stem: self._stem_sound(piece, stem) for stem in piece["stems"]}
+        self._channel(THEME)                           # make sure the channels are reserved
+        start = self.mix.gains()
+        for i, stem in enumerate(piece["stems"]):
+            channel = pygame.mixer.Channel(STEM_CHANNELS[i])
+            channel.stop()
+            self._stem_channels[stem] = channel
+        for stem, channel in self._stem_channels.items():   # the same frame, back to back
+            if sounds[stem] is not None:
+                channel.set_volume(0.0 if self.muted else start[stem])
+                channel.play(sounds[stem], loops=-1)
+
+    def stop_stems(self, fade_ms: int = MUSIC_FADE_MS) -> None:
+        if self.stem_piece is None:
+            return
+        self.music_log.append("stems stop")
+        self.stem_piece, self.mix = None, None
+        for channel in self._stem_channels.values():
+            channel.fadeout(fade_ms)
+        self._stem_channels = {}
+
+    def _update_stems(self, dt: float) -> None:
+        if self.mix is None:
+            return
+        self.mix.advance(dt)
+        if not self.enabled or not self._stem_channels:
+            return
+        gains = self.mix.gains()
+        for stem, channel in self._stem_channels.items():
+            channel.set_volume(0.0 if self.muted else gains[stem])
+
+    def set_music_state(self, state: str) -> None:
+        """Move to a music state of data/music.json (see the module notes)."""
+        spec = self.director.states.get(state)
+        if spec is None or state == self.state:
+            return
+        self.music_log.append(f"state {state}")
+        if spec.get("compose"):
+            self.state = state
+            return                                     # not written yet: keep what plays
+        if "theme" in spec:
+            self.set_danger(spec["theme"] == "danger")
+        elif "sting" in spec:
+            self.stop_stems()
+            self.play(spec["sting"])
+        elif "piece" in spec:
+            fade = float(spec.get("fade_ms", MUSIC_FADE_MS))
+            if self.stem_piece != spec["piece"]:
+                self.play_stems(spec["piece"], spec["gains"], fade)
+            else:
+                self.mix.set_target(spec["gains"], fade)
+        self.state = state
+
+    def direct(self, name: str) -> None:
+        """A script's [music name] direction: a music state of data/music.json ([music letter])
+        or, for older scripts, a theme of sounds.json ([music knight])."""
+        if name in self.director.states:
+            self.set_music_state(name)
+        else:
+            self.play_music(name)
+
+    def music_context(self, context: str, variables: dict) -> str:
+        """Let the director choose the state for a context, and move to it."""
+        state = self.director.decide(context, variables)
+        self.set_music_state(state)
+        return state
 
 
 class Silent(Audio):

@@ -12,7 +12,8 @@ by the DialogueScene, which comes back here when they end.
 Must not: no rules here (they are in magic/); no literal player-visible text (i18n keys); the
 world changes only through queries.
 
-STATUS: HearthScene, QueryDesk (cook, stall), letters, shelf, backups, mirror, leave, woke.
+STATUS: HearthScene, QueryDesk (cook, stall), letters, shelf, backups, mirror, leave, woke;
+the Hearth's adaptive music (evening, night, letter).
 """
 
 from __future__ import annotations
@@ -66,9 +67,19 @@ def companion_character(cid: str):
     return _CHARACTERS[cid]
 
 
+def hearth_music(game, reading: bool = False) -> str:
+    """The Hearth's music state (data/music.json, context "hearth"): evening, night by the
+    time of day, the letter state while a letter is read."""
+    from engine.worldmap import TIMES
+    hour = game.state.story.get("hour", 1)
+    return game.audio.music_context("hearth", {"time": TIMES[hour % len(TIMES)],
+                                               "reading": reading})
+
+
 def leave_hearth(game, after: str | None) -> None:
     """Out of the camp: the map when there is one, else the next guardian's arrival, else the
     title (the end of this build)."""
+    game.audio.stop_stems(fade_ms=1500)              # the fire's music stays at the fire
     try:
         from engine.worldmap import MapScene
     except ImportError:
@@ -176,6 +187,7 @@ class HearthScene:
             self.game.keep_fatigue()
             self._back_here(t("hearth.letter_read"))
         self.game.audio.play("rune")
+        hearth_music(self.game, reading=True)       # the stems thin out to the recorder
         self._say(letter, "letters", then=done)
 
     def stall(self) -> None:
@@ -243,6 +255,7 @@ class HearthScene:
     # ------------------------------------------------------------ the scene
 
     def enter(self):
+        hearth_music(self.game)
         if not self.greeted:
             self.greeted = True
             node = DATA["woke"] if self.woke else DATA["arrival"]

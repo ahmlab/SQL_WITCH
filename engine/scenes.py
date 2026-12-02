@@ -626,7 +626,7 @@ class DialogueScene(Scene):
                 if self.game.settings.screen_shake:          # reduced motion: no tremble
                     self.shake_until = self.time + int(args[0]) if args else self.time + 400
             elif name == "music" and args:
-                self.game.audio.play_music(args[0])
+                self.game.audio.direct(args[0])
         if line.get("book") and self.book_born is None:
             self.book_born = self.time - int(min(0.0, self.line_ms))
         if line.get("sound"):
@@ -853,7 +853,8 @@ TABLES_BUTTON = pygame.Rect(LEFT_PAGE.x + 46, LEFT_PAGE.y - 2, 29, 9)   # over t
 TABLES_PANEL = pygame.Rect(4, 4, 312, 94)
 KEY_REPEAT_DELAY = 350       # ms a key must be held before it starts repeating
 # The danger theme starts when Ada's HP bar drops below a quarter and stops once it is back
-# above 35%: the gap keeps it from flapping on and off around a single threshold.
+# above 35%: the gap keeps it from flapping on and off around a single threshold. The rule
+# itself lives in data/music.json (context "battle"); these numbers mirror it for the tests.
 DANGER_OFF_ABOVE = render.HP_DANGER + 0.10
 KEY_REPEAT_INTERVAL = 35     # ms between repeats (about 28 per second)
 ADA_AT = (24, 58)                                   # where bolts and numbers start/land
@@ -975,17 +976,19 @@ class BattleScene(Scene):
         name = self.key if self.key in audio.config.get("music", {}) else "battle"
         choice = pick_track(audio.music_files(name), self.game.last_music, self.game.vfx)
         self.game.last_music = audio.play_music(name, choice) or self.game.last_music
+        audio.director.reset("battle")
 
     def _update_danger(self) -> None:
-        """Only Ada's HP counts, as the bar shows it (after the narration has caught up)."""
+        """The battle's music state (data/music.json, context "battle"): Ada's HP as the bar
+        shows it (after the narration has caught up), the world's integrity, her Fatigue."""
         if not self.DANGER_MUSIC:
             return
         ada = self.battle.state.ada
         shown = self.bars["ada"][0] / ada.max_hp if ada.max_hp else 1.0
-        if shown < render.HP_DANGER:
-            self.game.audio.set_danger(True)
-        elif shown > DANGER_OFF_ABOVE:
-            self.game.audio.set_danger(False)
+        world = getattr(self.battle, "world", None)
+        self.game.audio.music_context("battle", {
+            "hp": shown, "integrity": world.integrity if world else "intact",
+            "fatigue": self.game.fatigue.band.id})
 
     def exit(self):
         pygame.key.stop_text_input()
@@ -2097,7 +2100,10 @@ class ResultScene(Scene):
             self.saved = game.autosave()
 
     def enter(self):
-        self.game.audio.play("victory" if self.won else "defeat")
+        if self.won:
+            self.game.audio.set_music_state("battle_victory_sting")   # plays "victory"
+        else:
+            self.game.audio.play("defeat")
 
     def handle(self, event):
         if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:

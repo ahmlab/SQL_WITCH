@@ -1,0 +1,15 @@
+{
+  "_doc": "Leitmotifs (prompt 11 §2). Each is written in score tokens (tools/make_music.py: '-' holds, '.' rests, one token per eighth) in the key it was first heard in. A piece quotes a motif with make_music.motif(name); a human composer can read the note names in docs/MUSIC.md. Never use C#, Eb or Ab: they clash with the typing notes.",
+  "marta": {"notes": "A4 C5 D5 F5 E5 C5", "key": "F Ionian", "metre": "3/4",
+            "meaning": "Marta Quill, who never rests: a quick climb that turns back on itself, like a hand checking the same shelf twice."},
+  "sam": {"notes": "F5 - A5 G5 - F5 | C5 - - - - .", "key": "F Ionian", "metre": "3/4",
+          "meaning": "Sam's letters from home: a small rising question, and a long held answer (the family waits)."},
+  "ottokar": {"notes": "G3 A3 C4 A3 G3 - - .", "key": "G Mixolydian", "metre": "4/4",
+              "meaning": "Brother Ottokar, who distrusts the machine: low and plain, a chant that will not hurry."},
+  "juno": {"notes": "D5 F5 A5 G5 F5 D5 E5 -", "key": "D Dorian", "metre": "4/4",
+           "meaning": "Juno Vale, too proud to read tables: an arpeggio thrown upwards, then a careful step down."},
+  "automaton": {"notes": "C5 C5 G5 G5 C5 C5 G5 -", "key": "C Ionian", "metre": "4/4",
+                "meaning": "The Automaton: a perfect fifth repeated like a piston, perfect and empty until someone edits it."},
+  "null": {"notes": "D4 . . A3 - - . .", "key": "D Aeolian", "metre": "4/4",
+           "meaning": "NULL: a falling fourth and silence; the notes that are missing are the motif."}
+}

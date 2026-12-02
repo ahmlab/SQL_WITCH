@@ -25,17 +25,19 @@ Never imported by the game: it only writes files.
 from __future__ import annotations
 
 import argparse
+import json
 import math
 import struct
 import wave
 from dataclasses import dataclass, field
 from functools import lru_cache
+from pathlib import Path
 
 from tools.make_sounds import OUT, RATE, Noise, midi
 
 FORBIDDEN = {1, 3, 8}                       # pitch classes C#, D#/Eb, G#/Ab
 TAIL_S = 4.0                                # rendered past the end, then folded onto the start
-TARGET_RMS = {"battle": 0.115, "danger": 0.125}
+TARGET_RMS = {"battle": 0.115, "danger": 0.125, "hearth": 0.115}
 LIMIT = 0.92                                # soft limiter ceiling (full scale is 1.0)
 
 # ------------------------------------------------------------------ pitch
@@ -46,6 +48,7 @@ MODES = {
     "aeolian": (0, 2, 3, 5, 7, 8, 10),
     "mixolydian": (0, 2, 4, 5, 7, 9, 10),
     "phrygian": (0, 1, 3, 5, 7, 8, 10),
+    "ionian": (0, 2, 4, 5, 7, 9, 11),
 }
 
 
@@ -140,6 +143,8 @@ TIMBRES = {
     "fiddle": lambda k: 1.0 / k * (1.5 if 2 <= k <= 5 else 0.8),
     # A hurdy-gurdy drone buzzes: many harmonics, slowly falling.
     "gurdy": lambda k: 1.0 / (k ** 1.1),
+    # A choir sings "ah": the fundamental, and two vowel formants around harmonics 3 and 6.
+    "choir": lambda k: {1: 1.0, 2: 0.55, 3: 0.7, 4: 0.3, 5: 0.25, 6: 0.32, 7: 0.12}.get(k, 0.04 / k),
 }
 
 
@@ -272,6 +277,10 @@ def render_note(inst: str, m: int, seconds: float, variant: int) -> tuple[float,
     if inst == "gurdy":
         return tuple(sustained(f, seconds, "gurdy", 10, 0.45, 0.5, detune=4, cutoff=1800,
                                tremolo=0.08, trem_rate=0.35, seed=13))
+    if inst == "choir":                               # a soft "ah", several voices
+        return tuple(sustained(f, seconds, "choir", 8, 0.35, 0.6, vib_rate=4.6,
+                               vib_depth=0.005, vib_delay=0.3, detune=7, breath=0.01,
+                               cutoff=2600, seed=19 + variant))
     if inst == "gurdy_tremble":                       # the danger drone: it trembles
         return tuple(sustained(f, seconds, "gurdy", 8, 0.6, 0.6, vib_rate=0.4,
                                vib_depth=0.002, detune=6, cutoff=1200, tremolo=0.3,
@@ -284,7 +293,7 @@ def instrument_gain(inst: str) -> float:
     """Make velocity 1 equally loud on every instrument: a recorder (nearly a sine) is far
     louder than a shawm at the same peak. Measured once on a reference note, A4 for half a
     second (A3 for the bass lute, which never plays that high)."""
-    m = 57 if inst in ("lutebass", "gurdy", "gurdy_tremble") else 69
+    m = 57 if inst in ("lutebass", "gurdy", "gurdy_tremble", "choir") else 69
     sample = render_note(inst, m, 0.5, 0)[:int(0.5 * RATE)]
     rms = math.sqrt(sum(v * v for v in sample) / len(sample))
     return 0.3 / rms if rms else 1.0
@@ -362,11 +371,18 @@ KITS = {
 # Which mix bus each instrument feeds, and how much of it goes to the echo.
 BUS = {"recorder": "lead", "shawm": "lead", "fiddle": "lead", "lute": "pluck", "harp": "pluck",
        "lutebass": "bass", "gurdy": "drone", "gurdy_tremble": "drone", "bell": "bell",
-       "tabor": "perc", "field": "perc", "tamb": "perc", "heart": "perc"}
+       "tabor": "perc", "field": "perc", "tamb": "perc", "heart": "perc", "choir": "choir"}
 # The mix, as each bus's loudness relative to the lead (dB, measured while the bus plays).
 # The lead is clearly on top, the bass is felt more than heard, percussion supports.
-LEVELS = {"lead": 0.0, "pluck": -8.0, "bass": -9.0, "drone": -15.0, "bell": -9.0, "perc": -8.0}
-ECHO_SEND = {"lead": 0.25, "pluck": 0.12, "bell": 0.4, "bass": 0.0, "drone": 0.0, "perc": 0.04}
+LEVELS = {"lead": 0.0, "pluck": -8.0, "bass": -9.0, "drone": -15.0, "bell": -9.0, "perc": -8.0,
+          "choir": -10.0}
+ECHO_SEND = {"lead": 0.25, "pluck": 0.12, "bell": 0.4, "bass": 0.0, "drone": 0.0, "perc": 0.04,
+             "choir": 0.35}
+# Adaptive music (prompt 11): which buses make each stem. A stem piece is mixed bus by bus as
+# usual, then each stem keeps its own buses; the stems share one gain, so together they are the
+# full mix, and each can be faded on its own channel (engine/audio.py).
+STEMS = {"drone": ("drone",), "rhythm": ("perc", "bass"), "lead": ("lead",),
+         "counter": ("pluck",), "bells": ("bell",), "choir": ("choir",)}
 
 
 # ------------------------------------------------------------------ scores
@@ -543,8 +559,8 @@ def echo(send: list[float], delay: float, feedback: float, length: int) -> list[
     return y[length:]
 
 
-def render(arr: Arrangement, bars: int | None = None, report: bool = False) -> list[float]:
-    """Render an arrangement to samples (all of it, or only its first `bars`, for tests)."""
+def _buses(arr: Arrangement, bars: int | None = None, report: bool = False):
+    """Every bus of an arrangement, rendered, folded onto itself (seamless) and balanced."""
     bars = bars or arr.bars
     length = int(bars * arr.slots * arr.eighth * RATE)
     size = length + int(TAIL_S * RATE)
@@ -575,17 +591,44 @@ def render(arr: Arrangement, bars: int | None = None, report: bool = False) -> l
     if report:
         print("      " + "  ".join(f"{name} {20 * math.log10(level):.0f}dB"
                                    for name, level in loudness.items() if level))
+    return buses, gains, length
+
+
+def _mixdown(arr: Arrangement, buses, gains, length, names) -> list[float]:
     mix = [0.0] * length
     send = [0.0] * length
-    for name, bus in buses.items():
-        g, e = gains[name], ECHO_SEND[name]
+    for name in names:
+        bus, g, e = buses[name], gains[name], ECHO_SEND[name]
         for i, v in enumerate(bus):
             mix[i] += v * g
             send[i] += v * g * e
     wet = echo(send, 3 * arr.eighth, 0.33, length)
     mix = [m + 0.5 * w for m, w in zip(mix, wet)]
-    mix = lowpass(mix, 7500, circular=True)            # soften the last harsh edges
-    return master(mix, TARGET_RMS[arr.kind])
+    return lowpass(mix, 7500, circular=True)            # soften the last harsh edges
+
+
+def render(arr: Arrangement, bars: int | None = None, report: bool = False) -> list[float]:
+    """Render an arrangement to samples (all of it, or only its first `bars`, for tests)."""
+    buses, gains, length = _buses(arr, bars, report)
+    return master(_mixdown(arr, buses, gains, length, list(LEVELS)), TARGET_RMS[arr.kind])
+
+
+def render_stems(arr: Arrangement, bars: int | None = None) -> dict[str, list[float]]:
+    """The arrangement as stems of identical length (STEMS): each stem is its own buses,
+    with its own echo, and every stem shares the gain that brings the full mix to the target
+    loudness and under the limiter, so the stems added together are the whole piece."""
+    buses, gains, length = _buses(arr, bars)
+    stems = {name: _mixdown(arr, buses, gains, length, parts) for name, parts in STEMS.items()
+             if any(gains[p] for p in parts)}
+    full = [sum(v) for v in zip(*stems.values())]
+    mean = sum(full) / len(full)
+    rms = math.sqrt(sum((v - mean) ** 2 for v in full) / len(full)) or 1.0
+    gain = TARGET_RMS[arr.kind] / rms
+    peak = max(abs(v - mean) for v in full) * gain
+    if peak > LIMIT:                                  # linear only: the stems must still add up
+        gain *= LIMIT / peak
+    share = mean / len(stems)
+    return {name: [(v - share) * gain for v in samples] for name, samples in stems.items()}
 
 
 def master(mix: list[float], target: float) -> list[float]:
@@ -609,6 +652,33 @@ def master(mix: list[float], target: float) -> list[float]:
 def to_bytes(samples: list[float]) -> bytes:
     return b"".join(struct.pack("<h", int(round(max(-1.0, min(1.0, s)) * 32767)))
                     for s in samples)
+
+
+STEMS_DIR = OUT / "stems"
+MIDI_DIR = OUT / "midi"
+
+
+def write_stems(key: str, stems: dict[str, list[float]], ogg: bool = True) -> int:
+    """One WAV per stem in assets/audio/stems/<piece>/. With `ogg` (and ffmpeg on the PATH),
+    each is also encoded to Ogg Vorbis and the WAV removed: the game ships the .ogg files (a
+    tenth of the size); the engine loads whichever it finds. Returns the bytes written."""
+    import shutil
+    import subprocess
+    folder = STEMS_DIR / key
+    folder.mkdir(parents=True, exist_ok=True)
+    encoder = shutil.which("ffmpeg") if ogg else None
+    total = 0
+    for name, samples in stems.items():
+        wav = folder / f"{name}.wav"
+        total += write(str(wav.relative_to(OUT)), samples)
+        if encoder:
+            target = folder / f"{name}.ogg"
+            subprocess.run([encoder, "-loglevel", "error", "-y", "-i", str(wav), "-c:a",
+                            "libvorbis", "-q:a", "5", "-map_metadata", "-1", "-fflags",
+                            "+bitexact", "-flags:a", "+bitexact", str(target)], check=True)
+            wav.unlink()
+            total += target.stat().st_size - (len(samples) * 2 + 44)
+    return total
 
 
 def write(name: str, samples: list[float]) -> int:
@@ -1153,6 +1223,96 @@ def last_candle() -> Arrangement:
     return arr
 
 
+# ------------------------------------------------------------------ leitmotifs (prompt 11)
+
+MOTIFS_FILE = Path(__file__).resolve().parent.parent / "data" / "motifs.json"
+
+
+def motifs() -> dict[str, dict]:
+    with open(MOTIFS_FILE, encoding="utf-8") as f:
+        return {k: v for k, v in json.load(f).items() if not k.startswith("_")}
+
+
+def motif(name: str) -> str:
+    """A leitmotif's score tokens, as data/motifs.json writes them."""
+    return motifs()[name]["notes"]
+
+
+# ------------------------------------------------------------------ 7. Hearth Evening (stems)
+
+def hearth_evening() -> Arrangement:
+    """F Ionian, a 3/4 lullaby at quarter = 80: the party is home, the fire is lit. The only
+    major-mode piece: rest is the one place where nothing is wrong. Written as stems: the
+    Hearth fades the lead and the rhythm out as the night goes on, and a letter leaves only the
+    recorder and the drone."""
+    arr = Arrangement("hearth_evening", "Hearth Evening", "F Ionian", "3/4, a slow waltz",
+                      "quarter = 80", 60 / 80 / 2, 6, 2, scale("F", "ionian"), kind="hearth")
+    arr.motif = ("C5 - - F5 - G5 | A5 - G5 F5 (a rising fourth, then a step home: "
+                 "the door opens, someone is back)")
+    arr.instruments = {"lead": "recorder (the theme, Sam's letter); fiddle (Marta's motif)",
+                       "counter": "harp rocking in eighths",
+                       "rhythm": "lute bass on each downbeat; a soft tabor in the last section",
+                       "drone": "hurdy-gurdy on F and C, very low",
+                       "choir": "a choir humming the chords (\"ah\"), long notes",
+                       "bells": "a few bells, like the kettle and the clock"}
+    THEME = ("C5 - - F5 - G5 | A5 - G5 F5 - - | D5 - F5 E5 - C5 | F5 - - - - . |"
+             "C5 - - F5 - G5 | A5 - Bb5 C6 - A5 | G5 - F5 E5 - G5 | F5 - - - - .")
+    THEME_CH = "F F Dm C F Bb C F"
+    ROCK = "0 2 3 4 3 2"                   # the harp rocks: root, fifth, octave, tenth, back
+    BASS = "0 . . . . ."
+    HUM = "012 . . . . ."
+    marta, sam = motif("marta"), motif("sam")
+
+    s = arr.section("intro", 2, "harp and drone, the choir breathes in",
+                    "the door closes behind you; warmth")
+    arr.drone(s, 2, ["F2", "C3"], 0.8)
+    arr.chords("harp", s, "F C", ROCK, 3, 0.65)
+    arr.chords("choir", s, "F C", HUM, 3, 0.45)
+    s = arr.section("A", 8, "recorder sings the theme; harp; lute bass; choir",
+                    "home: nothing has to be solved tonight")
+    arr.play("recorder", s, THEME, 0.9)
+    arr.chords("harp", s, THEME_CH, ROCK, 3, 0.7)
+    arr.chords("lutebass", s, THEME_CH, BASS, 2, 0.8)
+    arr.chords("choir", s, THEME_CH, HUM, 3, 0.5)
+    arr.drone(s, 8, ["F2", "C3"], 0.7)
+    s = arr.section("Marta", 4, "the fiddle plays Marta's motif twice; harp; bass",
+                    "Marta is still tidying, of course; a smile")
+    arr.play("fiddle", s, f"{marta} | D5 - - - - . | {marta} | D5 - C5 G4 - .", 0.8)
+    arr.chords("harp", s, "F Dm Bb C", ROCK, 3, 0.7)
+    arr.chords("lutebass", s, "F Dm Bb C", BASS, 2, 0.8)
+    arr.chords("choir", s, "F Dm Bb C", HUM, 3, 0.45)
+    arr.drone(s, 4, ["F2", "C3"], 0.7)
+    s = arr.section("Sam's letter", 4, "recorder quotes Sam's motif; bells answer; choir",
+                    "a letter from home: someone is waiting, and proud")
+    arr.play("recorder", s, f"{sam} | F5 - A5 G5 - F5 | C5 - D5 E5 - .", 0.85)
+    arr.chords("harp", s, "F C F C", ROCK, 3, 0.6)
+    arr.chords("lutebass", s, "F C F C", BASS, 2, 0.75)
+    arr.chords("choir", s, "F C F C", HUM, 3, 0.55)
+    arr.play("bell", s, "C6 - - - - - | . . . . . . | A5 - - - - - | . . . . . .", 0.35)
+    arr.drone(s, 4, ["F2", "C3"], 0.7)
+    s = arr.section("bridge", 4, "recorder low and slow; the choir fuller; harp; no bass",
+                    "the fire burns down a little; thoughts of the road")
+    arr.play("recorder", s, "Bb4 - - D5 - F5 | A5 - - - G5 - | F5 - - E5 - D5 | C5 - - - - .",
+             0.8)
+    arr.chords("harp", s, "Bb F Gm C", ROCK, 3, 0.6)
+    arr.chords("choir", s, "Bb F Gm C", HUM, 3, 0.6)
+    arr.play("bell", s, ". . . . . . | F6 - - - - - | . . . . . . | . . . . . .", 0.3)
+    arr.drone(s, 4, ["F2", "C3"], 0.8)
+    s = arr.section("A'", 8, "the theme again, a second recorder a third below in its second "
+                    "half; soft tabor; bells; everyone",
+                    "together, at rest, and ready for tomorrow; home to F")
+    arr.play("recorder", s, THEME, 0.9)
+    arr.play("recorder", s + 4, THEME.split("|", 4)[4], 0.45, double=-2)
+    arr.chords("harp", s, THEME_CH, ROCK, 3, 0.75)
+    arr.chords("lutebass", s, THEME_CH, BASS, 2, 0.8)
+    arr.chords("choir", s, THEME_CH, HUM, 3, 0.5)
+    arr.drums("tabor", s, " | ".join(["d . . . t ."] * 7 + ["d . . . . ."]), 0.55)
+    arr.play("bell", s, "F6 - - - - - | . . . . . . | . . . . . . | . . . . . . |"
+                        ". . . . . . | . . . . . . | . . . . . . | C6 - - - - -", 0.3)
+    arr.drone(s, 8, ["F2", "C3"], 0.75)
+    return arr
+
+
 def _name(m: int) -> str:
     """A midi note as a score token (sharps, except Bb)."""
     names = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"]
@@ -1169,13 +1329,20 @@ TRACKS = {
     "saltarello": (saltarello, "theme_saltarello.wav"),
     "last_candle": (last_candle, "danger_last_candle.wav"),
 }
+# Pieces written as stems (prompt 11): they are kept as one file per stem in
+# assets/audio/stems/<piece>/, never as one mixed file.
+STEM_PIECES = {
+    "hearth_evening": hearth_evening,
+}
 
 
 def sheet(arr: Arrangement) -> str:
     """The track's score sheet, in Markdown (docs/MUSIC.md collects them)."""
+    where = f"File: `{TRACKS[arr.key][1]}`" if arr.key in TRACKS else \
+        f"Stems: `stems/{arr.key}/` ({', '.join(f'`{s}`' for s in STEMS)})"
     lines = [f"### {arr.title}", "",
              f"{arr.mode}, {arr.metre}, {arr.tempo}. {arr.bars} bars, {arr.seconds:.1f} s. "
-             f"File: `{TRACKS[arr.key][1]}`.", "", f"**Motif:** {arr.motif}", "",
+             f"{where}. MIDI: `midi/{arr.key}.mid`.", "", f"**Motif:** {arr.motif}", "",
              "| Role | Instrument |", "|---|---|"]
     lines += [f"| {role} | {inst} |" for role, inst in arr.instruments.items()]
     lines += ["", "| Bars | Section | Who plays | What the listener should feel |",
@@ -1185,23 +1352,39 @@ def sheet(arr: Arrangement) -> str:
     return "\n".join(lines) + "\n"
 
 
+def builders() -> dict:
+    """Every piece the generator knows: the mixed tracks, then the stem pieces."""
+    return {**{k: v[0] for k, v in TRACKS.items()}, **STEM_PIECES}
+
+
 def main(argv: list[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(description="Generate SQL Witch's battle music.")
-    parser.add_argument("--only", choices=sorted(TRACKS), help="write one track only")
+    from tools import midi as midi_file
+    parser = argparse.ArgumentParser(description="Generate SQL Witch's music.")
+    parser.add_argument("--only", choices=sorted(builders()), help="write one piece only")
     parser.add_argument("--sheet", action="store_true", help="print the score sheets")
+    parser.add_argument("--midi", action="store_true", help="write only the MIDI files")
+    parser.add_argument("--wav", action="store_true",
+                        help="keep stems as WAV (default: Ogg Vorbis when ffmpeg is present)")
     args = parser.parse_args(argv)
-    names = [args.only] if args.only else list(TRACKS)
+    names = [args.only] if args.only else list(builders())
     if args.sheet:
         for name in names:
-            print(sheet(TRACKS[name][0]()))
+            print(sheet(builders()[name]()))
         return
     total = 0
     print(f"Writing music to {OUT}")
     for name in names:
-        build, filename = TRACKS[name]
-        arr = build()
-        print(f"  {filename}: {arr.title}, {arr.bars} bars")
-        size = write(filename, render(arr, report=True))
+        arr = builders()[name]()
+        total += midi_file.write(arr, MIDI_DIR / f"{name}.mid")
+        if args.midi:
+            continue
+        if name in TRACKS:
+            filename = TRACKS[name][1]
+            print(f"  {filename}: {arr.title}, {arr.bars} bars")
+            size = write(filename, render(arr, report=True))
+        else:
+            print(f"  stems/{name}/: {arr.title}, {arr.bars} bars")
+            size = write_stems(name, render_stems(arr), ogg=not args.wav)
         total += size
         print(f"    {arr.seconds:5.1f} s  {size / 1e6:4.2f} MB")
     print(f"  total {total / 1e6:.2f} MB")

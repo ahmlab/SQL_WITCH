@@ -1,0 +1,48 @@
+{
+  "_doc": "Adaptive music (prompt 11, docs/MUSIC.md). A piece is a set of stems of one length; a state is a gain per stem (0 silent, 1 full); a context picks its state from rules over what the game already knows. 'enter' and 'leave' are conditions in the dialogue-script language (story/script.evaluate): a state is entered when 'enter' holds and kept until 'leave' holds, so it never flaps. Rules are read top to bottom: the first one wins. A state without a 'piece' plays a mixed theme from sounds.json instead ('theme' or 'danger'); one marked 'compose' has no music yet and keeps what is playing.",
+
+  "pieces": {
+    "hearth_evening": {
+      "folder": "stems/hearth_evening",
+      "stems": ["drone", "rhythm", "lead", "counter", "bells", "choir"],
+      "bar_ms": 2250,
+      "bars": 30,
+      "volume": 0.75
+    }
+  },
+
+  "states": {
+    "explore":              {"compose": true, "note": "one piece per region, 4-6 stems"},
+    "battle_calm":          {"theme": "theme"},
+    "battle_tense":         {"theme": "theme", "note": "the same theme until battle stems exist"},
+    "battle_danger":        {"theme": "danger"},
+    "battle_victory_sting": {"sting": "victory"},
+    "hearth_evening":       {"piece": "hearth_evening", "fade_ms": 2250,
+                             "gains": {"drone": 1.0, "rhythm": 1.0, "lead": 1.0, "counter": 1.0, "bells": 1.0, "choir": 0.8}},
+    "hearth_night":         {"piece": "hearth_evening", "fade_ms": 4500,
+                             "gains": {"drone": 1.0, "rhythm": 0.0, "lead": 0.3, "counter": 0.7, "bells": 0.6, "choir": 1.0}},
+    "letter":               {"piece": "hearth_evening", "fade_ms": 2250,
+                             "gains": {"drone": 0.9, "rhythm": 0.0, "lead": 1.0, "counter": 0.25, "bells": 0.0, "choir": 0.3}},
+    "revelation":           {"compose": true, "note": "a held chord and bells: something true is seen"},
+    "finale_direct":        {"compose": true, "note": "the Automaton working: its motif as an ostinato"},
+    "finale_doubt":         {"compose": true, "note": "NULL speaking: its motif, and silence"}
+  },
+
+  "contexts": {
+    "battle": {
+      "default": "battle_calm",
+      "rules": [
+        {"state": "battle_danger", "enter": "hp < 0.25", "leave": "hp > 0.35"},
+        {"state": "battle_tense", "enter": "hp < 0.5 or integrity == damaged or integrity == broken or fatigue == spent",
+         "leave": "hp > 0.6 and integrity != damaged and integrity != broken and fatigue != spent"}
+      ]
+    },
+    "hearth": {
+      "default": "hearth_evening",
+      "rules": [
+        {"state": "letter", "enter": "reading", "leave": "not reading"},
+        {"state": "hearth_night", "enter": "time == night", "leave": "time != night"}
+      ]
+    }
+  }
+}
