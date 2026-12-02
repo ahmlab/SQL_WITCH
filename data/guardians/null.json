@@ -1,0 +1,28 @@
+{
+  "_comment": "NULL, the Voice of Doubt (prompt 09 §3, the finale). sea: a table of what NULL has hidden: value is NULL where the truth was erased; echo still remembers it. Each round a task asks to reveal one row (the Automaton drafts SELECT id, COALESCE(value, echo) ...; doubt_drift raises its drift for this fight). Three revealed rows win, by corrected drafts or by hand; but NULL predicts typed habits (an N-gram over the run's log) and a hand-typed query whose technique signature it predicted is reflected (reflect_damage, no progress). Its lines are built from the player's real statistics (story/null_lines.py). docs/AUTOMATON.md.",
+  "key": "null",
+  "foe_id": 26,
+  "level": 6,
+  "region": "null_sea",
+  "concept": "IS NULL",
+  "signature": "",
+  "runes": ["UPDATE", "WHERE", "IS NULL", "SUBQUERY"],
+  "ada_runes": ["LIMIT", "WHERE", "INSERT", "UPDATE", "DELETE", "TRANSACTION", "CREATE VIEW"],
+  "script": "act3",
+  "weakness_locked": true,
+  "tables": {
+    "sea": {"columns": ["id", "name", "value", "echo"],
+            "rows": [[1, "your name", null, "known"], [2, "your desk", null, "the mug"], [3, "Sam", null, "waiting"],
+                     [4, "your work", null, "read"], [5, "rest", null, "earned"], [6, "the answer", null, "you know it"]]}
+  },
+  "rules": {"trial": true, "corrections_to_win": 3, "by_hand_to_win": 3, "doubt_drift": 0.45,
+            "reflect_damage": 18, "own_drift": 0.0, "strike_power": 30},
+  "tasks": [
+    {"shape": "reveal", "table": "sea", "column": "value", "fallback": "echo", "value": 1, "select": ["id", "value"]},
+    {"shape": "reveal", "table": "sea", "column": "value", "fallback": "echo", "value": 3, "select": ["id", "value"]},
+    {"shape": "reveal", "table": "sea", "column": "value", "fallback": "echo", "value": 4, "select": ["id", "value"]},
+    {"shape": "reveal", "table": "sea", "column": "value", "fallback": "echo", "value": 6, "select": ["id", "value"]},
+    {"shape": "reveal", "table": "sea", "column": "value", "fallback": "echo", "value": 2, "select": ["id", "value"]},
+    {"shape": "reveal", "table": "sea", "column": "value", "fallback": "echo", "value": 5, "select": ["id", "value"]}
+  ]
+}

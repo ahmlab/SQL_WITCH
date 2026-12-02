@@ -6,3 +6,10 @@ Grimoire: The Foundry. No daylight here, only molten gold and the sound of somet
 The Automaton: Good evening. I write SQL. Perfect SQL. Faster than you. Ask me anything (F9) and I will draft it.
 The Automaton: I am very fast. I am sometimes very fast in the wrong direction. That is your problem, not mine.
 Grimoire: Its drafts are good, except when they are not. Read each one against what you asked. Catch three slips, and it will listen to you.
+
+== null_intro ==
+[scene void] [sfx rune]
+Grimoire: The Null Sea. Grey on grey. Every value here has been erased, and something is speaking from the blanks.
+NULL: Why did you learn? The machine knows. It writes faster. It never gets tired. It never needs a Hearth.
+NULL: I have read your whole journey. Every query. I know what you will type next.
+Grimoire: Then don't type what it expects. Direct the Automaton, read what it drafts, and bring the truth back, one row at a time.

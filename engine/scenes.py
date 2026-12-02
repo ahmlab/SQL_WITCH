@@ -877,7 +877,8 @@ class BattleScene(Scene):
                                        ada_name=CATALOG.player["name"],
                                        fatigue=game.fatigue, inventory=self._satchel(game),
                                        backups=game.state.backups,
-                                       automaton=automaton_record(game.state.story))
+                                       automaton=automaton_record(game.state.story),
+                                       run_log=game.state.log)
         # The guardian's body on screen, steered towards whatever its brain orders.
         home = steering.Vec(*HOME.get(guardian, HOME["slime"]))
         self.body = steering.Kinematic(home, max_speed=75 if guardian == "knight" else 55)
@@ -920,6 +921,9 @@ class BattleScene(Scene):
         self.schema = [(t, [r[1] for r in conn.execute(f"PRAGMA table_info({t})")])
                        for t in schema_tables(conn) if t != "relics"]
         self.say(game.dialogue["battle_tip"], 2500)
+        self.null_said = 0
+        for _ in range(2):                          # NULL opens with the player's own numbers
+            self._null_line()
         self.phase = "input" if self.battle.whose_turn == "ada" else "wait"
         self.rewind_open = False                    # the Rewind page (F6)
         self.rewind_choice = 0
@@ -1119,9 +1123,18 @@ class BattleScene(Scene):
                 self.say(t("automaton.task_done", count=event[2], hand=event[3]), 900, None,
                          "rune")
                 self.automaton_line = ""
+            elif kind == "trial_won" and self.key == "null":
+                first = next((p.first_query for p in self.game.codex.unlocked() if p.first_query),
+                             report.sql)
+                self.say(t("null.last_blow", sql=first), 1800, None, "invitation",
+                         speaker="Grimoire")
+                self.say(t("null.fades"), 1800, None, "shatter", speaker="NULL")
             elif kind == "trial_won":
                 self.say(t(f"automaton.trial_won.{event[1]}"), 1600, None, "invitation",
                          speaker=self.battle.state.foe.name)
+            elif kind == "reflected":
+                self.say(t("null.reflected", damage=event[1]), 1200, self._hit("ada", event[1], False),
+                         "deflect", speaker="NULL")
             elif kind == "tripped":
                 self.say(t("battle.tripped", foe=event[1].split()[-1]), 1200, None, "shatter")
             elif kind == "paradox":
@@ -1314,6 +1327,8 @@ class BattleScene(Scene):
             self.say(t("battle.copies_rune", rune=rune), 1200)
         self._tell_round_end()
         self._fatigue_news(tired_before)
+        if self.key == "null":
+            self._null_line()
 
     # ------------------------------------------------------------ input and time
 
@@ -1685,6 +1700,14 @@ class BattleScene(Scene):
             self._draw_debug(canvas)
         self.guide.draw(canvas, self.time)
 
+    def _null_line(self) -> None:
+        """NULL speaks one more line built from the run's real statistics."""
+        lines = getattr(self.battle, "null_lines", [])
+        if self.null_said < len(lines):
+            key, args = lines[self.null_said]
+            self.null_said += 1
+            self.say(t(key, **args), 1800, None, "invitation", speaker="NULL")
+
     def automaton_ready(self) -> bool:
         """F9 works in the Automaton's trial and, once it has joined, in every fight."""
         return self.battle.trial or self.battle.automaton.get("joined", False)
@@ -1697,9 +1720,9 @@ class BattleScene(Scene):
         label = drift_label(self.battle)
         f.draw(canvas, label, (LEFT_PAGE.right - f.width(label), LEFT_PAGE.y - 9), render.GOLD,
                shadow=render.INK)
-        if self.automaton_line:
-            for i, line in enumerate(wrap(self.automaton_line, 74)[:2]):
-                f.draw(canvas, line, (6, 60 + i * 8), render.BUTTER, shadow=render.INK)
+        if self.automaton_line:                     # what was asked, left of her panel
+            for i, line in enumerate(wrap(self.automaton_line, 46)[:3]):
+                f.draw(canvas, line, (6, 58 + i * 8), render.BUTTER, shadow=render.INK)
         if self.automaton_page is not None:
             self.automaton_page.draw(canvas)
 
@@ -1709,6 +1732,10 @@ class BattleScene(Scene):
             scenery.draw_graveyard(canvas)
             scenery.draw_gravedigger(canvas, self.foe_xy(), self.time, flash, fainted,
                                      state.summons.get("minions", 0), state.allies)
+            return
+        if self.key == "null":
+            scenery.draw_null(canvas, self.foe_xy(), self.time, flash,
+                              state.summons.get("corrections", 0) + state.summons.get("by_hand", 0))
             return
         if self.key == "automaton":
             scenery.draw_automaton(canvas, self.foe_xy(), self.time, flash,

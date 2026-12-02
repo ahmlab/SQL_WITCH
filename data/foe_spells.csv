@@ -47,3 +47,6 @@ foe_id,name,element,power,mp_cost,kind
 # The Automaton: perfect syntax, sometimes the wrong spell.
 25,Piston Strike,Arcane,42,4,attack
 25,Steam Burst,Arcane,22,3,attack
+# NULL: missing values. Its strongest blow is the one it predicted.
+26,Doubt,Shadow,52,5,attack
+26,Blank Wave,Shadow,30,3,attack

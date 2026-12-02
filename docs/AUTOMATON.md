@@ -31,3 +31,20 @@ task, fix the slip, cast. `corrections_to_win` corrections win the trial and it 
 drift too (`own_drift`: it asks for `power >= strike_power` and sometimes writes `>`, which
 selects nothing). Balance (sim): a competent reader wins about 70% of first attempts; a witch who
 casts every draft unread loses more often; attacking alone never wins.
+
+## NULL, the Voice of Doubt
+
+The finale (`data/guardians/null.json`, `ai/null.py`). NULL has erased the truth in `sea`: its
+`value` column is NULL, its `echo` column still remembers. Each round asks to reveal one row
+(`SELECT id, COALESCE(value, echo) AS value FROM sea WHERE id = ...`). The Automaton drafts it,
+with its drift raised by NULL's doubt (`doubt_drift`): it may forget COALESCE, take the wrong
+row, or fall back on the wrong column. Three revealed rows win, by corrected drafts or by hand;
+but NULL's N-gram (`ai/ngram.py`), trained on the run's whole log, predicts the technique
+signature the witch will type next, and a hand-typed query it predicted is reflected
+(`reflect_damage`, no progress). It cannot predict a well-directed request.
+
+Its lines are built from the player's real run (`story/null_lines.py`): the technique written
+most, the favourite query, the overflows, the miscasts, a table never opened, the number of
+queries typed by hand. Playtime and Fatigue are never used. The last blow is the player's own
+first query from the Codex. Balance (sim): competent about 68%, attack-only 0%. Trick: fill the
+whole sea at once (`UPDATE sea SET value = echo`) and there is nothing left to doubt.

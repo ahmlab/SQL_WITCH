@@ -31,7 +31,7 @@ def describe(request: Request) -> str:
     parts = {"table": request.table, "column": request.column or "-",
              "value": "-" if request.value is None else str(request.value),
              "op": request.op, "order": request.order, "select": ", ".join(request.select),
-             "limit": request.limit or "-"}
+             "limit": request.limit or "-", "fallback": request.fallback or "-"}
     if request.shape == "join" and request.join:
         parts.update(other=request.join["table"], on=" = ".join(request.join["on"]),
                      jcolumn=request.join["column"], jop=request.join.get("op", "="),

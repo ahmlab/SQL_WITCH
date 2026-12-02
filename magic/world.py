@@ -390,10 +390,18 @@ def _architect_quarry_gone(world: World, actor: str, report) -> bool:
         return True
 
 
+def _null_sea_filled(world: World, actor: str, report) -> bool:
+    """NULL looked for its blanks and found none: the witch filled the whole sea."""
+    if actor != "foe" or report is None or "FROM sea WHERE value IS NULL" not in (report.sql or ""):
+        return False
+    return not report.rows
+
+
 RECOGNISERS = {"foe_reads_player_view": _foe_reads_player_view,
                "player_reads_foe_query": _player_reads_foe_query,
                "trigger_on_minions": _trigger_on_minions,
                "scribe_notes_gone": _scribe_notes_gone,
                "hoarder_heap_gone": _hoarder_heap_gone,
                "trigger_on_clock": _trigger_on_clock,
-               "architect_quarry_gone": _architect_quarry_gone}
+               "architect_quarry_gone": _architect_quarry_gone,
+               "null_sea_filled": _null_sea_filled}

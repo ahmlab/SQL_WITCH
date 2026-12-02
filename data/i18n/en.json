@@ -73,7 +73,8 @@
     "burn_notes": "My notes! Where are my notes? I cannot remember what I made up!",
     "empty_heap": "My heap... is empty? There is nothing left to keep. ...It feels lighter.",
     "frozen_clock": "A trigger on my clock? Every hour I change, changes back. ...You froze time. I am impressed. And furious.",
-    "no_quarry": "My quarry! You moved my quarry! An architect without stone is just a man with a ruler."
+    "no_quarry": "My quarry! You moved my quarry! An architect without stone is just a man with a ruler.",
+    "no_doubt": "You filled the whole sea at once? Every blank, remembered? ...Then there is nothing left to doubt."
   },
   "codex": {
     "unlocked": "Codex: {technique}",
@@ -126,7 +127,7 @@
       },
       "IS NULL": {
         "title": "IS NULL: the missing value",
-        "text": "NULL is not equal to anything, not even NULL: test it with IS NULL.",
+        "text": "NULL is not zero and not empty: it is a value nobody knows. value = NULL is never true; ask value IS NULL. COALESCE(value, echo) gives the first value that is not NULL. Analysts decide what a missing value means before they count it.",
         "dialects": "Same everywhere."
       },
       "COALESCE": {
@@ -847,7 +848,8 @@
       "sort": "You asked: {select} from {table} sorted by {column} {order}, limit {limit}.",
       "aggregate": "You asked: how many rows of {table} for each {column}.",
       "join": "You asked: {select} from {table} joined to {other} on {on}, where {jcolumn} {jop} {jvalue}, limit {limit}.",
-      "write": "You asked: copy {select} into {table} where {column} {op} {value}, limit {limit}."
+      "write": "You asked: copy {select} into {table} where {column} {op} {value}, limit {limit}.",
+      "reveal": "You asked: what row {value} of {table} really says: {column}, or {fallback} where it is NULL."
     },
     "blind": "You asked for {asked}; it wrote {wrote}.",
     "caught": "Slip caught. Drift now {rate}%.",
@@ -856,5 +858,18 @@
       "corrections": "Three corrections. You read me. I will work with you.",
       "by_hand": "You wrote everything yourself. Slow. Correct. I respect that."
     }
+  },
+  "null": {
+    "line": {
+      "technique": "You have written {technique} {count, plural, one {once} other {# times}}. The machine does it in one.",
+      "favourite": "Your favourite spell is {sql}. Cast {count} times. Predictable.",
+      "overflows": "{count, plural, one {One query} other {# queries}} spilled off your page. The machine never spills.",
+      "miscasts": "{count, plural, one {One spell} other {# spells}} you wrote did not even parse. Why keep trying?",
+      "never_opened": "You never opened {table}. Why start now?",
+      "machine": "{count, plural, one {One query} other {# queries}}, all by hand. The machine would have written them before you sat down."
+    },
+    "reflected": "I knew you would type that. (-{damage} HP)",
+    "last_blow": "Your first query, once more: {sql}",
+    "fades": "...you know it too."
   }
 }

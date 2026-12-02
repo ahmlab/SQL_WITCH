@@ -34,8 +34,10 @@ def world():
 
 def test_every_shape_drafts_syntactically_perfect_sql_and_never_forbidden_sql():
     conn = world()
+    add_tables(conn, GUARDIANS["null"].tables)
     shapes = set()
-    for r in REQUESTS:
+    for r in REQUESTS + [Request("reveal", "sea", "value", 2, select=["id", "value"],
+                                 fallback="echo")]:
         shapes.add(r.shape)
         for seed in range(30):
             d = draft(r, conn, random.Random(seed), 1.0)

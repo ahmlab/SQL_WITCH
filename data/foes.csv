@@ -13,3 +13,4 @@ id,name,hp,max_hp,mp,max_mp,element,weakness,speed
 24,The Architect,560,560,45,45,Earth,Frost,4
 # Act 3 (data/guardians/automaton.json): the Automaton cannot be hurt; its trial is won by reading.
 25,The Automaton,999,999,40,40,Arcane,,4
+26,NULL,999,999,40,40,,,5

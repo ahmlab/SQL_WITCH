@@ -190,6 +190,26 @@ The Automaton: Too many rows. I would have added a LIMIT. Probably the right one
 == automaton_stuck ==
 The Automaton: Thinking is slow. I do not think. I write.
 
+# ------------------------------------------------------------------ NULL (the finale)
+
+== null_sea ==
+NULL: Everything here is empty. Why look? The machine will look for you.
+
+== null_enemies ==
+NULL: My row? Every column of it is NULL. There is nothing to find.
+
+== null_items ==
+NULL: Herbs. Ethers. Things to carry. You are always carrying something.
+
+== null_world ==
+NULL: You broke the sea. Good. Nothing was there anyway.
+
+== null_overflow ==
+NULL: Rows, rows, rows. And still you do not know what they mean.
+
+== null_stuck ==
+NULL: Yes. Stop. Stopping is easy. The machine never stops.
+
 # ------------------------------------------------------------------ the Grimoire
 
 == grimoire_world_nudge ==
@@ -239,6 +259,12 @@ Grimoire: Ask it (F9), then read its draft against the task before you cast. A w
 
 == grimoire_draft_shape ==
 Grimoire: If the draft is right, cast it. If it slipped, fix the slip in the editor first: that is what teaches it.
+
+== grimoire_sea_nudge ==
+Grimoire: NULL is not nothing: it is a value we do not know. The echo column still remembers. COALESCE takes the first value that is not NULL.
+
+== grimoire_sea_shape ==
+Grimoire: Ask the Automaton (F9) and read its draft: SELECT id, {rune COALESCE}(value, echo) AS value FROM sea WHERE id = ... One row, the right one.
 
 == grimoire_heal_shape ==
 Grimoire: Your HP is low. Read the herb from your items: {rune SELECT} name FROM items {rune WHERE} name = 'Healing Herb'.

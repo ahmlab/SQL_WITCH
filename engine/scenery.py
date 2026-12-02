@@ -594,3 +594,22 @@ def draw_automaton(canvas, centre, time: int, flash: bool, corrections: int = 0)
     for i in range(3):                                                  # lamps: corrections
         lit = i < corrections
         gfx.circle(canvas, render.BUTTER if lit else render.SLATE, (x - 6 + i * 6, y - 20), 1.5)
+
+
+# ------------------------------------------------------------------ Act 3: NULL
+
+def draw_null(canvas, centre, time: int, flash: bool, revealed: int = 0) -> None:
+    """NULL: an empty table cell floating in the grey, its outline breathing. Every truth the
+    witch reveals cracks it a little more, and colour seeps back in."""
+    x, y = centre
+    breath = 2 if (time // 500) % 2 else 0
+    w, h = 34 + breath, 22 + breath
+    edge = render.WHITE if flash else render.SAND
+    gfx.rect(canvas, render.SLATE, (x - w / 2, y - h / 2, w, h))
+    gfx.rect(canvas, edge, (x - w / 2, y - h / 2, w, h), 1)
+    from magic.cast import cell_text
+    render.font().draw(canvas, cell_text(None), (x - 8, y - 3), render.SAND)   # how a NULL prints
+    colours = (render.GOLD, render.SKY, render.PEACH)
+    for i in range(min(revealed, 3)):                       # cracks of colour
+        cx = x - w / 2 + 6 + i * 11
+        gfx.line(canvas, colours[i], (cx, y - h / 2), (cx + 3, y + h / 2))

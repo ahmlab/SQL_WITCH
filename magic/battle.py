@@ -64,7 +64,8 @@ class Battle:
                  scrolls: dict[str, str] | None = None, ada_name: str | None = None,
                  fatigue: Fatigue | None = None, inventory: dict[str, int] | None = None,
                  max_rounds: int | None = None, rules_of: dict | None = None,
-                 backups: dict | None = None, automaton: dict | None = None):
+                 backups: dict | None = None, automaton: dict | None = None,
+                 run_log: list[dict] | None = None):
         self.guardian: Guardian = GUARDIANS[guardian]
         g = self.guardian
         # One random generator for the whole battle: same seed, same battle (design doc 5.10).
@@ -110,6 +111,14 @@ class Battle:
         self.careful = False                   # did she spare every keepsake so far?
         self.chart = rules.load_type_chart(self.conn)
         self.brain = brain if brain is not None else g.make_brain(self.conn)
+        # NULL reads the whole run: its lines come from the log, its N-gram learns from it.
+        self.run_log = list(run_log or [])
+        if hasattr(self.brain, "model"):
+            from ai.ngram import signature
+            self.brain.model.train(signature(r.get("techniques", [])) for r in self.run_log
+                                   if not r.get("miscast"))
+        from story.null_lines import lines as null_lines
+        self.null_lines = null_lines(self.run_log) if g.key == "null" else []
         self.foe_opens = foe_opens
         self.turn_order: list[str] | None = None
         self.foe_turns = 0
@@ -233,7 +242,8 @@ class Battle:
         request = request or self.current_request()
         if request is None:
             return None
-        self.last_draft = automaton.draft(request, self.conn, self.rng, self.automaton["drift"])
+        rate = max(self.automaton["drift"], self.fight_rules.get("doubt_drift", 0.0))
+        self.last_draft = automaton.draft(request, self.conn, self.rng, rate)
         self.last_draft.request = request
         return self.last_draft
 
@@ -244,7 +254,15 @@ class Battle:
 
     def _automaton_before(self, sql: str) -> dict:
         from magic import automaton
-        info = {"verdict": automaton.judge(self.last_draft, sql, self.conn), "task_ok": False}
+        info = {"verdict": automaton.judge(self.last_draft, sql, self.conn), "task_ok": False,
+                "reflected": False}
+        predicted = getattr(self.brain, "prediction", None)
+        if info["verdict"] == "by_hand" and predicted and self.fight_rules.get("reflect_damage"):
+            from ai.ngram import signature
+            try:
+                info["reflected"] = signature(guard.inspect(sql)) == predicted
+            except Miscast:
+                pass
         if self.trial:
             want = self._task_rows()
             got = automaton._rows(self.conn, sql) if sql.lstrip().upper().startswith("SELECT") \
@@ -266,7 +284,17 @@ class Battle:
         self.last_draft = None
         if not self.trial:
             return
+        if verdict != "by_hand" or info["task_ok"] or info["reflected"]:
+            report.ends_turn = True              # an answer to the task is an action, not a look
         r = self.fight_rules
+        if info["reflected"]:
+            # NULL saw it coming: a typed habit it predicted is turned back on her.
+            ada = self.state.ada
+            hurt = min(ada.hp, r.get("reflect_damage", 0))
+            ada.hp -= hurt
+            report.events.append(("reflected", hurt))
+            sync_state(self.conn, self.state)
+            info["task_ok"] = False
         if info["task_ok"]:
             if verdict == "correction":
                 self.trial_corrections += 1

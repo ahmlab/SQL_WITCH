@@ -29,8 +29,9 @@ from dataclasses import dataclass, field
 
 from magic.db import DATA_DIR
 
-SHAPES = ("filter", "sort", "join", "aggregate", "write")
-SLIPS = ("wrong_column", "wrong_table", "off_by_one", "missing_join", "limit_cut")
+SHAPES = ("filter", "sort", "join", "aggregate", "write", "reveal")
+SLIPS = ("wrong_column", "wrong_table", "off_by_one", "missing_join", "limit_cut", "no_coalesce",
+         "wrong_key")
 
 
 def tuning() -> dict:
@@ -53,6 +54,7 @@ class Request:
     select: list[str] = field(default_factory=lambda: ["name"])
     join: dict | None = None           # {"table", "on": [left, right], "column", "op", "value"}
     source: str | None = None          # write: the table the rows come from
+    fallback: str | None = None        # reveal: the column that remembers what NULL hid
 
     @property
     def specificity(self) -> float:
@@ -99,6 +101,9 @@ def render(r: Request) -> str:
         return (f"SELECT {sel} FROM {r.table} a JOIN {j['table']} b ON b.{right} = a.{left} "
                 f"WHERE b.{j['column']} {j.get('op', '=')} {_lit(j['value'])}") + \
             (f" LIMIT {r.limit}" if r.limit else "")
+    if r.shape == "reveal":
+        return (f"SELECT id, COALESCE({r.column}, {r.fallback}) AS {r.column} FROM {r.table} "
+                f"WHERE id = {_lit(r.value)}")
     if r.shape == "write":
         return (f"INSERT INTO {r.table} ({cols}) SELECT {cols} FROM {r.source} "
                 f"WHERE {r.column} {r.op} {_lit(r.value)}") + (f" LIMIT {r.limit}" if r.limit else "")
@@ -118,6 +123,8 @@ def _tables(conn) -> list[str]:
 
 
 def applicable(r: Request, conn) -> list[str]:
+    if r.shape == "reveal":                    # NULL's sea: forget COALESCE, the wrong row
+        return ["no_coalesce", "wrong_key", "wrong_column"]
     out = []
     cols = _columns(conn, r.table)
     if r.column and len([c for c in cols if c != r.column and c not in r.select]) >= 1:
@@ -143,6 +150,13 @@ def slip(r: Request, kind: str, conn, rng: random.Random) -> tuple[Request, dict
     """The request with one slip in it, and a note of what changed."""
     import copy
     s = copy.deepcopy(r)
+    if kind == "wrong_column" and r.shape == "reveal":
+        others = [c for c in _columns(conn, r.table) if c not in (r.column, r.fallback, "id")]
+        s.fallback = rng.choice(others)
+        return s, {"asked": r.fallback, "wrote": s.fallback}
+    if kind == "wrong_key":
+        s.value = r.value + 1
+        return s, {"asked": f"id = {r.value}", "wrote": f"id = {s.value}"}
     if kind == "wrong_column":
         others = [c for c in _columns(conn, r.table) if c != r.column and c not in r.select]
         s.column = rng.choice(others)
@@ -173,6 +187,9 @@ def draft(r: Request, conn, rng: random.Random, drift_rate: float) -> Draft:
     if not kinds or rng.random() >= p:
         return Draft(intended, intended)
     kind = rng.choice(kinds)
+    if kind == "no_coalesce":
+        sql = f"SELECT id, {r.column} FROM {r.table} WHERE id = {_lit(r.value)}"
+        return Draft(sql, intended, kind, {"asked": "COALESCE", "wrote": "(nothing)"})
     if kind == "missing_join":
         sql = re.sub(r" ON b\.\w+ = a\.\w+", "", intended)
         return Draft(sql, intended, kind, {"asked": "ON ...", "wrote": "(nothing)"})
