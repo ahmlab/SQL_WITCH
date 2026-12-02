@@ -117,8 +117,16 @@ def test_leaving_without_sleep_marta_notices_then_the_road(game):
     for _ in range(30):
         if isinstance(game.scene, BattleScene):
             break
+        from engine.worldmap import MapScene
         if isinstance(game.scene, DialogueScene):
             through(game)
+        elif isinstance(game.scene, MapScene):
+            if game.scene.walking is None:
+                key(game, pygame.K_RETURN)
+            if game.scene.walking is not None:
+                game.scene.walking["encounter"] = None             # a quiet road
+            for _ in range(20):
+                game.update(200)
         else:
             for _ in range(20):
                 game.update(100)

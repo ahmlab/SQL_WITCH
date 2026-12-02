@@ -635,7 +635,8 @@
     "cook_read_only": "Read the recipes, do not rewrite them. My grandmother wrote those.",
     "no_ingredient": "{meal}? We have no {needs}.",
     "already_ate": "One supper a night. Even I know that.",
-    "practice": "Notice board"
+    "practice": "Notice board",
+    "map": "Map table"
   },
   "practice": {
     "asteria_paths": {
@@ -758,5 +759,43 @@
     "win": "Cleared. Precise ink, nothing spilled.",
     "fled": "It scatters into the grass. Next time, fewer rows.",
     "lost": "You stumble back to the road, tired but whole."
+  },
+  "map": {
+    "title": "THE ROAD",
+    "title_travel": "THE MAP TABLE (fast travel)",
+    "go": "LEFT/RIGHT choose, ENTER set out for {region}.",
+    "walking": "On the road to {region}...",
+    "end_of_build": "The road goes on, but this part of Codd is not written yet. ENTER: back to the title.",
+    "nowhere": "No cleared region to travel to yet. ESC: back to the fire.",
+    "time": {
+      "dawn": "dawn",
+      "day": "day",
+      "dusk": "dusk",
+      "night": "night"
+    },
+    "region": {
+      "glade": "The Glade",
+      "asteria": "Asteria",
+      "keep": "The Filter Keep",
+      "library": "The Scattered Library",
+      "archives": "The Twin Archives",
+      "barracks": "The Barracks of Echoes",
+      "crypt": "The Crypt",
+      "crossroads": "The Crossroads",
+      "gravesend": "Gravesend",
+      "scriptorium": "The Scriptorium",
+      "hoardmoor": "Hoardmoor",
+      "drafting_halls": "The Drafting Halls",
+      "clocktower": "The Clocktower",
+      "foundry": "The Foundry",
+      "null_sea": "The Null Sea"
+    },
+    "sign": {
+      "asteria_1": "A signpost: ASTERIA, 2 miles. Someone has scratched underneath: and 300 rows.",
+      "asteria_2": "A farmer waves from a field nobody has read. Her cart never comes.",
+      "keep_1": "A signpost: THE FILTER KEEP. Only the relevant may pass.",
+      "keep_2": "Refugees wait by the road with their papers. Some have waited for days.",
+      "library_1": "Books lie open in the grass, in no order at all."
+    }
   }
 }

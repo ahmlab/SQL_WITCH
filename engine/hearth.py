@@ -114,7 +114,7 @@ class HearthScene:
                         lambda cid=cid: self.talk(cid)))
         due = len(h.letters_due())
         out.append((t("hearth.letters", count=due), self.letters))
-        out += [(t("hearth.practice"), self.practice),
+        out += [(t("hearth.practice"), self.practice), (t("hearth.map"), self.map_table),
                 (t("hearth.stall"), self.stall), (t("hearth.mirror"), self.mirror),
                 (t("hearth.shelf"), self.shelf), (t("hearth.backup"), self.backup),
                 (t("hearth.leave"), self.leave)]
@@ -200,6 +200,10 @@ class HearthScene:
     def practice(self) -> None:
         from engine.practice import BoardScene
         self.game.switch(BoardScene(self.game, self._back_here))
+
+    def map_table(self) -> None:
+        from engine.worldmap import MapScene
+        self.game.switch(MapScene(self.game, mode="travel", back=self._back_here))
 
     def mirror(self) -> None:
         from engine.creator import CreatorScene

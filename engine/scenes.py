@@ -1938,6 +1938,9 @@ class ResultScene(Scene):
             state.coins = purse + self.coins
             if self.key not in state.beaten:
                 state.beaten.append(self.key)
+            from magic import worldmap
+            if worldmap.region_of(self.key):
+                worldmap.arrive(state, worldmap.region_of(self.key))   # the party is here
             state.at = self.next or "end"
             self.saved = game.autosave()
 

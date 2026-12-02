@@ -301,6 +301,7 @@ def test_defeat_restarts_the_battle_with_the_retry_counted():
 def on_to_the_next_battle(game):
     """Between regions (prompt 08): the Hearth's dialogue, the Hearth (Leave), the walk."""
     from engine.hearth import HearthScene
+    from engine.worldmap import MapScene
     for _ in range(40):
         if isinstance(game.scene, BattleScene):
             return
@@ -309,6 +310,12 @@ def on_to_the_next_battle(game):
         elif isinstance(game.scene, HearthScene):
             game.scene.choice = len(game.scene.items()) - 1        # Leave
             key(game, pygame.K_RETURN)
+        elif isinstance(game.scene, MapScene):
+            if game.scene.walking is None:
+                key(game, pygame.K_RETURN)                         # set out
+            if game.scene.walking is not None:
+                game.scene.walking["encounter"] = None             # a quiet road
+            run(game, 200)
         else:
             run(game, 200)
             key(game, pygame.K_RETURN)
