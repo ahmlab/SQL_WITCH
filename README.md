@@ -87,6 +87,7 @@ python main.py
 | `F7` | Save the last query as a Scroll (after three successful casts of it). |
 | `F1` | Debug overlay: what the Slime's brain decided and why. |
 | `F2` | Mute / unmute sound and music. |
+| `F5` | In a fight: the Grimoire's advice, what suits you now and why, with the exact query; `F5` again or `TAB` writes it in the editor, you cast it (docs/ADVICE.md). |
 | `F5` or click **READY** | Tutorial: leave free practice for the first guardian. |
 | `Esc` | Skip the intro; skip the tutorial (it asks first); quit from the title or result screen. |
 

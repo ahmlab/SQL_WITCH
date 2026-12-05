@@ -9,7 +9,9 @@ turn, the world's integrity, and the guardian brain's own explain() (so a taunt 
 data/hints.json lists topics in order. Each has a condition (the script condition language) and
 a ladder of steps: the guardian speaks first, in character, with a taunt that hides a real hint;
 if Ada is still stuck the Grimoire steps in, each step more specific (an observation, a nudge, a
-concrete query shape, an offer to show the exact query). Every step is a node of
+concrete query shape), and the last rung, "@advice", is the Grimoire's advice for this exact
+moment (magic/advisor.py): what suits her now and the literal query, built from her MP, her page
+and the tables. Every step is a node of
 data/story/hints.script, so hints share the dialogue format, its effects and its i18n keys.
 
 Rules: at most one line per turn, then a cooldown; never the same line twice in a fight; silence
@@ -33,6 +35,9 @@ from story.scenes import text_of
 from story.script import Line, evaluate, get, plain
 
 
+ADVICE_STEP = "@advice"        # a step of data/hints.json: the Grimoire's concrete advice
+
+
 @lru_cache(maxsize=1)
 def settings() -> dict:
     with open(DATA_DIR / "hints.json", encoding="utf-8") as f:
@@ -48,6 +53,7 @@ class Hint:
     key: str
     markup: str                       # inline effects kept, placeholders filled
     turn: int
+    advice: object = None             # the "@advice" rung: the magic.advisor.Advice it says
 
     @property
     def text(self) -> str:
@@ -158,22 +164,42 @@ class HintDirector:
             wait = topic.get("idle_s", self.data.get("speak_after_idle_s", 6))
             if names["idle"] < wait or not evaluate(topic["when"], names):
                 continue
-            node = self._next_step(topic)
+            node = self._next_step(topic, context)
             if node is None:
                 continue                           # this topic has said all it can
+            if node == ADVICE_STEP:
+                return self._advise(topic["id"], context["advice"])
             return self._say(topic["id"], node, names)
         return None
 
-    def _next_step(self, topic: dict) -> str | None:
+    def _next_step(self, topic: dict, context: dict | None = None) -> str | None:
         steps = topic["steps"]
         done = self.progress.get(topic["id"], 0)
         while done < len(steps):
             node = steps[done].replace("{guardian}", self.guardian)
-            if node in self.script.nodes and node not in self.said:
+            if node == ADVICE_STEP:
+                # The last rung: the Grimoire's concrete advice, with the query to cast.
+                advice = (context or {}).get("advice")
+                if advice is not None and advice.sql and \
+                        f"{ADVICE_STEP}:{topic['id']}" not in self.said:
+                    return node
+            elif node in self.script.nodes and node not in self.said:
                 return node
             done += 1                              # e.g. the dummy has no taunts: skip
             self.progress[topic["id"]] = done
         return None
+
+    def _advise(self, topic: str, advice) -> Hint:
+        """The Grimoire says what suits her now (magic/advisor.py) and the exact query."""
+        args = dict(advice.args, button="", world="")
+        reason = CATALOG.format(CATALOG.raw(advice.say) or advice.say, **args)
+        hint = Hint(topic, f"{ADVICE_STEP}:{advice.rule}", "Grimoire", advice.say, reason,
+                    self.turn, advice)
+        self.said.add(f"{ADVICE_STEP}:{topic}")
+        self.progress[topic] = self.progress.get(topic, 0) + 1
+        self.last_turn = self.turn
+        self.log.append(hint)
+        return hint
 
     def _say(self, topic: str, node: str, names: dict) -> Hint:
         line = next(item for item in self.script.node(node).items if isinstance(item, Line))
@@ -205,7 +231,12 @@ def context_of(battle) -> dict:
     except Exception:                              # the items table may be gone: none left
         pass
     explain = battle.brain.explain() if hasattr(battle.brain, "explain") else {}
-    return {"hp": ada.hp_ratio,
+    try:
+        from magic.advisor import advise
+        advice = advise(battle)
+    except Exception:                              # advice is a help, never a crash
+        advice = None
+    return {"advice": advice, "hp": ada.hp_ratio,
             "mp": ada.mp / ada.max_mp if ada.max_mp else 0.0,
             "heals": counts["hp"], "ethers": counts["mp"],
             "integrity": state.integrity, "explain": explain or {},

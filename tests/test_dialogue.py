@@ -166,7 +166,7 @@ def test_every_hint_and_dialogue_line_has_a_unique_i18n_key():
 def test_the_story_keeps_the_old_dialogue_content():
     old = legacy()
     assert old["victory"][1] == "Ada: One word. LIMIT. And the page behaves."
-    assert old["battle_tip"] == "New to SQL? Press F3 for the spell guide."
+    assert old["battle_tip"] == "New to SQL? F3: the guide. F5: advice."
     tutorial = [line["text"] for line in scene_lines("intro", {"next": "tutorial"})]
     slime = [line["text"] for line in scene_lines("intro", {"next": "slime"})]
     assert any("straw" in text for text in tutorial) and not any("straw" in t for t in slime)
@@ -462,6 +462,8 @@ def test_every_hint_node_the_data_names_exists():
     shared = {"world", "heal", "ether", "overflow", "habit", "enemies", "items", "stuck"}
     for topic in data["topics"]:
         for step in topic["steps"]:
+            if step == hints_module.ADVICE_STEP:     # built by magic/advisor.py, not a node
+                continue
             if "{guardian}" not in step:
                 assert step in nodes
             elif topic["id"] in shared:          # every Act 1 guardian answers these

@@ -1,0 +1,296 @@
+"""The Grimoire's advice: what suits the witch right now, said plainly, with the exact query.
+
+How it works: facts() reads the battle the way the Grimoire can (the tables, the witch's HP and
+MP, the page she can read, the guardian's book and its last query, the world's integrity, the
+guardian's mechanics), and data/advice.json lists rules in order of urgency: the world is
+broken, an Aegis stands, a big spell was announced, HP is low, MP is short, the foe has not been
+looked at yet, a guardian's mechanic (minions, wrong decrees, clutter, a lying clock, a
+fortress), then the best attack. The first rule whose condition holds is the advice: a reason
+("Sir Wherewell is weak to Storm..."), how the query works (WHERE keeps..., LIMIT stops...), and
+the query itself, ready to be written into the editor. The player still reads it and casts it:
+the Grimoire never casts for her.
+
+The attack query is built, not guessed: for each element ranked by the type chart it tries a
+plain query (WHERE element, kind, ORDER BY power, LIMIT the page) and keeps the one whose rows,
+paid in order, fit her MP and her page and do the most damage; it runs that SELECT on the battle
+database (a read changes nothing) to be sure it casts exactly the spells it names. Every query it
+offers passes guard.inspect first.
+
+Must not: never import pygame; never touch the battle's rng; never cast; never read the
+guardian's brain (only its book, as the player can); never hold player-visible text (i18n keys).
+
+STATUS: facts, data-driven rules, a verified attack query (single element, several, or all
+that are not resisted), writes sized to the page and the MP, guard-checked queries.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from dataclasses import dataclass, field
+from functools import lru_cache
+
+from magic import guard
+from magic.db import DATA_DIR
+from magic.rules import ROLL_LOW, SUPER_EFFECTIVE
+from story.script import evaluate
+
+ADVICE_FILE = DATA_DIR / "advice.json"
+ATTACK_KINDS = ("attack", "area")
+
+
+@lru_cache(maxsize=1)
+def rules() -> list[dict]:
+    with open(ADVICE_FILE, encoding="utf-8") as f:
+        return json.load(f)["rules"]
+
+
+@dataclass
+class Advice:
+    rule: str                        # which rule of data/advice.json
+    say: str                         # i18n key of the reason
+    why: str | None                  # i18n key of how the query works
+    args: dict = field(default_factory=dict)   # placeholders for both keys
+    sql: str | None = None           # the query to cast
+    key: str | None = None           # or a key binding to press (rewind, automaton)
+
+
+def sql_text(value) -> str:
+    """A value as an SQL literal: text quoted (apostrophes doubled), numbers as they are."""
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return str(value)
+    return "'" + str(value).replace("'", "''") + "'"
+
+
+_PLACE = re.compile(r"\{(\w+)(!raw)?\}")
+
+
+def fill(template: str, facts: dict) -> str:
+    """{fact} becomes an SQL literal; {fact!raw} goes in as it is (identifiers, whole queries)."""
+    return _PLACE.sub(lambda m: str(facts[m.group(1)]) if m.group(2)
+                      else sql_text(facts[m.group(1)]), template)
+
+
+# ------------------------------------------------------------------ reading the battle
+
+def _rows(conn, sql: str, args=()) -> list[tuple]:
+    try:
+        return conn.execute(sql, args).fetchall()
+    except Exception:                 # the player may have dropped or reshaped a table
+        return []
+
+
+def _chart(conn) -> dict:
+    return {(a, d): m for a, d, m in _rows(conn, "SELECT attack, defend, multiplier FROM type_chart")}
+
+
+def _first_item(conn, kind: str) -> str | None:
+    found = _rows(conn, "SELECT name FROM items WHERE kind = ? AND qty > 0 ORDER BY amount DESC",
+                  (kind,))
+    return found[0][0] if found else None
+
+
+def _telegraphed(battle) -> bool:
+    from ai.pressure import PRESSURE
+    spec = PRESSURE.get(battle.guardian.key, {})
+    book = battle.state.foe_book
+    return bool(book) and spec.get("kind") == "big_turn" and \
+        book[-1] == spec.get("telegraph_sql", "").format(foe_id=battle.state.foe_id)
+
+
+def facts(battle) -> dict:
+    """What the Grimoire knows now, as plain names for the rules' conditions and templates."""
+    state, conn = battle.state, battle.conn
+    ada, foe = state.ada, state.foe
+    rules_ = getattr(battle, "fight_rules", {}) or {}
+    spells = _rows(conn, "SELECT name, element, power, mp_cost, kind FROM spells")
+    affordable = [s for s in spells if isinstance(s[3], int) and s[3] <= ada.mp]
+    attacks = [s for s in spells if s[4] in ATTACK_KINDS and isinstance(s[3], int)]
+    from magic.cast import SCRY_PER_TURN
+    f = {
+        "turn": state.turn, "hp": ada.hp_ratio, "hp_pct": round(ada.hp_ratio * 100),
+        "hp_points": ada.hp,
+        # The hardest hit the foe landed in its last three turns, as the player saw it, divided
+        # by the lowest damage roll: if that hit was a low roll, the next one can be this big.
+        "danger": round(max(getattr(battle, "foe_hits", [])[-3:], default=0) / ROLL_LOW),
+        "mp": ada.mp, "max_mp": ada.max_mp, "rows": battle.page_rows(), "ward": ada.ward,
+        "foe": foe.name, "foe_hp": foe.hp, "foe_element": foe.element or "Void",
+        "aegis": bool(foe.aegis), "shield": state.shield,
+        "integrity": state.integrity, "integrity_name": state.integrity,
+        "seen_enemies": "enemies" in getattr(battle, "looked", set()),
+        "looks_left": max(0, SCRY_PER_TURN - state.scries_used),
+        "telegraphed": _telegraphed(battle),
+        "cleanse_item": _first_item(conn, "cleanse"), "ward_item": _first_item(conn, "ward"),
+        "heal_item": _first_item(conn, "hp"), "ether_item": _first_item(conn, "mp"),
+        "heal_spell": next((s[0] for s in sorted(affordable, key=lambda s: -s[2])
+                            if s[4] == "heal"), None),
+        "ward_spell": next((s[0] for s in sorted(affordable, key=lambda s: -s[2])
+                            if s[4] == "ward"), None),
+        "cheapest_attack": min((s[3] for s in attacks), default=0),
+        "minions": state.summons.get("minions", 0), "allies": len(state.allies),
+        "allies_fight": bool(rules_.get("allies_fight")),
+        "wrong": state.summons.get("wrong", 0), "clutter": state.summons.get("clutter", 0),
+        "fortress": state.summons.get("rows", 0), "locked": bool(state.summons.get("locked")),
+        "fortress_view": rules_.get("fortress_view", "fortress"),
+        "scribe": "decree_buff" in rules_, "hoarder": "clutter_shield" in rules_,
+        "chronomancer": bool(rules_.get("time_lock")),
+        "architect": "fortress_shield" in rules_,
+        "trial": bool(getattr(battle, "trial", False)),
+        "truth_table": getattr(battle, "truth_table", None),
+    }
+    junk = _rows(conn, "SELECT COUNT(*) FROM clutter WHERE keepsake = 0")
+    f["junk"] = junk[0][0] if junk else 0
+    # A write pays for every row it changes but only the page's rows take effect: never ask
+    # for more rows than the page holds or the MP pays for (data/writes.json: 2 MP a row).
+    f["clear_rows"] = max(0, min(f["rows"], f["junk"], ada.mp // 2))
+    f["fix_rows"] = max(0, min(f["rows"], f["wrong"], ada.mp // 2))
+    left = _rows(conn, "SELECT COUNT(*) FROM villagers WHERE name NOT IN (SELECT name FROM allies)")
+    f["villagers_left"] = left[0][0] if left else 0
+    f["summon_rows"] = max(1, min(2, f["villagers_left"], f["rows"]))
+    f.update(attack(battle, spells))
+    # The least the attack can do (the lowest roll, through the minions' shield and the foe's
+    # ward): when that is enough, finishing the fight beats any heal.
+    f["sure"] = max(0, round(f.get("damage", 0) * ROLL_LOW * state.shield) - foe.ward) \
+        if f.get("attack_sql") else 0
+    f["finishes"] = bool(f["sure"]) and f["sure"] >= foe.hp and not foe.aegis
+    return f
+
+
+# ------------------------------------------------------------------ the attack
+
+def _cast_by(conn, sql: str) -> list[tuple]:
+    """The spell rows a SELECT returns, in order: (name, element, power, mp_cost)."""
+    out = []
+    for row in _rows(conn, sql):
+        found = _rows(conn, "SELECT name, element, power, mp_cost FROM spells WHERE name = ?",
+                      (row[0],)) if row and isinstance(row[0], str) else []
+        out.append(found[0] if found else None)
+    return out
+
+
+def _element_sets(elements: list[str], mult: dict, relevance: bool) -> list[tuple[str, list]]:
+    """The element filters worth trying: each element alone, all the super-effective ones,
+    every element that is not resisted (no filter at all, if none is), and the type chart
+    joined in, so that the order counts super-effective power twice."""
+    usable = [e for e in elements if mult[e] > 0 and (not relevance or mult[e] >= SUPER_EFFECTIVE)]
+    sets = [("one", [e]) for e in usable]
+    strong = [e for e in usable if mult[e] >= SUPER_EFFECTIVE]
+    if len(strong) > 1:
+        sets.append(("in", strong))
+    if not relevance:
+        resisted = [e for e in elements if mult[e] < 1.0]
+        sets.append(("not_in", resisted) if resisted else ("all", []))
+    sets.append(("join", [SUPER_EFFECTIVE if relevance else 1.0]))
+    return sets
+
+
+def _attack_sql(kind: str, elements: list, cap: int, order: str, limit: int,
+                defend: str = "") -> str:
+    if kind == "join":
+        order = "s.power * c.multiplier DESC" if order == "power DESC" else "s.mp_cost"
+        return (f"SELECT s.name FROM spells s JOIN type_chart c ON c.attack = s.element AND "
+                f"c.defend = {sql_text(defend)} WHERE s.kind = 'attack' AND s.mp_cost <= {cap} "
+                f"AND c.multiplier >= {elements[0]:g} ORDER BY {order} LIMIT {limit}")
+    if kind == "one":
+        where = f"element = {sql_text(elements[0])} AND "
+    elif kind == "in":
+        where = f"element IN ({', '.join(sql_text(e) for e in elements)}) AND "
+    elif kind == "not_in":
+        where = (f"element <> {sql_text(elements[0])} AND " if len(elements) == 1 else
+                 f"element NOT IN ({', '.join(sql_text(e) for e in elements)}) AND ")
+    else:
+        where = ""
+    return (f"SELECT name FROM spells WHERE {where}kind = 'attack' AND mp_cost <= {cap} "
+            f"ORDER BY {order} LIMIT {limit}")
+
+
+JOIN_WORTH = 1.1      # the JOIN is offered only when it hits this much harder than a plain query
+
+
+def attack(battle, spells=None) -> dict:
+    """The best plain attack query for her MP and her page, verified against the tables."""
+    state, conn = battle.state, battle.conn
+    ada, foe = state.ada, state.foe
+    chart = _chart(conn)
+    page, mp = battle.page_rows(), ada.mp
+    spells = spells if spells is not None else \
+        _rows(conn, "SELECT name, element, power, mp_cost, kind FROM spells")
+    defend = foe.element or "Void"
+    elements = sorted({s[1] for s in spells if s[4] == "attack"},
+                      key=lambda e: (-chart.get((e, defend), 1.0), e))
+    mult = {e: chart.get((e, defend), 1.0) for e in elements}
+    # The price cap: her MP (anything she can pay), or a lower one so that several spells fit
+    # together (three spells of at most 13 MP fit 40 MP where the strongest three do not).
+    costs = sorted({s[3] for s in spells if s[4] == "attack" and isinstance(s[3], int)
+                    and s[3] <= mp}, reverse=True)
+    caps = [mp] + [c for c in costs if c < mp]
+    best: dict[bool, tuple] = {}
+    for kind, chosen in _element_sets(elements, mult, foe.relevance):
+        joined = kind == "join"
+        for order in ("power DESC", "mp_cost"):
+            for cap in caps:
+                for limit in range(page, 0, -1):
+                    sql = _attack_sql(kind, chosen, cap, order, limit, defend)
+                    rows = _cast_by(conn, sql)
+                    if not rows or None in rows:
+                        continue
+                    if sum(r[3] for r in rows) > mp or len(rows) > page:
+                        continue               # it would run dry or spill: try fewer rows
+                    if len(rows) < limit:      # LIMIT says exactly what comes back
+                        sql = _attack_sql(kind, chosen, cap, order, len(rows), defend)
+                    damage = sum(r[2] * mult.get(r[1], 1.0) for r in rows)
+                    if joined not in best or damage > best[joined][0] + 1e-9:
+                        best[joined] = (damage, sql, kind, chosen, order, rows, cap)
+                    break                      # the largest LIMIT that fits, for this cap
+    if not best:
+        return {"attack_sql": None, "super_effective": False}
+    plain = best.get(False)
+    chosen_best = best[True] if True in best and (
+        plain is None or best[True][0] > plain[0] * JOIN_WORTH) else plain
+    damage, sql, kind, chosen, order, rows, cap = chosen_best
+    strong = [e for e in elements if mult[e] >= SUPER_EFFECTIVE]
+    used = sorted({r[1] for r in rows})
+    if not strong or not any(e in strong for e in used):
+        say = "advice.attack"
+    elif all(e in strong for e in used):
+        say = "advice.attack_weak" if len(used) == 1 else "advice.attack_weak_many"
+    else:
+        say = "advice.attack_mixed"
+    why = f"advice.why.filter_{kind}+advice.why.order_" + (
+        "join" if kind == "join" and order == "power DESC" else
+        "power" if order == "power DESC" else "cost")
+    return {"attack_sql": sql, "attack_say": say, "attack_why": why,
+            "element": ", ".join(used), "weak_list": ", ".join(strong) or "-",
+            "resisted": ", ".join(e for e in elements if mult[e] < 1.0) or "-",
+            "super_effective": bool(strong), "foe_defend": defend,
+            "spells": ", ".join(r[0] for r in rows), "count": len(rows), "cap": cap,
+            "cost": sum(r[3] for r in rows), "damage": round(damage)}
+
+
+# ------------------------------------------------------------------ the advice
+
+def advise(battle) -> Advice | None:
+    """The first rule of data/advice.json that holds, with its query filled in and checked."""
+    if battle.whose_turn != "ada":
+        return None
+    f = facts(battle)
+    names = {k: (v if v is not None else False) for k, v in f.items()}
+    for rule in rules():
+        try:
+            if not evaluate(rule["when"], names):
+                continue
+            sql = fill(rule["sql"], f) if "sql" in rule else None
+        except (KeyError, TypeError, ValueError):
+            continue                           # a fact it needs is missing here: next rule
+        if sql is not None:
+            try:
+                guard.inspect(sql)
+            except guard.Miscast:
+                continue                       # never offer a query the guard refuses
+        args = {k: v for k, v in f.items() if isinstance(v, (str, int, float)) and
+                not isinstance(v, bool)}
+        # The attack names its own reason and explanation ({attack_say}, {attack_why}).
+        say, why = (fill(k.replace("}", "!raw}"), f) if k and "{" in k else k
+                    for k in (rule["say"], rule.get("why")))
+        return Advice(rule["id"], say, why, args, sql, rule.get("key"))
+    return None

@@ -29,6 +29,7 @@ EVENTS = {
     "cast": {"guardian", "turn", "techniques", "kind", "outcome", "rows", "read", "overflow",
              "mp_spent", "sql"},
     "hint": {"guardian", "topic", "node"},
+    "advice": {"guardian", "turn", "rule", "taken"},
     "rewind": {"guardian", "turn"},
     "lesson": {"lesson", "seconds"},
     "language": {"locale"},

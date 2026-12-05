@@ -288,7 +288,7 @@ Grimoire: Who are we fighting, witch? The enemies table knows.
 Grimoire: Look before you strike: {rune SELECT} * FROM enemies. Read its weakness column.
 
 == grimoire_enemies_offer ==
-Grimoire: Press F3 and I will show you the exact query, and how to read what it returns.
+Grimoire: Press F5 and I will tell you what suits you now, with the exact query to cast.
 
 == grimoire_items_nudge ==
 Grimoire: You carry things, witch. They live in the items table, and every name you read from it is used.
@@ -297,4 +297,4 @@ Grimoire: You carry things, witch. They live in the items table, and every name 
 Grimoire: Pick one item by name: {rune SELECT} name FROM items {rune WHERE} name = 'Healing Herb'. Reading every row uses every item.
 
 == grimoire_stuck_offer ==
-Grimoire: Stuck? Press F3, and I will write the next query with you.
+Grimoire: Stuck? Press F5: I will say what to do next and write the query for you to read.

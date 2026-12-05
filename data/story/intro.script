@@ -59,7 +59,7 @@ Ada: WHERE. Ask only for what you need.
 Grimoire: Spells that are not super-effective bounce off. Filter for his weakness.
 
 == battle_tip ==
-: New to SQL? Press F3 for the spell guide.
+: New to SQL? F3: the guide. F5: advice.
 
 == end_of_slice ==
 : End of the vertical slice. Thank you for playing!

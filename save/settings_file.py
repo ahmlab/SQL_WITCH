@@ -20,7 +20,8 @@ TEXT_SPEEDS = ("slow", "normal", "fast", "instant")
 PALETTES = ("normal", "deuteranopia", "protanopia", "tritanopia")
 DISPLAYS = ("windowed", "fullscreen")
 DEFAULT_BINDINGS = {"cast": "ctrl+return", "help": "f3", "tables": "f4", "rewind": "f6",
-                    "scroll": "f7", "codex": "f8", "automaton": "f9", "debug": "f1", "mute": "f2"}
+                    "scroll": "f7", "codex": "f8", "automaton": "f9", "advice": "f5", "debug": "f1",
+                    "mute": "f2"}
 
 
 @dataclass

@@ -1,0 +1,86 @@
+{
+  "_help": "The Grimoire's advice (magic/advisor.py, docs/ADVICE.md): what suits the witch right now, said plainly, with the exact query to cast. Rules are tried top to bottom; the first whose 'when' holds is the advice. 'when' uses the dialogue-script condition language over the facts the advisor reads from the battle (listed in docs/ADVICE.md). 'say' is the i18n key of the reason, 'why' the key that explains how the query works (optional); both get the facts as placeholders. 'sql' is the query, with {fact} placeholders: text facts are quoted for SQL by the advisor (a name with an apostrophe stays safe), so write '{heal_item}' without quotes of your own as {heal_item}. A rule with 'key' instead of 'sql' points at a key binding (the rewind page). The advisor checks every query it offers against the guard before offering it, and the attack query against the real tables (it must cast exactly the spells it promises).",
+
+  "rules": [
+    {"id": "rewind", "when": "integrity == damaged or integrity == broken",
+     "say": "advice.rewind", "key": "rewind"},
+
+    {"id": "cleanse", "when": "aegis and cleanse_item",
+     "say": "advice.cleanse", "why": "advice.why.item",
+     "sql": "SELECT name FROM items WHERE name = {cleanse_item}"},
+
+    {"id": "brace_item", "when": "telegraphed and ward < 15 and ward_item",
+     "say": "advice.brace", "why": "advice.why.item",
+     "sql": "SELECT name FROM items WHERE name = {ward_item}"},
+    {"id": "brace_spell", "when": "telegraphed and ward < 15 and ward_spell",
+     "say": "advice.brace_spell", "why": "advice.why.ward",
+     "sql": "SELECT name FROM spells WHERE kind = 'ward' AND mp_cost <= {mp} ORDER BY power DESC LIMIT 1"},
+
+    {"id": "finish", "when": "finishes and shield > 0",
+     "say": "advice.finish", "why": "{attack_why}",
+     "sql": "{attack_sql!raw}"},
+
+    {"id": "heal_spell", "when": "hp < 0.35 and heal_spell",
+     "say": "advice.heal_spell", "why": "advice.why.heal",
+     "sql": "SELECT name FROM spells WHERE kind = 'heal' AND mp_cost <= {mp} ORDER BY power DESC LIMIT 1"},
+    {"id": "heal_item", "when": "hp < 0.35 and heal_item",
+     "say": "advice.heal_item", "why": "advice.why.item",
+     "sql": "SELECT name FROM items WHERE name = {heal_item}"},
+
+    {"id": "ether", "when": "mp < cheapest_attack and ether_item",
+     "say": "advice.ether", "why": "advice.why.item",
+     "sql": "SELECT name FROM items WHERE name = {ether_item}"},
+
+    {"id": "look_enemies", "when": "not seen_enemies and looks_left > 0",
+     "say": "advice.look_enemies", "why": "advice.why.look",
+     "sql": "SELECT name, hp, element, weakness FROM enemies"},
+
+    {"id": "summon", "when": "allies_fight and minions > allies and villagers_left > 0 and mp >= 8",
+     "say": "advice.summon", "why": "advice.why.summon",
+     "sql": "INSERT INTO allies (name, power, element) SELECT name, power, element FROM villagers WHERE name NOT IN (SELECT name FROM allies) ORDER BY power DESC LIMIT {summon_rows}"},
+    {"id": "decrees", "when": "scribe and wrong >= 2 and wrong <= rows and fix_rows == wrong",
+     "say": "advice.decrees", "why": "advice.why.decrees",
+     "sql": "UPDATE decrees SET value = (SELECT value FROM archive WHERE archive.subject = decrees.subject) WHERE value IS NOT (SELECT value FROM archive WHERE archive.subject = decrees.subject)"},
+    {"id": "decrees_some", "when": "scribe and wrong >= 2 and fix_rows >= 2",
+     "say": "advice.decrees_some", "why": "advice.why.decrees_some",
+     "sql": "UPDATE decrees SET value = (SELECT value FROM archive WHERE archive.subject = decrees.subject) WHERE subject IN (SELECT d.subject FROM decrees d WHERE d.value IS NOT (SELECT a.value FROM archive a WHERE a.subject = d.subject) LIMIT {fix_rows})"},
+    {"id": "clutter", "when": "hoarder and junk >= 3 and junk <= rows and clear_rows == junk",
+     "say": "advice.clutter", "why": "advice.why.clutter",
+     "sql": "DELETE FROM clutter WHERE keepsake = 0"},
+    {"id": "clutter_some", "when": "hoarder and junk >= 3 and clear_rows >= 2",
+     "say": "advice.clutter_some", "why": "advice.why.clutter_some",
+     "sql": "DELETE FROM clutter WHERE rowid IN (SELECT rowid FROM clutter WHERE keepsake = 0 LIMIT {clear_rows})"},
+    {"id": "clock", "when": "chronomancer and wrong > 0 and truth_table",
+     "say": "advice.clock", "why": "advice.why.clock",
+     "sql": "BEGIN; DELETE FROM clock; INSERT INTO clock SELECT hour, event FROM {truth_table!raw}; COMMIT;"},
+    {"id": "fortress_rule", "when": "architect and not locked",
+     "say": "advice.fortress_rule", "why": "advice.why.fortress_rule",
+     "sql": "BEGIN; DELETE FROM bricks WHERE rowid NOT IN (SELECT MIN(rowid) FROM bricks GROUP BY name); CREATE UNIQUE INDEX one_stone ON bricks(name); COMMIT;"},
+    {"id": "fortress_view", "when": "architect and locked and fortress > 2",
+     "say": "advice.fortress_view", "why": "advice.why.fortress_view",
+     "sql": "BEGIN; DROP VIEW IF EXISTS {fortress_view!raw}; CREATE VIEW {fortress_view!raw} AS SELECT name, strength FROM bricks WHERE strength > 10; COMMIT;"},
+    {"id": "draft", "when": "trial",
+     "say": "advice.draft", "key": "automaton"},
+
+    {"id": "heal_danger", "when": "hp_points <= danger and heal_spell",
+     "say": "advice.heal_danger", "why": "advice.why.heal",
+     "sql": "SELECT name FROM spells WHERE kind = 'heal' AND mp_cost <= {mp} ORDER BY power DESC LIMIT 1"},
+    {"id": "heal_item_danger", "when": "hp_points <= danger and heal_item",
+     "say": "advice.heal_item_danger", "why": "advice.why.item",
+     "sql": "SELECT name FROM items WHERE name = {heal_item}"},
+
+    {"id": "wait_aegis", "when": "aegis",
+     "say": "advice.wait_aegis", "why": "advice.why.look",
+     "sql": "SELECT name, hp, aegis FROM enemies"},
+    {"id": "out_of_reach", "when": "shield == 0",
+     "say": "advice.out_of_reach", "why": "advice.why.look",
+     "sql": "SELECT name, hp FROM enemies"},
+
+    {"id": "attack", "when": "attack_sql",
+     "say": "{attack_say}", "why": "{attack_why}",
+     "sql": "{attack_sql!raw}"},
+    {"id": "empty", "when": "true",
+     "say": "advice.empty", "why": "advice.why.empty",
+     "sql": "SELECT name FROM spells WHERE kind = 'attack' ORDER BY mp_cost LIMIT 1"}
+  ]
+}

@@ -122,6 +122,7 @@ class Battle:
         self.foe_opens = foe_opens
         self.turn_order: list[str] | None = None
         self.foe_turns = 0
+        self.foe_hits: list[int] = []     # HP each foe turn cost Ada (the player saw each one)
         self.winner: str | None = None
         self.queue: list[str] = []
         self.last_round: RoundEnd | None = None
@@ -651,6 +652,7 @@ class Battle:
         self.last_round = None
         self.foe_turns += 1
         self.perceive_summons()
+        hp_before = self.state.ada.hp
         snapshot = copy.deepcopy(self.state)                  # perceive: a copy it cannot change
         intent = self.brain.decide(snapshot, self.rng)        # decide
         reasoning = self.brain.explain()
@@ -681,6 +683,7 @@ class Battle:
         self.perceive_summons()
         found = self.world.assess("foe", report=report)
         self._apply(found, report)
+        self.foe_hits.append(max(0, hp_before - self.state.ada.hp))
         invitation, acknowledged = self._invitation(report)   # reveal
         self._advance()
         return FoeTurn(sql, report, reasoning, invitation, movement, acknowledged, confused,

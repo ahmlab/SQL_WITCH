@@ -99,7 +99,8 @@ Each topic in `hints.json` has a condition (`when`, in the condition language ab
 of `steps`, each a node of `hints.script`. `{guardian}` in a step becomes `slime` or `knight`. The
 guardian speaks first, in character, with a taunt that hides a real hint; if the player is still
 stuck the Grimoire steps in, each step more explicit: an observation, a nudge, the shape of a
-query, and finally an offer to show the exact query (F3). To add a hint, write a node in
+query, an offer to show the exact query (F3), and finally the Grimoire's advice (`"@advice"`,
+docs/ADVICE.md): what to do now and why, with the query written on an empty page. To add a hint, write a node in
 `hints.script` and add its name to a topic's steps. To make hints come sooner or later, change
 `speak_after_idle_s` or a topic's `idle_s`.
 

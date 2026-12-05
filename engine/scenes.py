@@ -44,6 +44,7 @@ from magic.fatigue import Fatigue
 from magic.battle import _summary
 from magic.guard import Miscast
 from i18n import CATALOG, locale as i18n_locale, set_locale, t
+from i18n.width import cells
 from story.codex import Codex
 from save.settings_file import Settings, SettingsFile
 from save.state import GameState
@@ -851,6 +852,19 @@ class Popup:
 GUIDE_BUTTON = pygame.Rect(258, 2, 59, 11)        # the clickable "? GUIDE" tab, top right
 TABLES_BUTTON = pygame.Rect(LEFT_PAGE.x + 46, LEFT_PAGE.y - 2, 29, 9)   # over the query
 TABLES_PANEL = pygame.Rect(4, 4, 312, 94)
+ADVICE_PANEL = pygame.Rect(4, 4, 312, 140)                # the Grimoire's advice (F5)
+
+
+def sql_lines(sql: str, width: int) -> list[str]:
+    """A query wrapped at spaces only (never inside `c.multiplier` or `'Nature'`)."""
+    lines, line = [], ""
+    for word in " ".join(sql.split()).split(" "):
+        if line and sum(map(cells, line + " " + word)) > width:
+            lines.append(line)
+            line = word
+        else:
+            line = f"{line} {word}" if line else word
+    return lines + [line] if line else lines
 KEY_REPEAT_DELAY = 350       # ms a key must be held before it starts repeating
 # The danger theme starts when Ada's HP bar drops below a quarter and stops once it is back
 # above 35%: the gap keeps it from flapping on and off around a single threshold. The rule
@@ -950,6 +964,8 @@ class BattleScene(Scene):
         self.hint_context: dict = {}
         self.automaton_page = None                  # "ask the Automaton" (F9), when it is open
         self.automaton_line = ""                    # what was asked, to read the draft against
+        self.advice = None                          # the Grimoire's advice (F5, magic/advisor.py)
+        self.advice_open = False
         self._sync_fatigue()
         if self.phase == "input":
             self._hint_turn()
@@ -1008,9 +1024,19 @@ class BattleScene(Scene):
     def speak_hint(self, hint) -> None:
         """Someone speaks during Ada's turn (story/hints.py): typed out, long enough to read."""
         self.game.track("hint", guardian=self.key, topic=hint.topic, node=hint.node)
-        ms = int(Typewriter(hint.markup, hint.speaker, i18n_locale()).total_ms) + 2600
-        self.say(hint.text, ms, None, *voice(hint.speaker)[:1], speaker=hint.speaker,
-                 markup=hint.markup)
+        markup = hint.markup
+        if hint.advice is not None:
+            # The last rung: the Grimoire's advice. Its query goes onto an empty page, ready to
+            # read and cast; over a half-written query it waits behind F5 instead.
+            self.advice = hint.advice
+            if not self.editor.text.strip() and hint.advice.sql:
+                self.editor.set_text(layout(hint.advice.sql, self.editor.columns))
+                markup += " " + t("advice.spoken_written", button=self.key_name("cast"))
+            else:
+                markup += " " + t("advice.spoken_f5", button=self.key_name("advice"))
+        ms = int(Typewriter(markup, hint.speaker, i18n_locale()).total_ms) + 2600
+        self.say(plain_text(markup), ms, None, *voice(hint.speaker)[:1], speaker=hint.speaker,
+                 markup=markup)
 
     def _hint_turn(self) -> None:
         """Ada's turn starts: the Hint Director's idle clock restarts on fresh numbers."""
@@ -1260,6 +1286,7 @@ class BattleScene(Scene):
         return (fatigue.band.id, fatigue.focused) if fatigue is not None else ("rested", False)
 
     def cast(self, sql: str) -> None:
+        self.advice_open = False
         turn = self.battle.state.turn
         started = time.perf_counter()
         tired_before = self._fatigue_now()
@@ -1348,6 +1375,95 @@ class BattleScene(Scene):
             self._null_line()
 
     # ------------------------------------------------------------ input and time
+
+    # ------------------------------------------------------------ the Grimoire's advice (F5)
+
+    def key_name(self, action: str) -> str:
+        return self.game.settings.bindings.get(action, "").upper()
+
+    def open_advice(self) -> None:
+        """What suits the witch right now, with the exact query (magic/advisor.py)."""
+        if self.phase != "input" or self.battle.whose_turn != "ada":
+            self.say(t("advice.not_now"), 1400, None, speaker="Grimoire")
+            return
+        from magic.advisor import advise
+        self.advice = advise(self.battle)
+        if self.advice is None:
+            return
+        self.advice_open = True
+        self.tables_open = False
+        self.game.audio.play("book")
+        self.game.track("advice", guardian=self.key, turn=self.battle.state.turn,
+                        rule=self.advice.rule, taken=False)
+
+    def advice_text(self, key: str | None) -> str:
+        """An advice key with its facts, the key to press and the world's state in words."""
+        if not key or self.advice is None:
+            return ""
+        if "+" in key:                                 # an explanation in parts
+            return " ".join(self.advice_text(part) for part in key.split("+"))
+        a = self.advice
+        integrity = self.battle.state.integrity
+        return t(key, **dict(a.args, button=self.key_name(a.key) if a.key else "",
+                             world=t(f"world.integrity.{integrity}")
+                             if integrity in ("damaged", "broken") else ""))
+
+    def take_advice(self) -> None:
+        """F5 again (or TAB): the query goes into the editor. The witch still casts it."""
+        a, self.advice_open = self.advice, False
+        if a is None:
+            return
+        self.game.track("advice", guardian=self.key, turn=self.battle.state.turn, rule=a.rule,
+                        taken=True)
+        if a.sql:
+            self.editor.set_text(layout(a.sql, self.editor.columns))
+            self.game.audio.play("rune")
+            self.say(t("advice.written", button=self.key_name("cast")), 2600, None,
+                     speaker="Grimoire")
+        elif a.key == "rewind":
+            self.toggle_rewind()
+        elif a.key == "automaton" and self.automaton_ready():
+            from engine.automaton_page import AutomatonPage
+            page = AutomatonPage(self)
+            if self.battle.trial:
+                page.ask()
+            else:
+                self.automaton_page = page
+
+    def _draw_advice(self, canvas):
+        f, a = render.font(), self.advice
+        render.cover(canvas, ADVICE_PANEL, (*render.INK, 255))
+        render.cover(canvas, ADVICE_PANEL.inflate(-2, -2), (*render.CREAM, 255))
+        x, y = ADVICE_PANEL.x + 4, ADVICE_PANEL.y + 4
+        width = (ADVICE_PANEL.width - 8) // render.ADVANCE
+        footer_y = ADVICE_PANEL.bottom - 9
+        f.draw(canvas, t("advice.title"), (x, y), render.VIOLET)
+        y += render.LINE_H + 3
+        reason, why = self.advice_text(a.say), self.advice_text(a.why) if a.why else ""
+        # Chinese glyphs fill the whole line: one more pixel between lines keeps them apart.
+        step = render.LINE_H + (1 if any(cells(c) > 1 for c in reason + why) else 0)
+        for part in wrap(reason, width)[:4]:
+            f.draw(canvas, part, (x, y), render.INK)
+            y += step
+        if a.sql:
+            y += 2
+            f.draw(canvas, t("advice.query_label"), (x, y), render.WINE)
+            y += step + 1
+            lines = sql_lines(a.sql, width - 2)[:4]
+            box = pygame.Rect(x - 1, y - 1, ADVICE_PANEL.width - 6, len(lines) * render.LINE_H + 2)
+            render.cover(canvas, box, (*render.FOAM, 255))
+            for part in lines:
+                f.draw(canvas, part, (x + 2, y), render.TEAL)
+                y += render.LINE_H
+        if why:
+            y += 3
+            room = max(1, (footer_y - 2 - y) // step)          # every line down to the footer
+            for part in wrap(why, width)[:room]:
+                f.draw(canvas, part, (x, y), render.SLATE)
+                y += step
+        footer = t("advice.footer", button=self.key_name("advice")) if a.sql else \
+            t("advice.footer_key", button=self.key_name("advice"))
+        f.draw(canvas, footer, (x, footer_y), render.VIOLET)
 
     def toggle_tables(self) -> None:
         self.tables_open = not self.tables_open
@@ -1474,6 +1590,17 @@ class BattleScene(Scene):
         if self.codex_open:                         # the Codex page takes the keyboard
             if event.type == pygame.KEYDOWN:
                 self.codex_open = False
+            return
+        if self.advice_open:                        # the advice page takes the keyboard
+            if event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_TAB or \
+                        settings_screen.pressed(event, "advice", self.game.settings):
+                    self.take_advice()
+                else:
+                    self.advice_open = False
+            return
+        if settings_screen.pressed(event, "advice", self.game.settings):
+            self.open_advice()
             return
         if settings_screen.pressed(event, "codex", self.game.settings):
             self.codex_open = True
@@ -1709,6 +1836,8 @@ class BattleScene(Scene):
         self._draw_speech(canvas)                     # over the battle, under the overlays
         if self.tables_open:
             self._draw_tables(canvas)
+        if self.advice_open and self.advice is not None:
+            self._draw_advice(canvas)
         if self.rewind_open:
             self._draw_rewind(canvas)
         if self.codex_open:
