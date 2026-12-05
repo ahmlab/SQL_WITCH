@@ -394,12 +394,73 @@ def make_knight_music() -> None:
     write("knight_theme.wav", [a + b + c + d for a, b, c, d in zip(lead, bass, pad, drums)])
 
 
+# ------------------------------------------------------------------ juice (prompt 12)
+
+def make_juice_sounds() -> None:
+    """The cast sequence and its moments (engine/juice.py, data/fx.json)."""
+    silence = lambda d: [0.0] * int(d * RATE)
+    # A result row writes itself: a soft quill scratch.
+    write("ink.wav", mix(noise_burst(0.05, 0.18, 8, seed=43, hold=1),
+                         sweep(0.05, 2400, 1800, duty=0.125, volume=0.05)))
+    # A clause is whole (FROM spells, LIMIT 4): a short cadence, the sentence resolves.
+    write("resolve.wav", notes([(midi(79), 0.045), (midi(84), 0.11)], wave_fn=triangle,
+                               volume=0.35))
+    # Super effective: a two-tone chord (a bright fifth over the hit).
+    write("super.wav", mix(notes([(midi(84), 0.09), (midi(91), 0.22)], wave_fn=triangle,
+                                 volume=0.4),
+                           notes([(midi(79), 0.09), (midi(88), 0.22)], duty=0.25, volume=0.18)))
+    # Immune: a dull thud, nothing gets through.
+    write("thud.wav", mix(sweep(0.14, 130, 50, volume=0.4),
+                          noise_burst(0.12, 0.25, 10, seed=47, hold=10)))
+    # A row lifts off the page and flies: a quick airy whoosh upwards.
+    write("release.wav", mix(noise_burst(0.12, 0.12, 5, seed=53, hold=1),
+                             sweep(0.12, 500, 1500, wave_fn=triangle, volume=0.12, curve=0.6)))
+    # The overflow drains MP: one fizzing note per lost row, played from high to low.
+    for i, n in enumerate(TYPING_SCALE, start=1):
+        write(f"fizz_{i}.wav", mix(notes([(midi(n - 12), 0.07)], duty=0.125, volume=0.18),
+                                   noise_burst(0.07, 0.12, 6, seed=59 + i, hold=1)))
+    # Writes: an inserted row slides in, an updated one flips, a deleted one burns.
+    write("write_insert.wav", sweep(0.16, 320, 760, wave_fn=triangle, volume=0.3, curve=0.7))
+    write("write_update.wav", notes([(midi(76), 0.03)], duty=0.25, volume=0.25) + silence(0.04)
+          + notes([(midi(83), 0.05)], duty=0.25, volume=0.25))
+    write("write_delete.wav", mix(noise_burst(0.32, 0.3, 3, seed=61, hold=2),
+                                  sweep(0.32, 600, 140, duty=0.125, volume=0.1)))
+    # The Rewind: a tape running backwards, a fast warble falling then catching.
+    write("rewind.wav", mix(notes([(midi(n), 0.028) for n in range(96, 60, -3)]
+                                  + [(midi(n), 0.028) for n in range(60, 76, 4)],
+                                  duty=0.125, volume=0.16),
+                            noise_burst(0.45, 0.06, 2, seed=67, hold=1)))
+    # A Scroll is sealed: a soft wax thump and a little ring.
+    write("seal.wav", mix(sweep(0.16, 220, 60, volume=0.4),
+                          noise_burst(0.08, 0.25, 12, seed=71, hold=6),
+                          silence(0.06) + notes([(midi(88), 0.14)], wave_fn=triangle,
+                                                volume=0.15)))
+    # The Hearth's fire: a few dry pops in a breath of noise.
+    pops = silence(0.4)
+    gen = Noise(73)
+    for at in (0.02, 0.09, 0.13, 0.27):
+        start = int(at * RATE)
+        for i in range(int(0.006 * RATE)):
+            pops[start + i] += gen.next() * 0.5 * (1 - i / (0.006 * RATE))
+    write("crackle.wav", mix(pops, noise_burst(0.4, 0.04, 2, seed=79, hold=3)))
+    # A letter unfolds: paper rustling.
+    rustle = noise_burst(0.3, 0.22, 2.5, seed=83, hold=1)
+    write("paper.wav", [x * (0.6 + 0.4 * math.sin(i / RATE * 2 * math.pi * 23))
+                        for i, x in enumerate(rustle)])
+
+
 def main() -> None:
+    import sys
+    if sys.argv[1:] == ["juice"]:                  # only the prompt 12 sounds
+        print(f"Writing juice sounds to {OUT}")
+        make_juice_sounds()
+        return
     print(f"Writing sounds to {OUT}")
     make_effects()
     make_typing_and_story()
     make_voices()
     make_knight_sounds()
+    make_juice_sounds()
     make_music()
     make_knight_music()
 

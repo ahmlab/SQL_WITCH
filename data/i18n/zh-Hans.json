@@ -1007,7 +1007,8 @@
   "advice.clutter_some": "draft",
   "advice.finish": "draft",
   "advice.heal_danger": "draft",
-  "advice.heal_item_danger": "draft"
+  "advice.heal_item_danger": "draft",
+  "fx.codex_first": "draft"
  },
  "story.act2.gravedigger_intro.1": "格雷夫森德。数数墓碑吧：这里的名字比镇上的人还多。",
  "story.act2.gravedigger_intro.2": "又来一位访客。知道我为什么总赢吗？每一回合，我都 INSERT。亡者从我的坟墓里一行一行地爬出来。",
@@ -2015,5 +2016,6 @@
  "advice.clutter_some": "{junk}行垃圾吸收了你的法术。DELETE 删除的每一行都要付费，但只有{rows}行生效，所以现在只清除{clear_rows}行，而且只删垃圾。",
  "advice.finish": "{foe}只剩{foe_hp}点生命，这一轮即使掷骰偏低也至少造成{sure}点伤害。现在就结束战斗，不必治疗。",
  "advice.heal_danger": "{foe}最近一击最多可达{danger}点伤害，而你只有{hp_points}点生命。再挨一下就可能倒下：先治疗。{heal_spell}所需的法力你付得起。",
- "advice.heal_item_danger": "{foe}最近一击最多可达{danger}点伤害，而你只有{hp_points}点生命。再挨一下就可能倒下：行囊里的{heal_item}可以治疗，读出它的名字就会使用它。"
+ "advice.heal_item_danger": "{foe}最近一击最多可达{danger}点伤害，而你只有{hp_points}点生命。再挨一下就可能倒下：行囊里的{heal_item}可以治疗，读出它的名字就会使用它。",
+ "fx.codex_first": "法典：{technique}（新）"
 }

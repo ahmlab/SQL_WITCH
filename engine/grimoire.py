@@ -143,6 +143,7 @@ class Grimoire:
         self.blur = 0.0                   # Fatigue's blur on the result (magic/fatigue.py)
         self.motion = True                # False: reduced motion, the blur keeps still
         self.focused = False              # Focus: the page edge glows
+        self.ink_ms = INK_MS              # a cast sequence (engine/juice.py) sets its own pace
 
     EDITOR_AT = (LEFT_PAGE.x, LEFT_PAGE.y + 9)
 
@@ -150,8 +151,12 @@ class Grimoire:
         """The editor's cursor on the canvas: where typing sparks fly from."""
         return self.editor.cursor_xy(self.EDITOR_AT)
 
-    def show_result(self, report: CastReport, now: int, looks_left: int) -> None:
-        self.report, self.miscast, self.shown_at = report, None, now
+    def show_result(self, report: CastReport, now: int, looks_left: int,
+                    ink_start: int = 0, ink_ms: int = INK_MS) -> None:
+        """The result inks in from now + ink_start, a row every ink_ms (after the incantation,
+        when a cast sequence plays)."""
+        self.report, self.miscast, self.shown_at = report, None, now + ink_start
+        self.ink_ms = max(1, ink_ms)
         self.looks_left = looks_left
         self.scroll_col = 0                       # a new result starts at its first column
 
@@ -323,7 +328,7 @@ class Grimoire:
             render.font().draw(surface, t("grimoire.blank"),
                                (RIGHT_PAGE.x, RIGHT_PAGE.y + 12), render.GREY)
             return
-        rows_shown = 1 + (now - self.shown_at) // INK_MS            # ink in, row by row
+        rows_shown = 1 + (now - self.shown_at) // self.ink_ms       # ink in, row by row
         page_rows, rh = report.page_rows, row_height(report.page_rows)
         # The clip ends inside the first unreadable row: a tired page is a shorter page.
         clip = pygame.Rect(RIGHT_PAGE.x, RIGHT_PAGE.y + TABLE_TOP, RIGHT_PAGE.width,
@@ -344,7 +349,7 @@ class Grimoire:
 
         self._draw_drowsy(surface, clip)
         if len(report.rows) > page_rows and rows_shown > page_rows:
-            self._draw_drips(surface, now - self.shown_at - page_rows * INK_MS)
+            self._draw_drips(surface, now - self.shown_at - page_rows * self.ink_ms)
 
     def _draw_focus(self, surface: pygame.Surface, now: int) -> None:
         """Focus: a gold glow along the right page's edge, breathing slowly (still when motion

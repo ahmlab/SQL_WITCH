@@ -119,6 +119,7 @@ not a state is still a theme of `sounds.json` (`[music knight]`), as before.
 | `battle_calm`, `battle_tense` | the battle theme (they differ once battle stems exist) |
 | `battle_danger` | Last Candle (the danger switch) |
 | `battle_victory_sting` | the victory sound |
+| `battle_defeat_sting` | the defeat sound (prompt 12) |
 | `explore`, `revelation`, `finale_direct`, `finale_doubt` | not composed yet |
 
 **Memory.** The mixer runs at the files' own rate (22.05 kHz) so that no resampling touches the

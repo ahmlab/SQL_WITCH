@@ -1007,7 +1007,8 @@
   "advice.clutter_some": "draft",
   "advice.finish": "draft",
   "advice.heal_danger": "draft",
-  "advice.heal_item_danger": "draft"
+  "advice.heal_item_danger": "draft",
+  "fx.codex_first": "draft"
  },
  "story.act2.gravedigger_intro.1": "Gravesend. Cuenta las lápidas: aquí hay más nombres que gente en el pueblo.",
  "story.act2.gravedigger_intro.2": "Otra visita. ¿Sabes por qué gano? Cada turno, INSERTo. Los muertos se levantan de mis tumbas, fila a fila.",
@@ -2015,5 +2016,6 @@
  "advice.clutter_some": "{junk} filas de basura absorben tus hechizos. Un DELETE paga cada fila que borra pero solo {rows} surten efecto: borra {clear_rows} ahora, y solo basura.",
  "advice.finish": "A {foe} le quedan {foe_hp} PV, y esta andanada hace al menos {sure} incluso con una tirada floja. Termina el combate ya: no hace falta curarte.",
  "advice.heal_danger": "{foe} te ha golpeado hasta por {danger} últimamente, y tienes {hp_points} PV. Un golpe más podría tumbarte: cúrate primero. {heal_spell} cuesta PM que tienes.",
- "advice.heal_item_danger": "{foe} te ha golpeado hasta por {danger} últimamente, y tienes {hp_points} PV. Un golpe más podría tumbarte: el {heal_item} de tu morral cura, y leer su nombre lo usa."
+ "advice.heal_item_danger": "{foe} te ha golpeado hasta por {danger} últimamente, y tienes {hp_points} PV. Un golpe más podría tumbarte: el {heal_item} de tu morral cura, y leer su nombre lo usa.",
+ "fx.codex_first": "Códex: {technique} (nuevo)"
 }

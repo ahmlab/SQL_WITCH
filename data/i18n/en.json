@@ -933,5 +933,8 @@
     "finish": "{foe} has {foe_hp} HP left, and this volley does at least {sure} even on a weak roll. Finish the fight now: no heal needed.",
     "heal_danger": "{foe} has hit you for up to {danger} lately, and you have {hp_points} HP. One more hit could knock you down: heal first. {heal_spell} costs MP you have.",
     "heal_item_danger": "{foe} has hit you for up to {danger} lately, and you have {hp_points} HP. One more hit could knock you down: the {heal_item} in your satchel heals, and reading its name uses it."
+  },
+  "fx": {
+    "codex_first": "Codex: {technique} (new)"
   }
 }

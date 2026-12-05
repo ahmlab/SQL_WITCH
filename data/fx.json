@@ -1,0 +1,42 @@
+{
+  "_help": "Juice (prompt 12, docs/JUICE.md): how long each effect lasts and how many particles it throws. Every number is in milliseconds unless it says otherwise. 'budget_ms' is the longest a whole cast sequence (incantation, ink, release, overflow, impact) may take: a longer one is compressed to fit, and any key skips it. Effects never change the fight (they use the game's visual random generator, never the battle's); reduced motion (Settings: screen shake off) drops every particle, flight, tilt, flip and hit-stop, and the flash toggle drops every flash; the sounds stay. Tests and the simulator run with effects off (SQL_WITCH_FX=0).",
+
+  "budget_ms": 2500,
+
+  "keystroke": {
+    "wet_ms": 90,
+    "splash": 2,
+    "smudge_ms": 280,
+    "tilt_ms": 220,
+    "rune_particles_min": 3,
+    "rune_particles_max": 5
+  },
+
+  "codex_pulse_ms": 2000,
+
+  "cast": {
+    "incant_ms": 70,
+    "incant_max": 8,
+    "ink_row_ms": 60,
+    "release_ms": 110,
+    "flight_ms": 260,
+    "drip_ms": 45,
+    "drip_max": 12,
+    "write_row_ms": 120,
+    "impact_ms": 220
+  },
+
+  "impact": {
+    "hitstop_ms": 90,
+    "super_scale": 2,
+    "popup_ms": 800
+  },
+
+  "moments": {
+    "rewind_flip_ms": 600,
+    "invitation_ring_ms": 700,
+    "seal_ms": 520,
+    "crackle_min_ms": 700,
+    "crackle_max_ms": 2400
+  }
+}

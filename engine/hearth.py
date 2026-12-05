@@ -22,7 +22,7 @@ from typing import Callable
 
 import pygame
 
-from engine import gfx, hd_art, render
+from engine import gfx, hd_art, juice, render
 from engine.dialogue import DialogueBox
 from engine.grimoire import wrap
 from engine.textinput import QueryEditor, schema_tables, schema_words
@@ -186,7 +186,7 @@ class HearthScene:
             self.hearth.read_letter(letter)
             self.game.keep_fatigue()
             self._back_here(t("hearth.letter_read"))
-        self.game.audio.play("rune")
+        self.game.audio.play("paper")               # the letter unfolds
         hearth_music(self.game, reading=True)       # the stems thin out to the recorder
         self._say(letter, "letters", then=done)
 
@@ -266,6 +266,13 @@ class HearthScene:
 
     def update(self, dt):
         self.time += dt
+        if juice.on() and self.time >= getattr(self, "next_crackle", 0):
+            # The fire crackles now and then: a visual-only random gap (game.vfx), never fixed.
+            moments = juice.settings()["moments"]
+            if getattr(self, "next_crackle", None) is not None:
+                self.game.audio.play("crackle")
+            self.next_crackle = self.time + self.game.vfx.randint(moments["crackle_min_ms"],
+                                                                  moments["crackle_max_ms"])
 
     def handle(self, event):
         if event.type != pygame.KEYDOWN:

@@ -4,6 +4,8 @@ import os
 os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
 os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
+# Juice (engine/juice.py) is off in tests and the simulator; its own tests turn it on.
+os.environ.setdefault("SQL_WITCH_FX", "0")
 
 import pytest  # noqa: E402
 

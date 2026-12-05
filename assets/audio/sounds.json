@@ -37,6 +37,19 @@
     "shatter":    {"file": "shatter.wav", "volume": 0.8},
     "ward_up":    {"file": "ward_up.wav", "volume": 0.75},
     "voice_square":   {"files": ["voice_square_1.wav", "voice_square_2.wav", "voice_square_3.wav", "voice_square_4.wav", "voice_square_5.wav", "voice_square_6.wav", "voice_square_7.wav", "voice_square_8.wav"], "volume": 0.3},
-    "voice_triangle": {"files": ["voice_triangle_1.wav", "voice_triangle_2.wav", "voice_triangle_3.wav", "voice_triangle_4.wav", "voice_triangle_5.wav", "voice_triangle_6.wav", "voice_triangle_7.wav", "voice_triangle_8.wav"], "volume": 0.3}
+    "voice_triangle": {"files": ["voice_triangle_1.wav", "voice_triangle_2.wav", "voice_triangle_3.wav", "voice_triangle_4.wav", "voice_triangle_5.wav", "voice_triangle_6.wav", "voice_triangle_7.wav", "voice_triangle_8.wav"], "volume": 0.3},
+    "ink":        {"file": "ink.wav", "volume": 0.3},
+    "resolve":    {"file": "resolve.wav", "volume": 0.45},
+    "super":      {"file": "super.wav", "volume": 0.6},
+    "thud":       {"file": "thud.wav", "volume": 0.6},
+    "release":    {"file": "release.wav", "volume": 0.35},
+    "fizz":       {"files": ["fizz_1.wav", "fizz_2.wav", "fizz_3.wav", "fizz_4.wav", "fizz_5.wav", "fizz_6.wav", "fizz_7.wav", "fizz_8.wav"], "volume": 0.4},
+    "write_insert": {"file": "write_insert.wav", "volume": 0.5},
+    "write_update": {"file": "write_update.wav", "volume": 0.5},
+    "write_delete": {"file": "write_delete.wav", "volume": 0.5},
+    "rewind":     {"file": "rewind.wav", "volume": 0.55},
+    "seal":       {"file": "seal.wav", "volume": 0.6},
+    "crackle":    {"file": "crackle.wav", "volume": 0.25},
+    "paper":      {"file": "paper.wav", "volume": 0.4}
   }
 }

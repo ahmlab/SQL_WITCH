@@ -27,13 +27,15 @@ import pygame
 
 from engine import gfx
 
-from engine import fx, hd_art, render, scenery
+from engine import fx, hd_art, juice, render, scenery
+from magic.rules import SUPER_EFFECTIVE
 from engine.audio import Audio, Silent, pick_track
-from engine.grimoire import LEFT_PAGE, Grimoire, draw_foe_book, wrap
+from engine.grimoire import (BOOK, LEFT_PAGE, RIGHT_PAGE, TABLE_TOP, Grimoire, draw_foe_book,
+                             row_height, wrap)
 from engine.guide import Guide
 from engine.ada_anim import AdaAnimator
 from engine.sprites import draw_ada
-from engine.textinput import (KEYWORD_WORDS, QueryEditor, layout, locked_words,
+from engine.textinput import (KEYWORD_WORDS, STYLE_COLOURS, QueryEditor, layout, locked_words,
                               schema_tables, schema_words)
 from ai import steering
 from ai.roster import GUARDIANS, ORDER, next_guardian
@@ -125,6 +127,7 @@ class Game:
         self.guide_seen = False           # the GUIDE button glows until it is opened once
         self.last_music: str | None = None   # so a retry does not replay the same track
         self.codex = Codex()                 # what the player has learned (plan §4.2)
+        self.techniques_used: set[str] = set()   # this run: the Codex pulses on a first use
         self.scrolls: dict[str, str] = {}    # saved queries: name -> SQL (plan §4.4)
         self.scene: Scene | None = None
         # Profiles, slots and settings (save/, prompt 05). Without a save folder (tests, the
@@ -847,6 +850,7 @@ class Popup:
     pos: tuple[int, int]
     colour: tuple
     age: int = 0
+    scale: int = 1                # super effective: a bigger number (data/fx.json)
 
 
 GUIDE_BUTTON = pygame.Rect(258, 2, 59, 11)        # the clickable "? GUIDE" tab, top right
@@ -938,6 +942,12 @@ class BattleScene(Scene):
         self.idle = 0
         self.rounds_told = set()
         self.fx = fx.Effects(game.vfx)          # sparks and lightning: looks only
+        self.overlays = juice.Overlays()        # write bands, rings, the rewind flip, seals
+        self.sequence: juice.CastSequence | None = None   # the cast playing out (prompt 12)
+        self.sequence_at = 0
+        self.sequence_beat = None               # the narration waits behind this beat
+        self.keyword_rects: list[tuple[str, pygame.Rect]] = []
+        self.hitstop = 0                        # ms the picture holds still after a crit
         self.streak = fx.Streak()
         self.word_glow: tuple[pygame.Rect, int] | None = None
         self.ada = AdaAnimator()
@@ -1056,7 +1066,7 @@ class BattleScene(Scene):
             self._elements[spell] = row[0] if row else None
         return self._elements[spell]
 
-    def _hit(self, side: str, damage: int, crit: bool, spell: str = ""):
+    def _hit(self, side: str, damage: int, crit: bool, spell: str = "", mult: float = 1.0):
         def effect():
             ada_hand = (ADA_AT[0] + 22, ADA_AT[1] + 2)
             foe = self.foe_xy()
@@ -1069,9 +1079,27 @@ class BattleScene(Scene):
                 self.ada.hit()
             x, y = (self.foe_xy()[0], self.foe_xy()[1] - 28) if side == "foe" \
                 else (ADA_AT[0] + 18, ADA_AT[1] - 6)
-            self.popups.append(Popup(str(damage), (x, y), render.GOLD if crit else render.WHITE))
+            impact = juice.settings()["impact"]
+            if damage <= 0:                          # immune: a visible zero, a dull thud
+                self.popups.append(Popup("0", (x, y), render.GREY))
+            elif mult >= SUPER_EFFECTIVE:            # super effective: a bigger number
+                self.popups.append(Popup(str(damage), (x, y), render.GOLD if crit else render.BUTTER,
+                                         scale=impact["super_scale"]))
+            else:
+                self.popups.append(Popup(str(damage), (x, y), render.GOLD if crit else render.WHITE))
             if crit:
                 self.game.shake()
+                if self.game.settings.screen_shake and juice.on():
+                    self.hitstop = impact["hitstop_ms"]   # the picture holds on the blow
+        return effect
+
+    def _zero(self, event):
+        """Turned aside: a visible 0 over whoever it was aimed at."""
+        def effect():
+            target = event[3] if len(event) > 3 and isinstance(event[3], str) else ""
+            x, y = (ADA_AT[0] + 18, ADA_AT[1] - 6) if target == self.battle.state.ada.name \
+                else (self.foe_xy()[0], self.foe_xy()[1] - 28)
+            self.popups.append(Popup("0", (x, y), render.GREY))
         return effect
 
     def foe_xy(self) -> tuple[int, int]:
@@ -1106,8 +1134,9 @@ class BattleScene(Scene):
                 words = effect_word(mult)
                 text = t("battle.hit", spell=spell, damage=dmg) + \
                     (" " + t("battle.crit") if crit else "") + (f" {words}" if words else "")
-                self.say(text, 650, self._hit(self.side_of(target), dmg, crit, spell),
-                         "crit" if crit else "hit", *(("hp_down",) if dmg else ()))
+                tone = ("thud",) if not dmg else ("super",) if mult >= SUPER_EFFECTIVE else ()
+                self.say(text, 650, self._hit(self.side_of(target), dmg, crit, spell, mult),
+                         "crit" if crit else "hit", *tone, *(("hp_down",) if dmg else ()))
             elif kind == "item" and event[4] not in ("hp", "mp"):
                 line = {"ward": "battle.ward", "cleanse": "battle.cleanse", "scry": "battle.lens",
                         "snapshot": "battle.hourglass"}.get(event[4], "battle.gain")
@@ -1196,7 +1225,8 @@ class BattleScene(Scene):
             elif kind == "free_rewind":
                 self.say(t("battle.free_rewind"), 900, None, "rune")
             elif kind == "deflect":
-                self.say(t("battle.deflect", spell=event[2]), 750, None, "deflect")
+                self.say(t("battle.deflect", spell=event[2]), 750, self._zero(event), "deflect",
+                         "thud")
             elif kind == "shatter":
                 self.say(t("battle.shatter"), 900, self._show_relevance(False),
                          "shatter")
@@ -1310,7 +1340,8 @@ class BattleScene(Scene):
                                           tables))
         self.tricks_found += len(report.tricks)
         self.game.audio.play("scry" if report.scry else "cast")
-        self._ada_casts(report)
+        if juice.build(report) is None:           # with a sequence, her hands glow on release
+            self._ada_casts(report)
         if self.hints is not None:
             self.hints.observe(report)
             self.hint_context = context_of(self.battle)
@@ -1320,7 +1351,14 @@ class BattleScene(Scene):
             if weakness:                            # she has seen it: now it can be suggested
                 self.editor.known_weakness = weakness
         looks = SCRY_PER_TURN - self.battle.state.scries_used
-        self.grimoire.show_result(report, self.time, looks)
+        sequence = juice.build(report)
+        if sequence is not None:
+            self.grimoire.show_result(report, self.time, looks, sequence.ink_start,
+                                      sequence.ink_row_ms)
+            self.start_sequence(sequence)
+        else:
+            self.grimoire.show_result(report, self.time, looks)
+        self._codex_pulse(report)
         self.narrate(report)
         self._tell_world(report)
         self._fatigue_news(tired_before)
@@ -1330,6 +1368,99 @@ class BattleScene(Scene):
         self._tell_round_end()
         if report.ends_turn:
             self.phase, self.idle = "wait", 0
+
+    # ------------------------------------------------------------ the cast sequence (prompt 12)
+
+    def start_sequence(self, sequence: "juice.CastSequence") -> None:
+        """Incantation, ink, release, overflow, impact: the narration waits behind a silent
+        beat as long as the sequence; any key skips it (skip_sequence)."""
+        self.sequence, self.sequence_at = sequence, None
+        self.keyword_rects = self.editor.keyword_spots(self.grimoire.EDITOR_AT, KEYWORD_WORDS)
+        ink_late = self.grimoire.shown_at - self.time
+
+        def begin():                                 # its turn in the narration has come
+            self.sequence_at = self.time
+            self.grimoire.shown_at = self.time + ink_late
+        self.say("", sequence.total_ms, begin)
+        self.sequence_beat = self.beats[-1]
+
+    def _update_sequence(self) -> None:
+        seq = self.sequence
+        if seq is None or self.sequence_at is None:
+            return
+        for cue in seq.due(self.time - self.sequence_at):
+            self._cue(cue)
+        if seq.done and self.time - self.sequence_at >= seq.total_ms:
+            self.sequence = None
+
+    def skip_sequence(self) -> bool:
+        """A key during the sequence: what is left happens at once, without show."""
+        seq = self.sequence
+        if seq is None:
+            return False
+        for cue in seq.skip():
+            self._cue(cue, quiet=True)
+        self.grimoire.shown_at = self.time - 10 ** 6        # every row is inked
+        self.fx.projectiles = []
+        if self.beat is self.sequence_beat:
+            self.beat_left = 0
+        elif self.sequence_beat in self.beats:
+            self.beats.remove(self.sequence_beat)
+        self.sequence = self.sequence_beat = None
+        return True
+
+    def _row_rect(self, row: int, page_rows: int) -> pygame.Rect:
+        rh = row_height(page_rows)
+        return pygame.Rect(RIGHT_PAGE.x, RIGHT_PAGE.y + 2 * TABLE_TOP + row * rh - 1,
+                           RIGHT_PAGE.width, rh - 1)
+
+    def _cue(self, cue, quiet: bool = False) -> None:
+        """One cue of the sequence. quiet (skipped): only what the numbers need (the MP drain)."""
+        c, d = juice.settings()["cast"], cue.data
+        report = self.grimoire.report
+        page_rows = report.page_rows if report is not None else 4
+        if cue.kind == "drip":                       # the overflow costs MP, step by step
+            self.shown["ada"][1] = max(0, self.shown["ada"][1] - d["mp"])
+            if not quiet:
+                self.game.audio.play("fizz", max(0, 7 - d["index"]))
+            return
+        if quiet:
+            return
+        if cue.kind == "keyword":                    # the incantation: keywords light in order
+            self.game.audio.play("typing", min(d["index"], 7))
+            spots = [r for w, r in self.keyword_rects]
+            if d["index"] < len(spots):
+                rect = spots[d["index"]]
+                self.word_glow = (rect, self.time)
+                self.fx.burst(rect.centerx, rect.y, count=3, speed=40,
+                              colours=(render.VIOLET, render.LILAC))
+        elif cue.kind == "ink":
+            self.game.audio.play("ink")
+        elif cue.kind == "write":                    # inserted slide, updated flip, deleted burn
+            colour = {"insert": render.MINT, "update": render.GOLD}.get(d["verb"], render.RED)
+            self.overlays.add("band", self.time, 2 * c["write_row_ms"],
+                              self._row_rect(d["row"], page_rows), colour, verb=d["verb"])
+            self.game.audio.play(f"write_{d['verb']}")
+        elif cue.kind == "release":                  # the row lifts off and flies to her hand
+            colour = render.ELEMENT_COLOURS.get(d["element"], render.LILAC)
+            if d["first"]:
+                self.ada.cast(colour)
+            rect = self._row_rect(d["row"], page_rows)
+            self.fx.projectile((rect.x + 6, rect.centery), (ADA_AT[0] + 22, ADA_AT[1] + 2),
+                               colour, c["flight_ms"])
+            self.game.audio.play("release")
+
+    def _codex_pulse(self, report: CastReport) -> None:
+        """The first time in this run a technique is used, the Codex badge pulses."""
+        new = sorted(set(report.runes) - self.game.techniques_used)
+        self.game.techniques_used |= set(report.runes)
+        if not new:
+            return
+        text = t("fx.codex_first", technique=", ".join(new))
+        width = render.font().width(text) + 4
+        rect = (GUIDE_BUTTON.right - width, GUIDE_BUTTON.bottom + 2, width, 9)
+        self.overlays.add("pulse", self.time, juice.settings()["codex_pulse_ms"], rect,
+                          text=text)
 
     def _ada_casts(self, report: CastReport) -> None:
         """Ada steps forward and her hands glow in the colour of her first spell."""
@@ -1367,6 +1498,8 @@ class BattleScene(Scene):
             def learn():
                 self.editor.unlocked.add(rune)
                 self.glow = (rune, self.time)
+                self.overlays.add("ring", self.time,                  # the page rings
+                                  juice.settings()["moments"]["invitation_ring_ms"], LEFT_PAGE)
             self.say(t("battle.rune_glows", rune=rune, foe=name), 1200, learn, "invitation")
             self.say(t("battle.copies_rune", rune=rune), 1200)
         self._tell_round_end()
@@ -1556,6 +1689,9 @@ class BattleScene(Scene):
             self.rewind_choice = min(count - 1, self.rewind_choice + 1)
         elif event.key in (pygame.K_RETURN, pygame.K_KP_ENTER) and count:
             self.rewind_open = False
+            self.game.audio.play("rewind")              # the tape runs backwards
+            self.overlays.add("flip", self.time, juice.settings()["moments"]["rewind_flip_ms"],
+                              BOOK.inflate(-4, -4))
             report = self.battle.rewind(self.rewind_choice)
             self.rewinds += 1
             self.game.track("rewind", guardian=self.key, turn=self.battle.state.turn)
@@ -1576,6 +1712,11 @@ class BattleScene(Scene):
         self.game.scrolls = dict(book.scrolls)
         self.scrolls_made += 1
         self.editor.names.append(view)                # TAB completes it from now on
+        moments = juice.settings()["moments"]
+        self.game.audio.play("seal")                  # the Scroll is stamped
+        self.overlays.add("seal", self.time, 3 * moments["seal_ms"],
+                          (LEFT_PAGE.right - 10, LEFT_PAGE.bottom - 14, 0, 0),
+                          still=not self.game.settings.screen_shake)
         self.say(t("ui.scroll.saved", name=view), 1600, None, "invitation")
 
     def _thud(self) -> None:
@@ -1656,6 +1797,10 @@ class BattleScene(Scene):
                 return
             self._typing_feedback(event, before)
             return
+        if event.type == pygame.KEYDOWN and self.sequence is not None and event.key not in (
+                pygame.K_LCTRL, pygame.K_RCTRL, pygame.K_LSHIFT, pygame.K_RSHIFT):
+            self.skip_sequence()                     # any key: the cast plays out at once
+            return
         if settings_screen.pressed(event, "cast", self.game.settings):   # waiting: fast-forward
             self.beat_left = 0
         elif event.type == pygame.TEXTINPUT or (event.type == pygame.KEYDOWN and
@@ -1676,26 +1821,39 @@ class BattleScene(Scene):
         x, y = self.grimoire.cursor_xy()
         self.streak.hit(self.time)
         heat = self.streak.level(self.time)
+        keys = juice.settings()["keystroke"]
+        writing = event.type == pygame.TEXTINPUT or (
+            event.type == pygame.KEYDOWN and event.key not in (pygame.K_BACKSPACE, pygame.K_DELETE))
+        if juice.on() and self.game.settings.screen_shake:   # the quill leans as the pen moves
+            self.editor.tilt = (1 if writing else -1, self.time + keys["tilt_ms"])
         if event.type == pygame.TEXTINPUT:
             char = event.text[-1:]
+            if juice.on() and self.editor.col > 0:          # the newest letter is wet ink
+                self.editor.wet = (self.editor.row, self.editor.col - 1, self.time + keys["wet_ms"])
             if char.isalnum() or char == "_":
                 word = self.editor.word_before_cursor()
                 self.game.audio.play("typing", len(word) - 1)
                 self.fx.burst(x, y + 2, count=2 + round(heat * 4), speed=30 + heat * 30)
+                if juice.on():
+                    self.fx.drops(x, y + 5, keys["splash"])
             else:
                 line = self.editor.lines[self.editor.row][:self.editor.col - 1]
-                self._finish_word(_last_word(line), x - render.ADVANCE, y)
+                if not self._finish_word(_last_word(line), x - render.ADVANCE, y):
+                    self._resolve(self._text_before(self.editor.col - 1))
         elif event.type == pygame.KEYDOWN:
             if event.key in (pygame.K_BACKSPACE, pygame.K_DELETE):
                 if self.time - self._last_erase >= 70:    # held: not 28 sounds a second
                     self.game.audio.play("erase")
                     self._last_erase = self.time
                 self.fx.burst(x, y + 3, count=2, colours=(render.GREY, render.SLATE), life=200)
+                self.overlays.add("smudge", self.time, keys["smudge_ms"],
+                                  (x - 1, y - 1, render.ADVANCE + 2, render.GLYPH_H + 2))
             elif event.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
                 self.game.audio.play("newline")
                 above = self.editor.lines[self.editor.row - 1] if self.editor.row else ""
                 end_x = self.grimoire.EDITOR_AT[0] + len(above) * render.ADVANCE
-                self._finish_word(_last_word(above), end_x, y - render.LINE_H, quiet=True)
+                if not self._finish_word(_last_word(above), end_x, y - render.LINE_H, quiet=True):
+                    self._resolve("\n".join(self.editor.lines[:self.editor.row]))
             else:                                    # TAB or -> accepted a completion
                 word = self.editor.word_before_cursor()
                 if not self._finish_word(word, x, y):
@@ -1717,17 +1875,37 @@ class BattleScene(Scene):
         if not quiet:
             self.game.audio.play("rune")
         self.word_glow = (rect, self.time)
-        self.fx.burst(rect.centerx, rect.y, count=10, speed=60)
+        keys = juice.settings()["keystroke"]                # 3-5 motes of the keyword's colour
+        count = self.game.vfx.randint(keys["rune_particles_min"], keys["rune_particles_max"])
+        self.fx.burst(rect.centerx, rect.y, count=count, speed=60,
+                      colours=(STYLE_COLOURS["keyword"], render.LILAC, render.WHITE))
         return True
 
+    def _text_before(self, col: int) -> str:
+        """The query up to (current row, col): what a just-finished word closes."""
+        rows = self.editor.lines[:self.editor.row] + [self.editor.lines[self.editor.row][:col]]
+        return "\n".join(rows)
+
+    def _resolve(self, text: str) -> None:
+        """A clause just became whole (FROM spells, LIMIT 4, WHERE kind = 'attack')."""
+        if juice.on() and juice.clause_closed(text):
+            self.game.audio.play("resolve")
+
     def update(self, dt):
+        if self.hitstop > 0:                         # a crit: the picture holds for a moment
+            self.hitstop -= dt
+            return
         super().update(dt)
+        motion = self.game.settings.screen_shake     # reduced motion: nothing flies or flips
+        self.fx.motion = self.overlays.motion = motion
+        self._update_sequence()
         self._update_beats(dt)
         self._update_visuals(dt)
         self._update_danger()
         self._update_ada(dt)
         self._update_body(dt)
         self.fx.update(dt)
+        self.overlays.update(self.time)
         resting = self.beat is None and not self.beats
         if resting:
             self._sync_shown()
@@ -1796,7 +1974,7 @@ class BattleScene(Scene):
                     current + step * (1 if target > current else -1)
         for popup in self.popups:
             popup.age += dt
-        self.popups = [p for p in self.popups if p.age < 800]
+        self.popups = [p for p in self.popups if p.age < juice.settings()["impact"]["popup_ms"]]
 
     # ------------------------------------------------------------ drawing
 
@@ -1826,10 +2004,13 @@ class BattleScene(Scene):
 
         self._draw_narration(canvas)
 
-        self.grimoire.closed = None if self.phase == "input" else self._closed_reason()
+        # While the cast plays out the page stays open: its keywords light up one by one.
+        self.grimoire.closed = None if self.phase == "input" or self.sequence is not None \
+            else self._closed_reason()
         self.grimoire.draw(canvas, self.time, focused=self.phase == "input")
         self._draw_page_heat(canvas)
         self.fx.draw(canvas)
+        self.overlays.draw(canvas, self.time)
         self._draw_guide_button(canvas)
         self._draw_tables_button(canvas)
         self._draw_automaton(canvas)
@@ -1952,8 +2133,9 @@ class BattleScene(Scene):
             for i, line in enumerate(wrap(self.beat.text, 30)[:2]):
                 f.draw(canvas, line, (box.x + 4, box.y + 3 + i * render.LINE_H), render.INK)
         for p in self.popups:
-            f.draw(canvas, p.text, (p.pos[0] - f.width(p.text) // 2, p.pos[1] - p.age // 60),
-                   p.colour, shadow=render.INK)
+            width = f.width(p.text) * p.scale
+            f.draw(canvas, p.text, (p.pos[0] - width // 2, p.pos[1] - p.age // 60 - 4 * (p.scale - 1)),
+                   p.colour, scale=p.scale, shadow=render.INK)
 
     def _draw_codex(self, canvas):
         """The Codex (F8): every technique the player has used or seen, in their own words."""
@@ -2232,7 +2414,7 @@ class ResultScene(Scene):
         if self.won:
             self.game.audio.set_music_state("battle_victory_sting")   # plays "victory"
         else:
-            self.game.audio.play("defeat")
+            self.game.audio.set_music_state("battle_defeat_sting")    # plays "defeat"
 
     def handle(self, event):
         if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:

@@ -78,7 +78,8 @@ def test_leaving_the_battle_stops_everything():
     set_hp(scene, 0.1)
     game.switch(ResultScene(game, scene.battle))
     assert game.audio.music is None and not game.audio.danger
-    assert game.audio.music_log[-1] == "stop"
+    # The music stops, then the defeat sting plays through the music system (prompt 12).
+    assert game.audio.music_log[-2:] == ["stop", "state battle_defeat_sting"]
 
 
 def test_the_tutorial_never_plays_the_danger_theme():

@@ -236,6 +236,10 @@ class QueryEditor:
         # Optional: text -> (faded text, advice), or None for the usual help. The tutorial uses
         # it to offer exactly as much of a lesson's query as the lesson allows.
         self.guide: Callable[[str], tuple[str, str] | None] | None = None
+        # Juice (engine/juice.py): the letter just written is wet ink for a moment, the quill
+        # leans the way the pen moves (1 writing, -1 erasing). (row, col, until) and (lean, until).
+        self.wet: tuple[int, int, int] | None = None
+        self.tilt: tuple[int, int] = (0, 0)
 
     # ------------------------------------------------------------ text
 
@@ -556,6 +560,36 @@ class QueryEditor:
     def word_before_cursor(self) -> str:
         return self._word_before_cursor()
 
+    def _visual_spot(self, row: int, col: int, topleft: tuple[int, int]) -> tuple[int, int] | None:
+        """Where logical (row, col) is drawn, or None when it is scrolled out of sight."""
+        lines, (cursor_line, _) = self.visual_lines()
+        first = max(0, cursor_line - self.visible_lines + 1)
+        for n, (r, start, text) in enumerate(lines):
+            if r == row and start <= col <= start + len(text):
+                if not first <= n < first + self.visible_lines:
+                    return None
+                return (topleft[0] + text_cells(text[:col - start]) * render.ADVANCE,
+                        topleft[1] + (n - first) * render.LINE_H)
+        return None
+
+    def keyword_spots(self, topleft: tuple[int, int], words: set[str]) -> list[tuple[str, pygame.Rect]]:
+        """Every keyword on the page, in reading order, with the rectangle it is drawn in (the
+        incantation lights them one by one). Words in strings do not count."""
+        import re
+        out = []
+        token = re.compile(r"'(?:[^']|'')*'?|--[^\n]*|\w+|\S")
+        for r, line in enumerate(self.lines):
+            for m in token.finditer(line):
+                word = m.group(0)
+                if not word[0].isalpha() or word.upper() not in words:
+                    continue
+                spot = self._visual_spot(r, m.start(), topleft)
+                if spot is not None:
+                    out.append((word.upper(), pygame.Rect(spot[0] - 1, spot[1] - 1,
+                                                          len(word) * render.ADVANCE + 1,
+                                                          render.GLYPH_H + 1)))
+        return out
+
     def draw(self, surface: pygame.Surface, topleft: tuple[int, int], time_ms: int,
              focused: bool = True) -> None:
         f = render.font()
@@ -575,6 +609,13 @@ class QueryEditor:
                 if style == "locked":       # strike-through: a rune Ada cannot read yet
                     x = x0 + i * render.ADVANCE
                     gfx.line(surface, render.RED, (x - 1, y + 2), (x + 3, y + 2))
+        if self.wet and time_ms < self.wet[2]:           # wet ink: the newest letter, bolder
+            row, col, _ = self.wet
+            spot = self._visual_spot(row, col, topleft)
+            if spot is not None and col < len(self.lines[row]):
+                char = self.lines[row][col]
+                f.draw(surface, char, (spot[0] + 1, spot[1]), render.NIGHT)
+                f.draw(surface, char, spot, render.INK)
         ghost = self.suggestion() if focused else ""
         advice = self.hint() if focused else ""
         cursor_col = self.cursor_cells()[1]                        # in cells, not characters
@@ -600,7 +641,12 @@ class QueryEditor:
                 ax, ay = (gx + render.ADVANCE, gy) if lines_left else \
                     (x0, gy + render.LINE_H)                         # no room: the next line
                 render.font().draw(surface, advice[:self.columns], (ax, ay), HINT_COLOUR)
-        if focused and (time_ms // 500) % 2 == 0:                     # blinking cursor
+        lean = self.tilt[0] if time_ms < self.tilt[1] else 0
+        if focused and (lean or (time_ms // 500) % 2 == 0):           # blinking cursor
             cx = x0 + cursor_col * render.ADVANCE - 1
             cy = y0 + (cursor_line - first) * render.LINE_H
-            gfx.line(surface, render.INK, (cx, cy - 1), (cx, cy + render.GLYPH_H - 1))
+            # The quill leans the way the pen moves: its top forward when writing, back when
+            # erasing; a small nib dot marks where the ink comes out.
+            gfx.line(surface, render.INK, (cx + lean, cy - 1), (cx, cy + render.GLYPH_H - 1))
+            if lean:
+                surface.set_at((cx + 2 * lean, cy - 2), render.VIOLET)

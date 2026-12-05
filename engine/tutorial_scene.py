@@ -292,7 +292,9 @@ class TutorialScene(BattleScene):
         self._update_visuals(dt)
         self._update_ada(dt)
         self._update_body(dt)
+        self.fx.motion = self.overlays.motion = self.game.settings.screen_shake
         self.fx.update(dt)
+        self.overlays.update(self.time)          # the typing smudges fade here too
         if self.beat is None and not self.beats:
             self._sync_shown()                   # refills and re-stuffing glide into view
         if not self.confirm_skip:
@@ -362,6 +364,7 @@ class TutorialScene(BattleScene):
         g.draw(canvas, self.time, focused=t.phase == "task" and not self.confirm_skip)
         self._draw_page_heat(canvas)
         self.fx.draw(canvas)
+        self.overlays.draw(canvas, self.time)
 
         self._draw_strip(canvas)
         self._draw_progress(canvas)
