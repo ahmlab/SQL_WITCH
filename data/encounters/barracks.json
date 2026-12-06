@@ -1,0 +1,26 @@
+{
+  "_comment": "Minor encounters on the road out of the Barracks of Echoes (GROUP BY, plan §5.3). Same fields as asteria.json, plus tables: each keeps its own small muster. rules: banner_shield (each company of at least quorum rows in muster divides her damage: damage / (1 + this x banners)), quorum. Text: encounter.<id>.name/.intro/.fled in data/i18n/en.json.",
+  "region": "barracks",
+  "encounters": [
+    {"id": "bone_swarm", "concept": "GROUP BY", "foe_id": 16, "level": 4, "rounds": 2,
+     "rules": {"banner_shield": 4.0, "quorum": 3},
+     "tables": {
+       "muster": {"columns": ["name", "company"],
+                  "rows": [["rib", "Ribs"], ["rib2", "Ribs"], ["rib3", "Ribs"],
+                           ["skull", "Skulls"], ["skull2", "Skulls"], ["skull3", "Skulls"],
+                           ["toe", "Toes"], ["toe2", "Toes"]]}},
+     "pattern": ["SELECT name FROM foe_spells WHERE foe_id = {foe_id} LIMIT 1",
+                 "SELECT name FROM foe_spells WHERE foe_id = {foe_id} ORDER BY power DESC LIMIT 1"],
+     "reward": {"coins": 5}},
+    {"id": "muster_roll", "concept": "GROUP BY", "foe_id": 17, "level": 4, "rounds": 2,
+     "rules": {"banner_shield": 4.0, "quorum": 3},
+     "tables": {
+       "muster": {"columns": ["name", "company"],
+                  "rows": [["Ada Fenn", "Lanterns"], ["Bo Fenn", "Lanterns"], ["Cy Fenn", "Lanterns"],
+                           ["Di Fenn", "Lanterns"], ["Ed Hale", "Ropes"], ["Flo Hale", "Ropes"],
+                           ["Gus Hale", "Ropes"], ["Hal Moor", "Spades"]]}},
+     "pattern": ["SELECT name FROM foe_spells WHERE foe_id = {foe_id} ORDER BY name LIMIT 1",
+                 "SELECT name FROM foe_spells WHERE foe_id = {foe_id} ORDER BY power DESC LIMIT 1"],
+     "reward": {"items": {"Healing Herb": 1}}}
+  ]
+}

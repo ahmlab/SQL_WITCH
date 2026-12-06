@@ -76,7 +76,8 @@
     "no_quarry": "My quarry! You moved my quarry! An architect without stone is just a man with a ruler.",
     "no_doubt": "You filled the whole sea at once? Every blank, remembered? ...Then there is nothing left to doubt.",
     "catalogue": "The Sorting Sage: An index? On every shelf? Then every order is already written down. I have nothing left to demand.",
-    "no_partner": "Una: Our moves... they have no partner. Ivo? Ivo, I cannot find you in the ledger."
+    "no_partner": "Una: Our moves... they have no partner. Ivo? Ivo, I cannot find you in the ledger.",
+    "sent_home": "Count Aggregor: A recruit... gone home? Every recruit? Then my count can only go down. ...That is a total. I hate totals."
   },
   "codex": {
     "unlocked": "Codex: {technique}",
@@ -359,7 +360,10 @@
     "out_of_order_any": "In no order: {foe} hides ({share}%).",
     "joined": "Joined on the code: {element} hits fully.",
     "unjoined": "Not {element}: the twins ward it ({share}%).",
-    "renumber": "The twins renumber today's code!"
+    "renumber": "The twins renumber today's code!",
+    "desert": "{name} deserts and goes home.",
+    "banner_falls": "The {company} banner falls!",
+    "banner_rises": "The {company} raise a banner!"
   },
   "panel": {
     "_help": "The battle screen's panels and buttons. Short: they sit in small boxes.",
@@ -888,6 +892,51 @@
         "2": "letters l LEFT JOIN replies r ON r.letter_id = l.id WHERE r.letter_id IS NULL."
       },
       "done": "Three letters, unanswered for years. One is Juno's own, to her father's company. She goes very quiet."
+    },
+    "barracks_gate": {
+      "title": "The Third Company",
+      "prompt": "Sergeant Bram blocks the gate: 'How many came home in the Third Company? Tell me, and you may pass.'",
+      "hint": {
+        "1": "Keep the rows of the Third Company that came home (home = 1), then count them.",
+        "2": "SELECT COUNT(*) FROM roll WHERE company = 'Third' AND home = 1."
+      },
+      "done": "Three. Bram opens the gate. 'Three. I always said three.'"
+    },
+    "barracks_memorial": {
+      "title": "The memorial",
+      "prompt": "Corporal Tess needs every company with how many came home, in order of company, the count named came_home.",
+      "hint": {
+        "1": "One answer per company: GROUP BY company, and COUNT(*) of the rows with home = 1.",
+        "2": "SELECT company, COUNT(*) AS came_home FROM roll WHERE home = 1 GROUP BY company ORDER BY company."
+      },
+      "done": "Tess counts it once, only once, and nods. The stonemason starts carving."
+    },
+    "barracks_cloze": {
+      "title": "The worn rule",
+      "prompt": "A query is carved over the barracks door, one word worn away. It names the companies that lost two or more.",
+      "hint": {
+        "1": "WHERE filters rows before the grouping. The word that filters the groups after it is another one.",
+        "2": "HAVING: it is WHERE for groups."
+      },
+      "done": "The Fourth. The carving glows, and Bram takes off his cap."
+    },
+    "barracks_late": {
+      "title": "Late home",
+      "prompt": "Lio asks: 'Which company was the last to come home? Its last soldier, I mean.'",
+      "hint": {
+        "1": "For each company, the latest year anyone returned: GROUP BY company with MAX(returned).",
+        "2": "... GROUP BY company ORDER BY MAX(returned) DESC LIMIT 1."
+      },
+      "done": "The Third, in 1716. Lio sits down on the wet steps and laughs and cries at once."
+    },
+    "barracks_vale": {
+      "title": "Captain Vale's soldiers",
+      "prompt": "Juno, very quietly: 'My father was Captain Vale. How many of his soldiers came home?'",
+      "hint": {
+        "1": "The roll knows companies, not captains. Join roll to companies on the company's name.",
+        "2": "... FROM roll r JOIN companies c ON c.name = r.company WHERE c.captain = 'Vale' AND r.home = 1."
+      },
+      "done": "Three, and one of them is Piers Vale. Juno reads the row twice, and then she reads every row."
     }
   },
   "encounter": {
@@ -921,6 +970,16 @@
       "name": "Lost Twin",
       "intro": "A Lost Twin searches its ledger for a partner. Most of its codes have none.",
       "fled": "It wanders off, still searching. Only the code in both ledgers has a partner: JOIN them."
+    },
+    "bone_swarm": {
+      "name": "Bone Swarm",
+      "intro": "A Bone Swarm rattles out of the mud. Every pile of three bones or more flies a little banner.",
+      "fled": "It rattles back into the mud. Count its piles with GROUP BY, and scatter the ones with three."
+    },
+    "muster_roll": {
+      "name": "Muster Ghost",
+      "intro": "A Muster Ghost reads its roll aloud. Each company it names stands behind it.",
+      "fled": "It fades, still reading. GROUP BY company, HAVING COUNT(*) >= 3: those are the ones to thin."
     }
   },
   "map": {
@@ -961,7 +1020,9 @@
       "library_1": "Books lie open in the grass, in no order at all.",
       "library_2": "Mrs Pell waits on the steps with an empty folder. Her deed is somewhere inside.",
       "archives_1": "A door split down the middle: one half painted teal, the other amber.",
-      "archives_2": "A sign in two hands: 'NAMES THIS WAY' and 'DATES THAT WAY'. Both arrows point at each other."
+      "archives_2": "A sign in two hands: 'NAMES THIS WAY' and 'DATES THAT WAY'. Both arrows point at each other.",
+      "barracks_1": "Rain. A gate, and families waiting at it, as they have for years.",
+      "barracks_2": "A memorial stone, every company carved on it, and no numbers yet."
     }
   },
   "automaton": {
@@ -1055,7 +1116,9 @@
       "filter_join": "JOIN type_chart pairs each spell's element with {foe}'s ({foe_defend}), so every row knows its multiplier; mp_cost <= {cap} keeps spells cheap enough to fit together.",
       "order_join": "ORDER BY s.power * c.multiplier DESC ranks by the damage that really lands (super effective counts double); LIMIT {count} stops at exactly what your MP and your page can hold.",
       "whim": "The Sorting Sage feels a page only in its own order, and its last query ended ORDER BY {whim}. This one ends the same way.",
-      "twins": "Only the element whose code is in both ledgers passes the twins. This page joins your spells to una_ledger and ivo_ledger, so it follows them even if they renumber."
+      "twins": "Only the element whose code is in both ledgers passes the twins. This page joins your spells to una_ledger and ivo_ledger, so it follows them even if they renumber.",
+      "disband": "GROUP BY company counts each company; HAVING COUNT(*) = {quorum} keeps the ones one soldier from falling. The subquery picks one soldier from each, and DELETE sends them home.",
+      "disband_one": "No company stands at exactly {quorum}, so the smallest banner is the cheapest: {need_rows} of its soldiers, picked by the subquery, go home."
     },
     "spoken_written": "The query is on your page: read it, then {button}.",
     "spoken_f5": "Press {button} to see the query.",
@@ -1065,7 +1128,9 @@
     "clutter_some": "{junk} rows of junk soak up your spells. A DELETE pays for every row it removes but only {rows} take effect, so clear {clear_rows} now, and only junk.",
     "finish": "{foe} has {foe_hp} HP left, and this volley does at least {sure} even on a weak roll. Finish the fight now: no heal needed.",
     "heal_danger": "{foe} has hit you for up to {danger} lately, and you have {hp_points} HP. One more hit could knock you down: heal first. {heal_spell} costs MP you have.",
-    "heal_item_danger": "{foe} has hit you for up to {danger} lately, and you have {hp_points} HP. One more hit could knock you down: the {heal_item} in your satchel heals, and reading its name uses it."
+    "heal_item_danger": "{foe} has hit you for up to {danger} lately, and you have {hp_points} HP. One more hit could knock you down: the {heal_item} in your satchel heals, and reading its name uses it.",
+    "disband": "{banners} banners shield the Count. Each company standing at exactly {quorum} falls after one deserter: send {edge_rows} home.",
+    "disband_one": "{banners} banners shield the Count. The {company} fall after {need_rows} deserters: the cheapest banner left."
   },
   "fx": {
     "codex_first": "Codex: {technique} (new)"

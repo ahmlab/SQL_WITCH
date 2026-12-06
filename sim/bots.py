@@ -99,6 +99,27 @@ class Bot:
             # A competent reader misses the subtlest slip (> for >=); an expert misses none.
             missed = draft.slip == "off_by_one" and self.heal_below < 0.5
             return draft.intended if draft.slip and not missed else draft.sql
+        if "banner_shield" in rules_:
+            # Count Aggregor: count the companies (GROUP BY company), and bring down the cheapest
+            # banners: a company of n soldiers falls after n - quorum + 1 deserters. As many as
+            # the page and her MP allow (2 MP a row), keeping enough MP to attack after.
+            q = rules_.get("quorum", 3)
+            counts = self._rows(battle, "SELECT company, COUNT(*) FROM muster GROUP BY company "
+                                        f"HAVING COUNT(*) >= {q} ORDER BY COUNT(*), company")
+            if len(counts) < 2:
+                return None
+            budget = min(battle.page_rows(), (state.ada.mp - 8) // 2)
+            names = []
+            for company, n in counts:
+                need = n - q + 1
+                if len(names) + need > budget:
+                    break
+                names += [r[0] for r in self._rows(
+                    battle, f"SELECT name FROM muster WHERE company = {quote([company])} "
+                            f"ORDER BY name LIMIT {need}")]
+            if names:
+                return f"DELETE FROM muster WHERE name IN ({quote(names)})"
+            return None
         if "fortress_shield" in rules_:
             s = state.summons
             if not s.get("locked"):

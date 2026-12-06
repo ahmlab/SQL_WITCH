@@ -20,7 +20,7 @@ from i18n import CATALOG
 from story.script import Line, ScriptRunner, get, plain
 
 INTRO = "intro"
-FLAGS = ("book", "slime", "knight", "sage", "twins")   # who stands on stage ([twins]: Una and Ivo)
+FLAGS = ("book", "slime", "knight", "sage", "twins", "count")   # who stands on stage
 
 
 def text_of(line: Line) -> str:

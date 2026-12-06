@@ -1,0 +1,27 @@
+{
+  "_comment": "Count Aggregor (Act 1, GROUP BY / HAVING): he counts forever and never says the total. muster holds his soldiers, one row each, by company. A company with at least quorum soldiers raises a banner: each banner shields him (spells do damage / (1 + banner_shield x banners)), and when he calls the roll his query is SELECT ... FROM muster JOIN company_spells ... GROUP BY company HAVING COUNT(*) >= quorum, so every banner casts its company's spell at the witch. She counts the companies (GROUP BY company, COUNT(*), HAVING) and makes one soldier desert from each company that stands exactly at quorum (DELETE FROM muster, data/writes.json: desert); he recruits from reserves to raise them again. Trick: a trigger on muster that sends every new recruit home. docs/GUARDIANS.md.",
+  "key": "count_aggregor",
+  "foe_id": 6,
+  "level": 4,
+  "region": "barracks",
+  "concept": "GROUP BY",
+  "signature": "GROUP BY",
+  "runes": ["GROUP BY", "HAVING", "JOIN", "INSERT"],
+  "ada_runes": ["LIMIT", "WHERE", "ORDER BY", "JOIN"],
+  "script": "act1",
+  "tables": {
+    "muster": {"columns": ["name", "company"],
+               "rows": [["Ash", "Pikes"], ["Birch", "Pikes"], ["Cole", "Pikes"], ["Kip", "Pikes"],
+                        ["Dara", "Bows"], ["Eli", "Bows"], ["Fenn", "Bows"], ["Gale", "Bows"],
+                        ["Hal", "Shields"], ["Ivy", "Shields"], ["Jory", "Shields"],
+                        ["Lark", "Drums"], ["Moss", "Drums"],
+                        ["Nell", "Horns"]]},
+    "reserves": {"columns": ["name", "company"],
+                 "rows": [["Orrin", "Drums"], ["Pip", "Drums"], ["Quin", "Horns"], ["Rhea", "Horns"],
+                          ["Sol", "Horns"], ["Tam", "Pikes"], ["Wren", "Shields"], ["Yara", "Bows"]]},
+    "company_spells": {"columns": ["company", "spell"],
+                       "rows": [["Pikes", "Pike Wall"], ["Bows", "Volley"], ["Shields", "Shield Bash"],
+                                ["Drums", "Drum Roll"], ["Horns", "Horn Blast"]]}
+  },
+  "rules": {"banner_shield": 0.6, "quorum": 3}
+}

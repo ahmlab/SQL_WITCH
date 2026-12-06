@@ -31,6 +31,10 @@
     "twin_archivists": {
       "Ether": 1,
       "Warding Charm": 1
+    },
+    "count_aggregor": {
+      "Healing Herb": 2,
+      "Ether": 1
     }
   },
   "coins": {
@@ -38,6 +42,7 @@
     "slime": 25,
     "knight": 40,
     "sorting_sage": 45,
-    "twin_archivists": 50
+    "twin_archivists": 50,
+    "count_aggregor": 55
   }
 }

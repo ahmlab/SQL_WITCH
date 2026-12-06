@@ -582,6 +582,45 @@ def draw_twin_archivists(canvas, centre, time: int, flash: bool, fainted: bool,
         gfx.rect(canvas, colour, (x + 11, y + 1, 3, 3))
 
 
+# ------------------------------------------------------------------ Act 1: Count Aggregor
+
+COMPANY_COLOURS = (render.RED, render.GOLD, render.SKY, render.MINT, render.LILAC)
+
+
+def draw_count_aggregor(canvas, centre, time: int, flash: bool, fainted: bool,
+                        companies: dict | None = None, quorum: int = 3) -> None:
+    """A tall, thin count in a grey greatcoat and a red sash, ticking a tally on a slate. Behind
+    him a pole for each company, with a tally mark per soldier; a company at quorum or more
+    flies its banner (it flaps), the others hang their pole bare."""
+    x, y = centre
+    companies = companies or {}
+    for i, (company, n) in enumerate(sorted(companies.items())[:5]):
+        px = x - 50 + i * 8
+        gfx.line(canvas, render.BARK, (px, y + 8), (px, y - 26), 1)             # the pole
+        for k in range(min(n, 6)):                                              # its tally
+            gfx.line(canvas, render.CREAM, (px + 2, y + 6 - k * 3), (px + 4, y + 6 - k * 3))
+        if n >= quorum:
+            flap = 1 if (time // 260 + i) % 2 else 0
+            gfx.polygon(canvas, COMPANY_COLOURS[i % len(COMPANY_COLOURS)],
+                        [(px + 1, y - 26), (px + 7, y - 24 + flap), (px + 1, y - 21)])
+    if fainted:
+        gfx.ellipse(canvas, render.SLATE, (x - 14, y + 16, 28, 6))
+        return
+    coat = render.WHITE if flash else render.SLATE
+    bob = 1 if (time // 500) % 2 else 0
+    gfx.polygon(canvas, coat, [(x - 9, y + 20), (x + 9, y + 20), (x + 6, y - 8 + bob),
+                               (x - 6, y - 8 + bob)])
+    gfx.line(canvas, render.RED, (x - 6, y - 6 + bob), (x + 7, y + 8 + bob), 2)   # the sash
+    gfx.circle(canvas, render.CREAM, (x, y - 13 + bob), 5)                        # a pale face
+    gfx.rect(canvas, render.INK, (x - 6, y - 21 + bob, 12, 4))                    # a bicorne
+    gfx.circle(canvas, render.INK, (x - 2, y - 13 + bob), 1)
+    gfx.circle(canvas, render.INK, (x + 2, y - 13 + bob), 1)
+    gfx.rect(canvas, render.INK, (x + 9, y - 2 + bob, 8, 10))                     # his slate
+    tick = (time // 300) % 5
+    for k in range(tick):
+        gfx.line(canvas, render.WHITE, (x + 10 + k, y + bob), (x + 10 + k, y + 5 + bob))
+
+
 # ------------------------------------------------------------------ Act 2: the Hoarder
 
 JUNK_COLOURS = (render.BARK, render.SLATE, render.LEATHER, render.SAND, render.AMBER)

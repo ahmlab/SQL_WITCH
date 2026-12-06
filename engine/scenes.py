@@ -797,6 +797,9 @@ class DialogueScene(Scene):
             if self.line.get("sage"):
                 scenery.draw_sorting_sage(canvas, (256, 92), self.time, False, False,
                                           "power DESC")
+            if self.line.get("count"):
+                scenery.draw_count_aggregor(canvas, (252, 92), self.time, False, False,
+                                            {"Bows": 4, "Pikes": 4, "Shields": 3, "Drums": 2})
             if self.line.get("twins"):
                 scenery.draw_twin_archivists(canvas, (252, 92), self.time, False, False,
                                              ["Nature"])
@@ -1212,6 +1215,10 @@ class BattleScene(Scene):
             elif kind == "unjoined":
                 self.say(t("battle.unjoined", element=event[1], share=event[2]), 1100, None,
                          "fizzle", speaker="Grimoire")
+            elif kind == "banner_falls":
+                self.say(t("battle.banner_falls", company=event[1]), 800, None, "deflect")
+            elif kind == "banner_rises":
+                self.say(t("battle.banner_rises", company=event[1]), 800, None, "ward_up")
             elif kind == "keepsake_lost":
                 self.say(t("battle.keepsake_lost", item=event[1], owner=event[2], amount=event[3]),
                          1200, self._hit("ada", event[3], False), "deflect")
@@ -2112,6 +2119,11 @@ class BattleScene(Scene):
         if self.key == "hoarder":
             scenery.draw_hoarder(canvas, self.foe_xy(), self.time, flash, fainted,
                                  state.summons.get("items", []))
+            return
+        if self.key == "count_aggregor":
+            scenery.draw_count_aggregor(canvas, self.foe_xy(), self.time, flash, fainted,
+                                        state.summons.get("companies", {}),
+                                        state.summons.get("quorum", 3))
             return
         if self.key == "twin_archivists":
             scenery.draw_twin_archivists(canvas, self.foe_xy(), self.time, flash, fainted,

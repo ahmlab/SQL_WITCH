@@ -61,6 +61,28 @@ their own small ledgers (`tables`): the Paired Wisps only feel the joined elemen
 the Lost Twin's ledger is mostly codes with no partner (shield 0.15). Juno Vale joins the
 Hearth after the twins (`data/hearth/hearth.json`), and Sam's fourth letter arrives.
 
+## Count Aggregor (GROUP BY / HAVING)
+
+He counts forever and never says the total. His soldiers are rows of `muster`, one per soldier,
+by company. A company with at least `quorum` soldiers (3) raises a banner; each banner shields
+him (spells do `1 / (1 + banner_shield x banners)` of their damage), and his roll call is a
+`GROUP BY company HAVING COUNT(*) >= 3` joined to `company_spells`, so every banner casts its
+company's spell at the witch. She counts the same way and sends soldiers home
+(`DELETE FROM muster`, the `desert` effect in `data/writes.json`, 2 MP a row): a company at
+exactly quorum falls after one deserter, a bigger one after more, so reading the counts tells her
+which banners are cheapest. He recruits from `reserves` to raise a banner again (to a company one
+short of quorum) or to cushion one (to a company at exactly quorum). The narration says when a
+banner falls or rises. His brain is a behaviour tree (`ai/count_aggregor.py`): mend when low,
+recruit while few banners stand, call the roll while one does, Final Tally, or count again.
+Balance (sim): competent about 70%, attack-only 0%, expert 95%. Trick: a trigger on `muster`
+that sends every recruit home (`sent_home`). Knobs: `banner_shield`, `quorum`, the muster and
+the reserves in `data/guardians/count_aggregor.json`, his HP and spells in the CSVs,
+`WANT_BANNERS` in the brain.
+
+Two minor encounters on the road out of the Barracks (`data/encounters/barracks.json`) carry
+their own small muster: the Bone Swarm's piles all stand at exactly three, the Muster Ghost has a
+company of four (two deserters). Sam's fifth letter arrives after the Count.
+
 ## The Gravedigger (INSERT)
 
 He raises the dead: every raise is `INSERT INTO minions ... SELECT ... FROM graves`. Each minion

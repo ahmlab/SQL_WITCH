@@ -12,7 +12,9 @@ against a Training Dummy, a battle against the **Asterisk Slime** (who teaches `
 **Sir Wherewell, Knight of the Filter** (who teaches `WHERE`), then the Scattered Library and
 the **Sorting Sage** (who teaches `ORDER BY`: it feels a page only in the order of its own last
 query), then the Twin Archives and the **Twin Archivists** (who teach `JOIN`: only the element
-their two ledgers agree on reaches them), with win/lose screens. The later guardians are playable with `--start <key>`.
+their two ledgers agree on reaches them), then the Barracks of Echoes and **Count Aggregor** (who
+teaches `GROUP BY` and `HAVING`: every company big enough flies a banner that shields him), with
+win/lose screens. The later guardians are playable with `--start <key>`.
 
 Both guardians are rule-based AIs (no machine learning): perception, a state machine written
 with `match`/`case`, goal-driven behaviour and steering behaviours. See

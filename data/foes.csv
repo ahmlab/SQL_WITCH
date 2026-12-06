@@ -5,6 +5,7 @@ id,name,hp,max_hp,mp,max_mp,element,weakness,speed
 # Act 1 guardians after the Keep (data/guardians/*.json).
 4,The Sorting Sage,640,640,45,45,Wind,Frost,4
 5,The Twin Archivists,730,730,50,50,Arcane,,4
+6,Count Aggregor,700,700,60,60,Shadow,Light,4
 # Minor encounters (data/encounters/*.json): small foes for one or two rounds.
 10,Ink Mites,110,110,10,10,Nature,Fire,2
 11,Grain Weevil,90,90,10,10,Earth,Frost,2
@@ -12,6 +13,8 @@ id,name,hp,max_hp,mp,max_mp,element,weakness,speed
 13,Shelf Imp,150,150,10,10,Earth,Frost,2
 14,Paired Wisps,130,130,10,10,Light,Shadow,3
 15,Lost Twin,160,160,10,10,Tide,Storm,2
+16,Bone Swarm,110,110,10,10,Shadow,Light,3
+17,Muster Ghost,130,130,10,10,Shadow,Light,2
 # Act 2 guardians (data/guardians/*.json).
 20,The Gravedigger,330,330,40,40,Shadow,Light,3
 21,The Cursed Scribe,320,320,40,40,Arcane,Shadow,4

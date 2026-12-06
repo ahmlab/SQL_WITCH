@@ -114,6 +114,8 @@ class Battle:
         self.unjoined = 0                      # pages that struck the twins unmatched
         self.renumbered = 0                    # times the twins renumbered the open code
         self.join_cast = False                 # did her last page join the ledgers itself?
+        self.deserted = 0                      # soldiers she sent home from the Count's muster
+        self.recruited = 0                     # times the Count recruited from his reserves
         self.careful = False                   # did she spare every keepsake so far?
         self.chart = rules.load_type_chart(self.conn)
         self.brain = brain if brain is not None else g.make_brain(self.conn)
@@ -221,6 +223,9 @@ class Battle:
         if "twin_ward" in self.fight_rules:
             self._perceive_ledgers()
             return
+        if "banner_shield" in self.fight_rules:
+            self._perceive_banners()
+            return
         if "decree_buff" in self.fight_rules:
             total = self._count("SELECT COUNT(*) FROM decrees")
             wrong = self._count("SELECT COUNT(*) FROM decrees d JOIN archive a "
@@ -281,6 +286,47 @@ class Battle:
         self.state.summons = {"open": list(open_), "joined": self.joined,
                               "join_cast": self.join_cast, "unjoined": self.unjoined,
                               "renumbered": self.renumbered}
+
+    # ------------------------------------------------------------ Count Aggregor
+
+    def companies(self) -> dict[str, int]:
+        """How many soldiers each company of the muster has: GROUP BY company, COUNT(*)."""
+        try:
+            rows = self.conn.execute("SELECT company, COUNT(*) FROM muster GROUP BY company "
+                                     "ORDER BY company").fetchall()
+        except Exception:
+            return {}
+        return {c: n for c, n in rows if isinstance(c, str)}
+
+    def _perceive_banners(self) -> None:
+        """Every company at quorum or more raises a banner, and each banner shields the Count."""
+        quorum = int(self.fight_rules.get("quorum", 3))
+        companies = self.companies()
+        banners = [c for c, n in companies.items() if n >= quorum]
+        try:
+            spare = dict(self.conn.execute(
+                "SELECT company, COUNT(*) FROM reserves WHERE name NOT IN "
+                "(SELECT name FROM muster) GROUP BY company").fetchall())
+        except Exception:
+            spare = {}
+        reserves = sum(spare.values())
+        self.state.summons = {"companies": companies, "banners": len(banners),
+                              "banner_names": banners,
+                              "edge": sum(1 for n in companies.values() if n == quorum),
+                              "reserves": reserves, "spare": spare, "quorum": quorum,
+                              "deserted": self.deserted,
+                              "recruited": self.recruited}
+        self.state.shield = 1 / (1 + self.fight_rules["banner_shield"] * len(banners))
+
+    def _banners_changed(self, before: list, report: CastReport) -> None:
+        """The banners that fell or rose since before, as lines after the cast."""
+        after = self.state.summons.get("banner_names", [])
+        for company in before:
+            if company not in after:
+                report.events.append(("banner_falls", company))
+        for company in after:
+            if company not in before:
+                report.events.append(("banner_rises", company))
 
     def _ledgers_after(self, sql: str, report: CastReport) -> None:
         """A page that struck the twins: did every spell match what the ledgers agree on?"""
@@ -544,6 +590,7 @@ class Battle:
         snap = self.world.snapshot(self.state)                 # the way back, taken first
         self.perceive_summons()
         wrong_before = self.state.summons.get("wrong", 0)
+        banners_before = list(self.state.summons.get("banner_names", []))
         drafted = self._automaton_before(sql) if (self.trial or self.last_draft) else None
         sorted_ = None
         if "disorder_shield" in self.fight_rules:
@@ -590,6 +637,11 @@ class Battle:
             if cleared:
                 self.careful = not any(e[4].get("keepsake") for e in cleared)
         self.perceive_summons()
+        if "banner_shield" in self.fight_rules:
+            self.deserted += sum(1 for e in report.events
+                                 if e[0] == "write_effect" and e[2] == "desert")
+            self.state.summons["deserted"] = self.deserted
+            self._banners_changed(banners_before, report)
         if report.overflow and self.encounter_rules:
             self._overflow_rules(report)
         if report.scry:
@@ -750,6 +802,7 @@ class Battle:
         self.last_round = None
         self.foe_turns += 1
         self.perceive_summons()
+        banners_before = list(self.state.summons.get("banner_names", []))
         hp_before = self.state.ada.hp
         snapshot = copy.deepcopy(self.state)                  # perceive: a copy it cannot change
         intent = self.brain.decide(snapshot, self.rng)        # decide
@@ -780,7 +833,11 @@ class Battle:
         if "fortress_shield" in self.fight_rules and not confused and \
                 report.kind == "transaction" and "INSERT INTO bricks" in sql:
             self.builds += 1
+        if "banner_shield" in self.fight_rules and not confused and "INSERT INTO muster" in sql:
+            self.recruited += 1
         self.perceive_summons()
+        if "banner_shield" in self.fight_rules:
+            self._banners_changed(banners_before, report)
         found = self.world.assess("foe", report=report)
         self._apply(found, report)
         self.foe_hits.append(max(0, hp_before - self.state.ada.hp))

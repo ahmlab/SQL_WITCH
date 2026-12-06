@@ -458,7 +458,7 @@ def test_low_hp_with_an_unused_herb_and_low_mp_with_an_unused_ether():
 def test_every_hint_node_the_data_names_exists():
     data = hints_module.settings()
     nodes = hints_module.get(data["script"]).nodes
-    pools = {"slime": 0, "knight": 0, "sorting_sage": 0, "twin_archivists": 0, "gravedigger": 0, "scribe": 0, "hoarder": 0, "chronomancer": 0, "architect": 0, "automaton": 0, "null": 0, "grimoire": 0}
+    pools = {"slime": 0, "knight": 0, "sorting_sage": 0, "twin_archivists": 0, "count_aggregor": 0, "gravedigger": 0, "scribe": 0, "hoarder": 0, "chronomancer": 0, "architect": 0, "automaton": 0, "null": 0, "grimoire": 0}
     shared = {"world", "heal", "ether", "overflow", "habit", "enemies", "items", "stuck"}
     for topic in data["topics"]:
         for step in topic["steps"]:
@@ -467,13 +467,14 @@ def test_every_hint_node_the_data_names_exists():
             if "{guardian}" not in step:
                 assert step in nodes
             elif topic["id"] in shared:          # every Act 1 guardian answers these
-                for guardian in ("slime", "knight", "sorting_sage", "twin_archivists"):
+                for guardian in ("slime", "knight", "sorting_sage", "twin_archivists",
+                                 "count_aggregor"):
                     assert step.replace("{guardian}", guardian) in nodes
             else:                                # a guardian's own topic: someone has it
                 assert any(step.replace("{guardian}", g) in nodes for g in pools)
     for node in nodes:
         pools[next(g for g in pools if node.startswith(g + "_"))] += 1
-    assert pools == {"slime": 10, "knight": 10, "sorting_sage": 9, "twin_archivists": 9, "gravedigger": 6, "scribe": 6, "hoarder": 6, "chronomancer": 6, "architect": 6, "automaton": 6, "null": 6, "grimoire": 33}
+    assert pools == {"slime": 10, "knight": 10, "sorting_sage": 9, "twin_archivists": 9, "count_aggregor": 9, "gravedigger": 6, "scribe": 6, "hoarder": 6, "chronomancer": 6, "architect": 6, "automaton": 6, "null": 6, "grimoire": 35}
 
 
 def test_the_battle_scene_speaks_a_hint_when_ada_is_stuck():

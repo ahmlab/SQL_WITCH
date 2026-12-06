@@ -148,6 +148,35 @@ Ivo: The same page again. If we renumber, will you even notice?
 == twin_archivists_stuck ==
 Una: Take your time. We have kept these ledgers for forty years.
 
+# ------------------------------------------------------------------ Count Aggregor (Act 1)
+
+== count_aggregor_banners ==
+Count Aggregor: Pikes, three. Bows, four. Shields, three. Every company of three or more flies a banner. Count them, if you can.
+
+== count_aggregor_enemies ==
+Count Aggregor: My weakness? One. My companies? Many. My total? I never say the total.
+
+== count_aggregor_items ==
+Count Aggregor: Your satchel: so many rows, and you have never once grouped them.
+
+== count_aggregor_heal ==
+Count Aggregor: One witch, hit points: few. Heal, or be counted.
+
+== count_aggregor_ether ==
+Count Aggregor: Mana: zero. Ethers in your satchel: at least one. I counted.
+
+== count_aggregor_world ==
+Count Aggregor: You changed my roll! Now I must count everything again. Twice.
+
+== count_aggregor_overflow ==
+Count Aggregor: More rows than your page can hold. Group them, and they fit.
+
+== count_aggregor_habit ==
+Count Aggregor: The same page, three times. I counted that too.
+
+== count_aggregor_stuck ==
+Count Aggregor: Take your time. I will count the rain while I wait.
+
 # ------------------------------------------------------------------ the Cursed Scribe (Act 2)
 
 == scribe_decrees ==
@@ -299,6 +328,12 @@ Grimoire: Only one element passes them: the one whose code is in both ledgers. L
 
 == grimoire_twins_shape ==
 Grimoire: Join them on the code: ... FROM una_ledger u {rune JOIN} ivo_ledger i ON i.code = u.code. The element left is the open one.
+
+== grimoire_banners_nudge ==
+Grimoire: Every company of three soldiers or more is a banner, and every banner shields him. Count the companies: GROUP BY company.
+
+== grimoire_banners_shape ==
+Grimoire: SELECT company, COUNT(*) FROM muster {rune GROUP BY} company {rune HAVING} COUNT(*) = 3. One deserter brings each of those down.
 
 == grimoire_decrees_nudge ==
 Grimoire: His strength is wrong facts. Compare decrees with the archive: every row that differs feeds him.

@@ -36,7 +36,7 @@ Grimoire: Ask the {color gold}slime{/color}.
 - **Stage directions** in square brackets, before a line (on its own line or at its start):
   `[scene office|void|glade|keep]` or any region with scenery in `data/scenery/` (`[scene
   library]`), `[sleep 0-3]` (how sleepy Ada is in the office), `[book]`,
-  `[slime]`, `[knight]`, `[sage]`, `[twins]` (who is on stage), `[sfx name]` (a sound from
+  `[slime]`, `[knight]`, `[sage]`, `[twins]`, `[count]` (who is on stage), `[sfx name]` (a sound from
   `assets/audio/sounds.json`), `[music name]` (a music state of `data/music.json`, such as
   `[music letter]`, or a theme of `sounds.json`; docs/MUSIC.md), `[portrait ada sad]` (a portrait and its
   emotion; the art goes in `assets/portraits/ada_sad.png`), `[shake]` (the screen trembles),

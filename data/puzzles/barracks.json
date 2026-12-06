@@ -1,0 +1,39 @@
+{
+  "_comment": "Practice in the Barracks of Echoes (GROUP BY, HAVING). Same rules as asteria.json. roll: one row per soldier of the old war (home: 1 came home, 0 did not; returned: the year they came back). companies: each company's captain. Text: practice.<id>.title, .prompt, .hint.1.., .done in data/i18n/en.json.",
+  "region": "barracks",
+  "tables": {
+    "roll": {"columns": ["name", "company", "home", "returned"],
+             "rows": [["Abel", "First", 1, 1712], ["Bryn", "First", 1, 1712], ["Cass", "First", 0, null],
+                      ["Dov", "Second", 1, 1712], ["Esme", "Second", 1, 1713], ["Finn", "Second", 1, 1712],
+                      ["Garth", "Second", 0, null], ["Hollis", "Third", 1, 1715], ["Iona", "Third", 1, 1714],
+                      ["Jago", "Third", 0, null], ["Kellan Lio", "Third", 1, 1716], ["Mara", "Fourth", 1, 1712],
+                      ["Ned", "Fourth", 0, null], ["Orla", "Fourth", 0, null], ["Piers Vale", "Fifth", 1, 1713],
+                      ["Quill", "Fifth", 1, 1713], ["Rosa", "Fifth", 1, 1712], ["Silas", "Fifth", 0, null]]},
+    "companies": {"columns": ["name", "captain"],
+                  "rows": [["First", "Hart"], ["Second", "Ostrow"], ["Third", "Penn"],
+                           ["Fourth", "Hart"], ["Fifth", "Vale"]]}
+  },
+  "puzzles": [
+    {"id": "barracks_gate", "kind": "riddle", "concept": "GROUP BY", "speaker": "Sergeant Bram", "tables": ["roll"],
+     "goal": {"type": "value"},
+     "reference": "SELECT COUNT(*) FROM roll WHERE company = 'Third' AND home = 1",
+     "draft": "SELECT * FROM roll WHERE company = 'Third'", "reward": {"coins": 4}},
+    {"id": "barracks_memorial", "kind": "request", "concept": "GROUP BY", "speaker": "Corporal Tess", "tables": ["roll"],
+     "goal": {"type": "sequence", "key": "came_home"},
+     "reference": "SELECT company, COUNT(*) AS came_home FROM roll WHERE home = 1 GROUP BY company ORDER BY company",
+     "draft": "SELECT company, name FROM roll WHERE home = 1 ORDER BY company", "reward": {"items": {"Healing Herb": 1}}},
+    {"id": "barracks_cloze", "kind": "cloze", "concept": "GROUP BY", "tables": ["roll"],
+     "goal": {"type": "set", "key": "company"},
+     "template": "SELECT company FROM roll WHERE home = 0 GROUP BY company ____ COUNT(*) >= 2",
+     "reference": "SELECT company FROM roll WHERE home = 0 GROUP BY company HAVING COUNT(*) >= 2",
+     "reward": {"coins": 3}},
+    {"id": "barracks_late", "kind": "quest", "concept": "GROUP BY", "speaker": "Lio", "tables": ["roll"],
+     "goal": {"type": "value"},
+     "reference": "SELECT company FROM roll GROUP BY company ORDER BY MAX(returned) DESC LIMIT 1",
+     "draft": "SELECT company, returned FROM roll ORDER BY returned DESC", "reward": {"coins": 6}},
+    {"id": "barracks_vale", "kind": "quest", "concept": "GROUP BY", "speaker": "Juno", "tables": ["roll", "companies"],
+     "goal": {"type": "value"},
+     "reference": "SELECT COUNT(*) FROM roll r JOIN companies c ON c.name = r.company WHERE c.captain = 'Vale' AND r.home = 1",
+     "draft": "SELECT * FROM companies", "reward": {"items": {"Ether": 1}}}
+  ]
+}

@@ -44,3 +44,27 @@ Ada: JOIN. Two halves of an answer, matched on what they share.
 == twin_archivists_defeat ==
 : {player.name}'s HP hits zero. The twins finally agree on something: the visitor has gone.
 Grimoire: Join una_ledger to ivo_ledger ON the code. Cast only spells of the element that comes back.
+
+# ------------------------------------------------------------------ the Barracks of Echoes
+
+== count_aggregor_intro ==
+[scene archives] [book] Grimoire: JOIN is yours. East of the Archives, in the rain, the Barracks of Echoes.
+[scene barracks] [book] : Rain on a parade ground. Families wait at the gate, as they have since the war ended.
+[scene barracks] [book] Sergeant Bram: The muster rolls are all here. Nobody can say how many came home from each company.
+[scene barracks] [book] Lio: I still set two plates. If I knew his company came home, I would know where to look.
+[scene barracks] [book] Corporal Tess: I counted them twice. I got two different numbers. Then I counted again.
+[scene barracks] [book] Juno Vale: My father marched with the Fifth. ...I do not want to hit anything today.
+[scene barracks] [book] [count] [sfx rune] Count Aggregor: One. Two. Three. Pikes, Bows, Shields. Every company of three or more flies my banner.
+[scene barracks] [book] [count] Count Aggregor: I count forever. I never say the total. Totals end things.
+[scene barracks] [book] [count] Grimoire: One row per soldier. GROUP BY company counts them together; HAVING keeps the companies big enough to fly a banner.
+
+== count_aggregor_victory ==
+: The rain stops. Count Aggregor lowers his last banner and, for the first time, says a total.
+Sergeant Bram: Every company, the right number, on the memorial. Read them out, Tess.
+Lio: The Third came home late. Late! His name is on the list.
+Juno Vale: The Fifth. ...He is on it. He came home. Nobody ever told me how to read it.
+Ada: GROUP BY. Many rows, one answer each. HAVING asks which answers count.
+
+== count_aggregor_defeat ==
+: {player.name}'s HP hits zero. The Count adds one more to a total he will never say.
+Grimoire: Count his companies: GROUP BY company, HAVING COUNT(*) = 3. One deserter from each brings its banner down.

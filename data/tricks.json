@@ -10,6 +10,7 @@
     {"id": "no_quarry", "pattern": "architect_quarry_gone", "line_key": "trick.no_quarry", "speaker": "foe", "reward": {"codex": "trickster", "achievement": "no_quarry"}},
     {"id": "catalogue", "pattern": "index_on_spells", "line_key": "trick.catalogue", "speaker": "foe", "reward": {"codex": "trickster", "achievement": "catalogue"}},
     {"id": "no_partner", "pattern": "twin_moves_unmatched", "line_key": "trick.no_partner", "speaker": "foe", "reward": {"codex": "trickster", "achievement": "no_partner"}},
+    {"id": "sent_home", "pattern": "trigger_on_muster", "line_key": "trick.sent_home", "speaker": "foe", "reward": {"codex": "trickster", "achievement": "sent_home"}},
     {"id": "no_doubt", "pattern": "null_sea_filled", "line_key": "trick.no_doubt", "speaker": "foe", "reward": {"codex": "trickster", "achievement": "no_doubt"}}
   ],
   "_future": "Patterns for later guardians: rollback_foe_turn (the Chronomancer's own turn)."

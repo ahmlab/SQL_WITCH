@@ -349,6 +349,17 @@ def _trigger_on_minions(world: World, actor: str, report) -> bool:
         return False
 
 
+def _trigger_on_muster(world: World, actor: str, report) -> bool:
+    """Count Aggregor recruited into a muster the witch had trapped with a trigger."""
+    if actor != "foe" or report is None or "INSERT INTO muster" not in (report.sql or ""):
+        return False
+    try:
+        return world.conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'trigger' "
+                                  "AND tbl_name = 'muster'").fetchone() is not None
+    except sqlite3.Error:
+        return False
+
+
 def _scribe_notes_gone(world: World, actor: str, report) -> bool:
     """The Cursed Scribe tried to copy a forgery back and his notes were empty or gone."""
     if actor != "foe" or report is None or "scribe_notes" not in (report.sql or ""):
@@ -429,4 +440,5 @@ RECOGNISERS = {"foe_reads_player_view": _foe_reads_player_view,
                "architect_quarry_gone": _architect_quarry_gone,
                "null_sea_filled": _null_sea_filled,
                "index_on_spells": _index_on_spells,
-               "twin_moves_unmatched": _twin_moves_unmatched}
+               "twin_moves_unmatched": _twin_moves_unmatched,
+               "trigger_on_muster": _trigger_on_muster}

@@ -34,6 +34,15 @@ foe_id,name,element,power,mp_cost,kind
 5,Twin Verdict,Arcane,36,8,attack
 5,Footnote Mend,Arcane,41,7,heal
 5,Shared Shelf,Arcane,24,5,ward
+# Count Aggregor: each company that musters a banner (COUNT(*) >= quorum in muster) casts its own
+# spell when he calls the roll: his query is a GROUP BY ... HAVING (data/guardians/count_aggregor.json).
+6,Pike Wall,Shadow,16,2,attack
+6,Volley,Shadow,18,2,attack
+6,Shield Bash,Shadow,14,2,attack
+6,Drum Roll,Shadow,16,2,attack
+6,Horn Blast,Shadow,19,2,attack
+6,Final Tally,Shadow,38,6,attack
+6,Roll Call,Shadow,58,7,heal
 # Ink Mites: they drink spilled ink (data/encounters/asteria.json: overflow heals them).
 10,Blot Bite,Nature,6,2,attack
 10,Smudge,Nature,5,2,attack
@@ -51,6 +60,12 @@ foe_id,name,element,power,mp_cost,kind
 # Lost Twin: it looks for its partner's code in a ledger that does not have it (a LEFT JOIN).
 15,Lonely Splash,Tide,9,2,attack
 15,Searching Wave,Tide,7,2,attack
+# Bone Swarm: every pile of bones with three or more bones is a banner that shields it.
+16,Rattle,Shadow,9,2,attack
+16,Bone Rain,Shadow,12,3,attack
+# Muster Ghost: it reads its roll aloud; a bigger company takes more deserters to fall.
+17,Roll Echo,Shadow,10,2,attack
+17,Cold Salute,Shadow,8,2,attack
 # The Gravedigger: his real power is in his minions (INSERT INTO minions ... SELECT ... FROM graves).
 20,Grave Dust,Shadow,10,3,attack
 20,Shovel Swing,Shadow,18,6,attack

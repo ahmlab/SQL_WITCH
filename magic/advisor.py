@@ -146,6 +146,7 @@ def facts(battle) -> dict:
     # for more rows than the page holds or the MP pays for (data/writes.json: 2 MP a row).
     f["clear_rows"] = max(0, min(f["rows"], f["junk"], ada.mp // 2))
     f["fix_rows"] = max(0, min(f["rows"], f["wrong"], ada.mp // 2))
+    f.update(_banners(battle, f))
     left = _rows(conn, "SELECT COUNT(*) FROM villagers WHERE name NOT IN (SELECT name FROM allies)")
     f["villagers_left"] = left[0][0] if left else 0
     f["summon_rows"] = max(1, min(2, f["villagers_left"], f["rows"]))
@@ -292,6 +293,28 @@ def attack(battle, spells=None) -> dict:
             "super_effective": bool(strong), "foe_defend": defend,
             "spells": ", ".join(r[0] for r in rows), "count": len(rows), "cap": cap,
             "cost": sum(r[3] for r in rows), "damage": round(damage)}
+
+
+def _banners(battle, f: dict) -> dict:
+    """Count Aggregor's banners: how many deserters bring down the cheapest ones. Every
+    company standing exactly at quorum falls after one (edge_rows of them, as many as the page
+    and her MP allow while keeping enough to attack); otherwise the smallest banner company
+    falls after need_rows."""
+    rules_ = getattr(battle, "fight_rules", {}) or {}
+    s = battle.state.summons
+    out = {"aggregor": "banner_shield" in rules_, "banners": s.get("banners", 0),
+           "quorum": rules_.get("quorum", 3), "edge_rows": 0, "need_rows": 0, "company": None}
+    if not out["aggregor"]:
+        return out
+    budget = max(0, min(f["rows"], (f["mp"] - max(1, f["cheapest_attack"])) // 2))
+    out["edge_rows"] = min(budget, s.get("edge", 0))
+    standing = sorted((n, c) for c, n in s.get("companies", {}).items() if n >= out["quorum"])
+    if standing:
+        n, company = standing[0]
+        need = n - out["quorum"] + 1
+        if need <= budget:
+            out["need_rows"], out["company"] = need, company
+    return out
 
 
 def _open_elements(battle) -> list[str]:
