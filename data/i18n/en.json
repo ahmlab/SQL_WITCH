@@ -887,7 +887,7 @@
         "1": "A LEFT JOIN keeps every letter, and gives NULL where no reply matches.",
         "2": "letters l LEFT JOIN replies r ON r.letter_id = l.id WHERE r.letter_id IS NULL."
       },
-      "done": "Three letters, unanswered for years. One is Juno's own, about the recipe. She goes very quiet."
+      "done": "Three letters, unanswered for years. One is Juno's own, to her father's company. She goes very quiet."
     }
   },
   "encounter": {

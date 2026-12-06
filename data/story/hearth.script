@@ -44,8 +44,8 @@ Juno Vale: You yawned in the middle of my best story. Bed. The story keeps.
 <<elif ate>>
 Juno Vale: Not bad! It needs salt. Everything needs salt. Except the archives, they were salty enough.
 <<else>>
-Juno Vale: Una had the names and Ivo had the dates, and neither would speak to the other. Forty years!
-Juno Vale: One column each, and it took a witch to say ON. I am coming with you. Somebody has to write this down.
+Juno Vale: My mother runs the canteen at the Archives. She sent soup. She sends soup everywhere.
+Juno Vale: You read first and hit later. I hit first. We will see who is right. You are. Do not tell anyone.
 <<endif>>
 
 == juno_leave ==

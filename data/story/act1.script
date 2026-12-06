@@ -29,7 +29,7 @@ Grimoire: Read its last query. Whatever it ends with, ORDER BY that, in the same
 [scene library] [book] Grimoire: ORDER BY is yours. North of the Library, behind a split door, the Twin Archives.
 [scene archives] [book] : Two desks back to back. Two ledgers. Two old archivists who have not spoken in forty years.
 [scene archives] [book] Grandpa Teodor: My grandchildren. Una kept the names, Ivo kept the dates, and they quarrelled over a comma.
-[scene archives] [book] Juno Vale: HELLO! Sorry. Hello. I am Juno, I write things down, and nobody here will tell me who wrote my great-gran's recipe!
+[scene archives] [book] Juno Vale: HELLO! Sorry. Hello. Juno Vale, duellist. These two beat me last spring, and I am here for my rematch!
 [scene archives] [book] [twins] [sfx rune] Una: A visitor. Ivo will not help you. Ivo never helps.
 [scene archives] [book] [twins] Ivo: Una has half of every answer. Half an answer is a wrong answer.
 [scene archives] [book] [twins] Una: Only one element opens our door today. My ledger has the codes. His has the one that is open.
@@ -38,7 +38,7 @@ Grimoire: Read its last query. Whatever it ends with, ORDER BY that, in the same
 == twin_archivists_victory ==
 : Una and Ivo look up from their ledgers, at each other, for the first time in forty years.
 Grandpa Teodor: The same code, in both books. You only had to put them side by side.
-Juno Vale: I am writing ALL of this down. And I am coming with you.
+Juno Vale: You beat them by READING? ...Fine. I am coming with you. Someone has to do the hitting.
 Ada: JOIN. Two halves of an answer, matched on what they share.
 
 == twin_archivists_defeat ==
