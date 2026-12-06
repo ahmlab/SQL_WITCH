@@ -397,6 +397,15 @@ def _null_sea_filled(world: World, actor: str, report) -> bool:
     return not report.rows
 
 
+def _index_on_spells(world: World, actor: str, report) -> bool:
+    """The witch catalogued the shelves the Sorting Sage guards: an index on spells answers
+    every whim it could have."""
+    if actor != "player" or report is None or "disorder_shield" not in world.state.rules:
+        return False
+    from magic.shelves import catalogued
+    return catalogued(world.conn)
+
+
 RECOGNISERS = {"foe_reads_player_view": _foe_reads_player_view,
                "player_reads_foe_query": _player_reads_foe_query,
                "trigger_on_minions": _trigger_on_minions,
@@ -404,4 +413,5 @@ RECOGNISERS = {"foe_reads_player_view": _foe_reads_player_view,
                "hoarder_heap_gone": _hoarder_heap_gone,
                "trigger_on_clock": _trigger_on_clock,
                "architect_quarry_gone": _architect_quarry_gone,
-               "null_sea_filled": _null_sea_filled}
+               "null_sea_filled": _null_sea_filled,
+               "index_on_spells": _index_on_spells}

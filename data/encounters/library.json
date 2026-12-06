@@ -1,0 +1,16 @@
+{
+  "_comment": "Minor encounters on the road out of the Scattered Library (ORDER BY, plan §5.3). Same fields as asteria.json. rules: disorder_shield (a page that is not sorted as whim asks hits for this share of its power: 0, the foe hides from it entirely), whim ('any': any ORDER BY at all; or a column and a direction, 'name ASC'). magic/shelves.py reads the query's ORDER BY. Text: encounter.<id>.name/.intro/.fled in data/i18n/en.json.",
+  "region": "library",
+  "encounters": [
+    {"id": "hiding_moth", "concept": "ORDER BY", "foe_id": 12, "level": 3, "rounds": 2,
+     "rules": {"disorder_shield": 0.0, "whim": "any"},
+     "pattern": ["SELECT name FROM foe_spells WHERE foe_id = {foe_id} LIMIT 1",
+                 "SELECT name FROM foe_spells WHERE foe_id = {foe_id} ORDER BY power DESC LIMIT 1"],
+     "reward": {"coins": 4}},
+    {"id": "shelf_imp", "concept": "ORDER BY", "foe_id": 13, "level": 3, "rounds": 2,
+     "rules": {"disorder_shield": 0.15, "whim": "name ASC"},
+     "pattern": ["SELECT name FROM foe_spells WHERE foe_id = {foe_id} ORDER BY name LIMIT 1",
+                 "SELECT name FROM foe_spells WHERE foe_id = {foe_id} ORDER BY name DESC LIMIT 1"],
+     "reward": {"items": {"Ether": 1}}}
+  ]
+}

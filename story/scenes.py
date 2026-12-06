@@ -20,7 +20,7 @@ from i18n import CATALOG
 from story.script import Line, ScriptRunner, get, plain
 
 INTRO = "intro"
-FLAGS = ("book", "slime", "knight")
+FLAGS = ("book", "slime", "knight", "sage")   # who stands on stage: [sage] the Sorting Sage
 
 
 def text_of(line: Line) -> str:
@@ -74,10 +74,23 @@ def _said(line: dict) -> str:
     return f"{line['speaker']}: {line['text']}" if line["speaker"] else line["text"]
 
 
+OUTCOMES = ("_victory", "_defeat", "_confused")    # a guardian's own result-screen lines
+STORY_SCRIPTS = ("act1", "act2", "act3")             # where later guardians keep theirs
+
+
 def legacy() -> dict:
-    """The old data/dialogue.json, rebuilt from the script (scenes keep only_before lines)."""
+    """The old data/dialogue.json, rebuilt from the script (scenes keep only_before lines),
+    plus every later guardian's own result lines (<key>_victory ... in its act's script)."""
     script = get(INTRO)
     out: dict = {}
+    for name in STORY_SCRIPTS:
+        try:
+            later = get(name)
+        except (FileNotFoundError, OSError):
+            continue
+        for node in later.nodes:
+            if node.endswith(OUTCOMES):
+                out[node] = [_said(line) for line in scene_lines(node, script=name)]
     for node in script.nodes:
         if node.endswith("intro"):
             # Without variables both branches of <<if next == ...>> are false: list every line

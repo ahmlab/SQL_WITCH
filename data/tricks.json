@@ -8,7 +8,8 @@
     {"id": "empty_heap", "pattern": "hoarder_heap_gone", "line_key": "trick.empty_heap", "speaker": "foe", "reward": {"codex": "trickster", "achievement": "empty_heap"}},
     {"id": "frozen_clock", "pattern": "trigger_on_clock", "line_key": "trick.frozen_clock", "speaker": "foe", "reward": {"codex": "trickster", "achievement": "frozen_clock"}},
     {"id": "no_quarry", "pattern": "architect_quarry_gone", "line_key": "trick.no_quarry", "speaker": "foe", "reward": {"codex": "trickster", "achievement": "no_quarry"}},
+    {"id": "catalogue", "pattern": "index_on_spells", "line_key": "trick.catalogue", "speaker": "foe", "reward": {"codex": "trickster", "achievement": "catalogue"}},
     {"id": "no_doubt", "pattern": "null_sea_filled", "line_key": "trick.no_doubt", "speaker": "foe", "reward": {"codex": "trickster", "achievement": "no_doubt"}}
   ],
-  "_future": "Patterns for later guardians: index_beats_shuffle (the Sorting Sage), rollback_foe_turn."
+  "_future": "Patterns for later guardians: rollback_foe_turn (the Chronomancer's own turn)."
 }

@@ -19,11 +19,26 @@ foe_id,name,element,power,mp_cost,kind
 2,Dispelling Cut,Tide,0,4,dispel
 # Sir Wherewell's Aegis (data/pressure.json): power = rounds every spell bounces off.
 2,Oath of Stone,Arcane,4,5,aegis
+# The Sorting Sage: its whim is the ORDER BY of its last query, and each order picks a different
+# spell (power DESC: Index Storm; power ASC: Paper Cut; mp_cost ASC: Footnote Flurry; name ASC:
+# Bookend Slam). data/guardians/sorting_sage.json.
+4,Paper Cut,Wind,15,3,attack
+4,Footnote Flurry,Wind,20,2,attack
+4,Bookend Slam,Earth,30,6,attack
+4,Index Storm,Wind,42,9,attack
+4,Hush,Wind,22,4,ward
+4,Rebinding,Wind,38,7,heal
 # Ink Mites: they drink spilled ink (data/encounters/asteria.json: overflow heals them).
 10,Blot Bite,Nature,6,2,attack
 10,Smudge,Nature,5,2,attack
 # Grain Weevil: it gnaws whatever falls off the page (overflow hurts the witch).
 11,Husk Spit,Earth,7,2,attack
+# Hiding Moth: it hides from a page in no order (data/encounters/library.json).
+12,Dust Wing,Wind,8,2,attack
+12,Lamp Dive,Wind,12,3,attack
+# Shelf Imp: it only respects alphabetical order (name ASC).
+13,Book Toss,Earth,9,2,attack
+13,Shelf Kick,Earth,7,2,attack
 # The Gravedigger: his real power is in his minions (INSERT INTO minions ... SELECT ... FROM graves).
 20,Grave Dust,Shadow,10,3,attack
 20,Shovel Swing,Shadow,18,6,attack

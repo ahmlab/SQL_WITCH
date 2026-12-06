@@ -74,7 +74,8 @@
     "empty_heap": "My heap... is empty? There is nothing left to keep. ...It feels lighter.",
     "frozen_clock": "A trigger on my clock? Every hour I change, changes back. ...You froze time. I am impressed. And furious.",
     "no_quarry": "My quarry! You moved my quarry! An architect without stone is just a man with a ruler.",
-    "no_doubt": "You filled the whole sea at once? Every blank, remembered? ...Then there is nothing left to doubt."
+    "no_doubt": "You filled the whole sea at once? Every blank, remembered? ...Then there is nothing left to doubt.",
+    "catalogue": "The Sorting Sage: An index? On every shelf? Then every order is already written down. I have nothing left to demand."
   },
   "codex": {
     "unlocked": "Codex: {technique}",
@@ -350,7 +351,11 @@
     "delete_without_where": "A DELETE without a WHERE. The page saved most of it.",
     "paradox": "Paradox! {foe} is caught in time: {damage}",
     "paradox_weak": "True hours, but no MP to hold them.",
-    "tripped": "{foe} trips on your UNIQUE rule!"
+    "tripped": "{foe} trips on your UNIQUE rule!",
+    "in_order": "Sorted its way: the Sage feels it all.",
+    "in_order_any": "Sorted: {foe} cannot hide.",
+    "out_of_order": "Not ORDER BY {whim}: {share}% power.",
+    "out_of_order_any": "In no order: {foe} hides ({share}%)."
   },
   "panel": {
     "_help": "The battle screen's panels and buttons. Short: they sit in small boxes.",
@@ -780,7 +785,61 @@
     "tricks": "Trickster goals (hidden until found)",
     "trick_hidden": "??? Break a guardian in a clever way.",
     "board_keys": "UP/DOWN choose   ENTER try   ESC back",
-    "tricks_count": "Trickster goals: {found} of {total} found (hidden until found)"
+    "tricks_count": "Trickster goals: {found} of {total} found (hidden until found)",
+    "library_shelves": {
+      "title": "The oldest deed",
+      "prompt": "Mrs Pell needs the oldest deed in the library before the bank opens. Which shelf is it on?",
+      "hint": {
+        "1": "Oldest means the smallest year. Put the deeds in order of year, then keep only the first.",
+        "2": "SELECT shelf FROM deeds, ordered by year, cut after one row."
+      },
+      "done": "Shelf C4. Mrs Pell runs to it with her folder."
+    },
+    "library_pell": {
+      "title": "The Pell papers",
+      "prompt": "Mrs Pell wants every deed of the Pell family, the oldest first, to show the bank the whole story of the house.",
+      "hint": {
+        "1": "Only the deeds whose owner is Pell, and then the order: by year, oldest first.",
+        "2": "WHERE owner = 'Pell', then ORDER BY year."
+      },
+      "done": "1312, 1460, 1519. The bank clerk reads them twice and closes his ledger."
+    },
+    "library_newest": {
+      "title": "The newest law",
+      "prompt": "Sage Orla taps the gate: \"Tell me the newest law in this library, and you may pass.\"",
+      "hint": {
+        "1": "Newest means the largest year. Turn the order around.",
+        "2": "ORDER BY year DESC, and keep one row."
+      },
+      "done": "The Quiet Reading Law, 1731. \"Of course it is,\" whispers Orla."
+    },
+    "library_cloze": {
+      "title": "The carved catalogue",
+      "prompt": "A query is carved over the law shelf, with one word worn away. It should show the three newest laws.",
+      "hint": {
+        "1": "Without the missing word, the oldest laws come first.",
+        "2": "The word that turns an order around: DESC."
+      },
+      "done": "The carving glows. The three newest laws slide forward on the shelf."
+    },
+    "library_cats": {
+      "title": "Dex's cats",
+      "prompt": "Dex alphabetised the cats, and the cats objected. The eldest cat goes first: list them oldest first.",
+      "hint": {
+        "1": "Alphabetical is ORDER BY name. The cats want ORDER BY age, but which way round?",
+        "2": "Oldest first means the biggest age first: DESC."
+      },
+      "done": "Pudding, fifteen, leads the procession. Dex takes notes."
+    },
+    "library_catalogue": {
+      "title": "The new catalogue",
+      "prompt": "Sage Orla wants the new catalogue: every book sorted by author, and each author's books from the oldest to the newest.",
+      "hint": {
+        "1": "ORDER BY can take two columns: the second sorts the books the first leaves tied.",
+        "2": "ORDER BY author, year."
+      },
+      "done": "The catalogue is copied out in Orla's best hand, and pinned by the door."
+    }
   },
   "encounter": {
     "ink_mites": {
@@ -793,7 +852,17 @@
     },
     "win": "Cleared. Precise ink, nothing spilled.",
     "fled": "It scatters into the grass. Next time, fewer rows.",
-    "lost": "You stumble back to the road, tired but whole."
+    "lost": "You stumble back to the road, tired but whole.",
+    "hiding_moth": {
+      "name": "Hiding Moth",
+      "intro": "A Hiding Moth flutters between the shelves. A page in no order, and it vanishes into the margins.",
+      "fled": "It folds its wings between two pages. Next time, sort the page: any ORDER BY will do."
+    },
+    "shelf_imp": {
+      "name": "Shelf Imp",
+      "intro": "A Shelf Imp blocks the aisle, hugging its books. It only respects alphabetical order.",
+      "fled": "It scampers off, laughing. A to Z, it says: ORDER BY name."
+    }
   },
   "map": {
     "title": "THE ROAD",
@@ -830,7 +899,8 @@
       "asteria_2": "A farmer waves from a field nobody has read. Her cart never comes.",
       "keep_1": "A signpost: THE FILTER KEEP. Only the relevant may pass.",
       "keep_2": "Refugees wait by the road with their papers. Some have waited for days.",
-      "library_1": "Books lie open in the grass, in no order at all."
+      "library_1": "Books lie open in the grass, in no order at all.",
+      "library_2": "Mrs Pell waits on the steps with an empty folder. Her deed is somewhere inside."
     }
   },
   "automaton": {
@@ -922,7 +992,8 @@
       "order_cost": "ORDER BY mp_cost puts the cheapest first, so more fit; LIMIT {count} stops at exactly what your MP and your page can hold.",
       "filter_not_in": "element NOT IN ({resisted}) leaves out what {foe} resists, kind = 'attack' keeps attacks, mp_cost <= {cap} only spells cheap enough to fit together.",
       "filter_join": "JOIN type_chart pairs each spell's element with {foe}'s ({foe_defend}), so every row knows its multiplier; mp_cost <= {cap} keeps spells cheap enough to fit together.",
-      "order_join": "ORDER BY s.power * c.multiplier DESC ranks by the damage that really lands (super effective counts double); LIMIT {count} stops at exactly what your MP and your page can hold."
+      "order_join": "ORDER BY s.power * c.multiplier DESC ranks by the damage that really lands (super effective counts double); LIMIT {count} stops at exactly what your MP and your page can hold.",
+      "whim": "The Sorting Sage feels a page only in its own order, and its last query ended ORDER BY {whim}. This one ends the same way."
     },
     "spoken_written": "The query is on your page: read it, then {button}.",
     "spoken_f5": "Press {button} to see the query.",

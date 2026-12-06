@@ -145,7 +145,7 @@ class HintDirector:
             "items": context.get("items", 0),
             "minions": context.get("minions", 0), "allies": context.get("allies", 0),
             "wrong": context.get("wrong", 0), "clutter": context.get("clutter", 0),
-            "fortress": context.get("fortress", 0),
+            "fortress": context.get("fortress", 0), "unordered": context.get("unordered", 0),
             "guardian": self.guardian,
         }
 
@@ -243,7 +243,8 @@ def context_of(battle) -> dict:
             "aegis": state.foe.aegis, "items": every,
             "minions": state.summons.get("minions", 0), "allies": len(state.allies),
             "wrong": state.summons.get("wrong", 0), "clutter": state.summons.get("clutter", 0),
-            "fortress": state.summons.get("rows", 0) if state.rules.get("fortress_shield") else 0}
+            "fortress": state.summons.get("rows", 0) if state.rules.get("fortress_shield") else 0,
+            "unordered": state.summons.get("unordered", 0)}
 
 
 def all_keys() -> dict[str, str]:

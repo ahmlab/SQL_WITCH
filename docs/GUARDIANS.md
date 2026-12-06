@@ -1,7 +1,8 @@
 # Guardians from data
 
-Act 2 and 3 guardians are defined in `data/guardians/<key>.json` (prompt 09), with their brain
-and SQL style in `ai/<key>.py`. A guardian file holds:
+Every guardian after Sir Wherewell (the rest of Act 1, Acts 2 and 3) is defined in
+`data/guardians/<key>.json` (prompt 09), with its brain and SQL style in `ai/<key>.py`. A guardian
+file holds:
 
 - `foe_id`: its row in `data/foes.csv` (HP, MP, element, weakness) and spells in `data/foe_spells.csv`;
 - `level`: the protagonist's level in the fight (`data/levels.csv`);
@@ -14,7 +15,29 @@ and SQL style in `ai/<key>.py`. A guardian file holds:
 Its hint lines are nodes `<key>_<topic>` in `data/story/hints.script`; its reactions are in
 `data/reactions.json`, its tricks in `data/tricks.json`, its concept in `data/concepts.json`.
 These guardians are playable with `python main.py --start <key>` and in the simulator; they join
-the story's road when their regions are built (`data/regions.json`).
+the story's road when their regions are built (`data/regions.json`) and their key is in `ORDER`
+(`ai/roster.py`). Their arrival, victory and defeat lines are nodes `<key>_intro`,
+`<key>_victory` and `<key>_defeat` in their act's script (`data/story/act1.script`, ...).
+
+## The Sorting Sage (ORDER BY)
+
+The Sage sorts everything by whatever pleases it that day, and its whim is the ORDER BY of its
+own last query: the player reads it in the foe's book. A page that reaches it sorted its way
+(the same first column and the same direction, read from the query by `magic/shelves.py`) hits
+fully; any other page hits for `disorder_shield` of its power (0.35). The narration says which
+("Not ORDER BY power ASC: 35% power"). Each of its whims also picks a different spell from its
+own book (power DESC its strongest, power ASC its weakest, mp_cost ASC its cheapest, name ASC
+the first in the alphabet), so its own queries show what ORDER BY plus LIMIT 1 does. Its brain
+is utility + softmax (`ai/sorting_sage.py`): when the witch obeys a whim, that whim loses
+`BORED` utility and the Sage changes its mind, so she must keep reading. Balance (sim):
+competent about 71%, attack-only 0%, expert 97%. Trick: a catalogue, any `CREATE INDEX` on
+`spells`, answers every whim and lifts the shield for good (`catalogue`). Knobs:
+`disorder_shield` and the starting `whim` in `data/guardians/sorting_sage.json`, its HP and
+spells in the CSVs, `TEMPERATURE` and `BORED`.
+
+The same rule makes two minor encounters on the road out of the Library
+(`data/encounters/library.json`): the Hiding Moth hides from a page in no order at all
+(`whim: any`, shield 0), the Shelf Imp only respects `ORDER BY name` (shield 0.15).
 
 ## The Gravedigger (INSERT)
 

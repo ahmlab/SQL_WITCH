@@ -174,7 +174,8 @@ class Bot:
     def attack(self, battle: Battle) -> str | None:
         state = battle.state
         ada, foe = state.ada, state.foe
-        if state.shield == 0 and self.reads_book:
+        sorting = "disorder_shield" in battle.fight_rules    # a sorted page lifts that shield
+        if state.shield == 0 and self.reads_book and not sorting:
             return None                     # out of reach: a reader does not waste MP on it
         chart = self.chart(battle)
         options = []
@@ -193,7 +194,13 @@ class Bot:
                 mp -= cost
         if not chosen:
             return None
-        return f"SELECT name FROM spells WHERE name IN ({quote(chosen)})"
+        sql = f"SELECT name FROM spells WHERE name IN ({quote(chosen)})"
+        if self.reads_book and "disorder_shield" in battle.fight_rules and \
+                not state.summons.get("catalogued"):
+            whim = state.summons.get("whim", "any")
+            # The Sorting Sage: a reader ends the page in the order of the Sage's last query.
+            sql += f" ORDER BY {'name' if whim == 'any' else whim}"
+        return sql
 
 
 def novice() -> Bot:

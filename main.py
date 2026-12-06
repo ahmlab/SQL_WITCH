@@ -1,4 +1,4 @@
-"""SQL Witch: python main.py [--seed N] [--scale K] [--start tutorial|slime|knight|gravedigger] [--locale L]
+"""SQL Witch: python main.py [--seed N] [--scale K] [--start tutorial|slime|knight|sorting_sage|...] [--locale L]
 [--save-dir DIR] [--skip-creator] [--smoke-test]
 
 Boots pygame, opens the window and runs the scenes with a fixed 60 Hz timestep: the game
@@ -44,8 +44,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                              "(default: from the clock)")
     parser.add_argument("--scale", type=int, default=None,
                         help="window size as a multiple of 320x180 (default: largest that fits)")
-    from ai.roster import ACT2
-    parser.add_argument("--start", choices=["tutorial", "slime", "knight", *ACT2],
+    from ai.roster import ACT2, ORDER
+    parser.add_argument("--start", choices=["tutorial", *ORDER, *ACT2],
                         default="tutorial",
                         help="where the story starts: the tutorial, or straight at a guardian "
                              "(default: tutorial)")

@@ -226,7 +226,8 @@ def test_mechanic_advice_fixes_the_mechanic():
 
 
 @pytest.mark.parametrize("guardian, band", [("slime", 0.7), ("knight", 0.55),
-                                            ("scribe", 0.7), ("hoarder", 0.7)])
+                                            ("sorting_sage", 0.7), ("scribe", 0.7),
+                                            ("hoarder", 0.7)])
 def test_following_the_advice_wins_most_fights(guardian, band):
     seeds = range(12)
     wins = sum(follow(battle(guardian, s)).winner == "ada" for s in seeds)

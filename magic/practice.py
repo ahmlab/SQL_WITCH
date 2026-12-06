@@ -9,6 +9,8 @@ can never be passed by typing the "expected" words.
 Goals (goal.type):
 - value: the first cell of the result equals the reference's first cell.
 - set: the values of column goal.key in the result are exactly the reference's (order free).
+- sequence: the values of column goal.key are the reference's, in the same order (ORDER BY:
+  the Scattered Library's puzzles, where the order is the answer).
 - contains (query golf): the result holds every reference value of goal.key; the score is the
   rows returned and the MP those rows would cost (rows naming a spell of the costs table), and
   the companion's own query sets the par. Golf never measures time or keystrokes.
@@ -23,7 +25,7 @@ query is shown, so nothing here ever blocks the way.
 Must not: never import pygame; never read the clock (the daily seed comes from the caller);
 never use a battle's rng; never write to the save except through solve().
 
-STATUS: puzzles by result (value, set, contains), cloze, golf par, hints, reveal, rewards,
+STATUS: puzzles by result (value, set, sequence, contains), cloze, golf par, hints, reveal, rewards,
 the Dummy's daily board.
 """
 
@@ -217,6 +219,10 @@ def judge(puzzle: Puzzle, columns: list[str], rows: list[tuple]) -> bool:
         return bool(got) and set(got) == want and len(got) == len(want)
     if goal["type"] == "contains":
         return want <= set(got)
+    if goal["type"] == "sequence":           # the same values, in the same order (ORDER BY)
+        expected = _column(ref_columns, ref_rows, key)
+        return bool(got) and len(got) == len(expected) and \
+            all(_same(a, b) for a, b in zip(got, expected))
     raise ValueError(f"unknown goal type {goal['type']!r}")
 
 

@@ -90,6 +90,35 @@ The Gravedigger: So many rows lost off your page. I know a place for lost rows.
 == gravedigger_stuck ==
 The Gravedigger: Take your time. Time is the one thing I have plenty of.
 
+# ------------------------------------------------------------------ the Sorting Sage (Act 1)
+
+== sorting_sage_whim ==
+The Sorting Sage: Out of order again! Today I like my shelves {mode}. Did you not read my last query?
+
+== sorting_sage_enemies ==
+The Sorting Sage: My weakness? Look it up, witch. It is on a shelf. Somewhere. In some order.
+
+== sorting_sage_items ==
+The Sorting Sage: A satchel in no order at all. How do you find anything in there?
+
+== sorting_sage_heal ==
+The Sorting Sage: You are fading. Sort your satchel by what heals, and read the top row.
+
+== sorting_sage_ether ==
+The Sorting Sage: No mana? Sort your satchel by what restores it. The Ether is right there, unread.
+
+== sorting_sage_world ==
+The Sorting Sage: You have torn a page out of my library! Who will shelve the gap?
+
+== sorting_sage_overflow ==
+The Sorting Sage: So many spells, and only four fit on your page. Which four? The ones you sorted to the top.
+
+== sorting_sage_habit ==
+The Sorting Sage: The same page, in the same order, a third time. I change my mind every day. You should try it.
+
+== sorting_sage_stuck ==
+The Sorting Sage: Take your time. A library is patient. Its librarian is not.
+
 # ------------------------------------------------------------------ the Cursed Scribe (Act 2)
 
 == scribe_decrees ==
@@ -229,6 +258,12 @@ Grimoire: His power is rows he INSERTs. So is yours: the villagers table is full
 
 == grimoire_summon_shape ==
 Grimoire: Bring them in: {rune INSERT} INTO allies (name, power, element) SELECT name, power, element FROM villagers LIMIT 2.
+
+== grimoire_whim_nudge ==
+Grimoire: The Sage only feels a page in its own order. Its last query ends with that order: read the end of it.
+
+== grimoire_whim_shape ==
+Grimoire: Keep your spells, change the ending: ... {rune ORDER BY} the same column, and ASC or DESC as the Sage wrote it.
 
 == grimoire_decrees_nudge ==
 Grimoire: His strength is wrong facts. Compare decrees with the archive: every row that differs feeds him.

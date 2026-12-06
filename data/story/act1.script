@@ -1,0 +1,24 @@
+# Act 1 after the Keep (Phase 2 content, docs/story/04_outline.md). One node per guardian:
+# <key>_intro (the region's arrival and its people), <key>_victory and <key>_defeat (the result
+# screen). Draft lines: a human edits them before release (docs/WRITING.md).
+
+# ------------------------------------------------------------------ the Scattered Library
+
+== sorting_sage_intro ==
+[scene keep] [book] Grimoire: WHERE is yours, witch. The road east goes to the Scattered Library.
+[scene library] [book] : Evening. Lamplight on a thousand books, shelved in the order they arrived.
+[scene library] [book] Sage Orla: Visitors? Come closer, my eyes are not what they were. Neither is my catalogue.
+[scene library] [book] Mrs Pell: The oldest deed of my house is in here somewhere. If I cannot show it by morning, the bank takes the house.
+[scene library] [book] Dex: I alphabetised the cats to help. The cats did not want to be alphabetised.
+[scene library] [book] [sage] [sfx rune] The Sorting Sage: Order? You want order? I sort everything, by whatever pleases me today.
+[scene library] [book] [sage] The Sorting Sage: Read me a page in my order and I will listen. Read it any other way and I will barely feel it.
+[scene library] [book] [sage] Grimoire: Watch the end of its query: ORDER BY, a column, ASC or DESC. That is today's whim. End yours the same way.
+
+== sorting_sage_victory ==
+: The Sorting Sage closes its eyes, and the shelves settle into a catalogue anyone can read.
+Mrs Pell: Shelf C4, the first deed, 1312. The house stays mine!
+Ada: ORDER BY. Order is a question you have to ask.
+
+== sorting_sage_defeat ==
+: {player.name}'s HP hits zero. The Sage re-shelves every spell by colour.
+Grimoire: Read its last query. Whatever it ends with, ORDER BY that, in the same direction.

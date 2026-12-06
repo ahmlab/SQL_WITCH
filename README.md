@@ -9,7 +9,9 @@ answer with their own real SQL.
 
 This build is the **vertical slice**: title screen, the intro story, a hands-on **tutorial**
 against a Training Dummy, a battle against the **Asterisk Slime** (who teaches `LIMIT`), then the Filter Keep and a battle against
-**Sir Wherewell, Knight of the Filter** (who teaches `WHERE`), with win/lose screens.
+**Sir Wherewell, Knight of the Filter** (who teaches `WHERE`), then the Scattered Library and
+the **Sorting Sage** (who teaches `ORDER BY`: it feels a page only in the order of its own last
+query), with win/lose screens. The later guardians are playable with `--start <key>`.
 
 Both guardians are rule-based AIs (no machine learning): perception, a state machine written
 with `match`/`case`, goal-driven behaviour and steering behaviours. See

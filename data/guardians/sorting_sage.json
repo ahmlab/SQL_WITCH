@@ -1,0 +1,13 @@
+{
+  "_comment": "The Sorting Sage (Act 1, ORDER BY). Its whim is the ORDER BY of its own last query (the player reads it in the foe's book; before it has cast, rules.whim). A page sorted its way (the same first column, the same direction) hits fully; any other page is read out of order and hits for disorder_shield of its power. A catalogue (any index on spells) answers every whim: the shield is gone for good (trick: catalogue). whim_from_book: the whim follows its book (an encounter's whim stays fixed). docs/GUARDIANS.md.",
+  "key": "sorting_sage",
+  "foe_id": 4,
+  "level": 3,
+  "region": "library",
+  "concept": "ORDER BY",
+  "signature": "ORDER BY",
+  "runes": ["ORDER BY", "WHERE", "LIMIT"],
+  "ada_runes": ["LIMIT", "WHERE"],
+  "script": "act1",
+  "rules": {"disorder_shield": 0.35, "whim": "power DESC", "whim_from_book": true}
+}

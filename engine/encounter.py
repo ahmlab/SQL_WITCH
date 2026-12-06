@@ -64,6 +64,28 @@ class EncounterScene(BattleScene):
                 dy = ((i * 23) % 18) - 9 + (1 if (self.time // 150 + i) % 3 == 0 else 0)
                 gfx.circle(canvas, colour or render.INK, (x + dx, y + dy), 3)
                 gfx.circle(canvas, colour or render.VIOLET, (x + dx - 0.75, y + dy - 0.75), 1)
+        elif self.encounter["id"] == "hiding_moth":   # a pale moth that flickers in and out
+            seen = self.battle.obeyed or (self.time // 260) % 3 != 0
+            if not seen and colour is None:
+                return                                # hidden: only an ordered page finds it
+            flap = 4 if (self.time // 120) % 2 else 1
+            wing = colour or render.CREAM
+            gfx.ellipse(canvas, wing, (x - 12, y - flap, 11, 2 * flap + 4))
+            gfx.ellipse(canvas, wing, (x + 1, y - flap, 11, 2 * flap + 4))
+            gfx.ellipse(canvas, colour or render.SAND, (x - 2, y - 4, 4, 10))
+            gfx.line(canvas, render.INK, (x - 1, y - 4), (x - 4, y - 9))
+            gfx.line(canvas, render.INK, (x + 1, y - 4), (x + 4, y - 9))
+        elif self.encounter["id"] == "shelf_imp":     # a small imp hugging a stack of books
+            bob = 1 if (self.time // 250) % 2 else 0
+            for i, book in enumerate((render.WINE, render.FOREST, render.AMBER)):
+                gfx.rect(canvas, colour or book, (x - 9, y + 4 - i * 4 + bob, 18 - i * 2, 4))
+            gfx.circle(canvas, colour or render.RED, (x, y - 6 + bob), 6)
+            gfx.polygon(canvas, colour or render.RED, [(x - 5, y - 10 + bob), (x - 7, y - 16 + bob),
+                                                       (x - 2, y - 11 + bob)])
+            gfx.polygon(canvas, colour or render.RED, [(x + 5, y - 10 + bob), (x + 7, y - 16 + bob),
+                                                       (x + 2, y - 11 + bob)])
+            gfx.circle(canvas, render.BUTTER, (x - 2, y - 7 + bob), 1)
+            gfx.circle(canvas, render.BUTTER, (x + 2, y - 7 + bob), 1)
         else:                                         # a fat grain weevil
             bob = 1 if (self.time // 300) % 2 else 0
             gfx.ellipse(canvas, colour or render.BARK, (x - 16, y - 8 + bob, 32, 18))
@@ -94,8 +116,9 @@ class EncounterScene(BattleScene):
             elif state.inventory is not None:
                 state.inventory = self.battle.inventory()
             line = t("encounter.win")
-        elif winner == "fled":
-            line = t("encounter.fled")
+        elif winner == "fled":                        # its own lesson, if it has one
+            key = f"encounter.{self.encounter['id']}.fled"
+            line = t(key) if CATALOG.has(key) else t("encounter.fled")
         else:
             self.game.fatigue.rise("defeat")
             line = t("encounter.lost")

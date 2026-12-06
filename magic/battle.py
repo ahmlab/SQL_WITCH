@@ -25,7 +25,7 @@ from dataclasses import dataclass
 
 from ai.base import CONFUSED_SQL
 from ai.roster import GUARDIANS, Guardian
-from magic import guard, rules
+from magic import guard, rules, shelves
 from magic.cast import PAGE_ROWS, CastReport, load_state, resolve, sync_state
 from magic.db import build_db
 from magic.fatigue import Fatigue
@@ -108,6 +108,8 @@ class Battle:
         self.fight_rules = dict(g.rules)
         self.state.rules = dict(g.rules)
         self.cleared_last = 0                  # clutter rows Ada deleted on her last cast
+        self.obeyed = False                    # did her last page reach the Sage in its order?
+        self.unordered = 0                     # pages that struck the Sage out of order
         self.careful = False                   # did she spare every keepsake so far?
         self.chart = rules.load_type_chart(self.conn)
         self.brain = brain if brain is not None else g.make_brain(self.conn)
@@ -209,6 +211,9 @@ class Battle:
             self.state.shield = 1 / (1 + self.fight_rules["clutter_shield"] * len(items))
             self.state.foe_power = 1 + self.fight_rules.get("clutter_power", 0) * len(items)
             return
+        if "disorder_shield" in self.fight_rules:
+            self._perceive_whim()
+            return
         if "decree_buff" in self.fight_rules:
             total = self._count("SELECT COUNT(*) FROM decrees")
             wrong = self._count("SELECT COUNT(*) FROM decrees d JOIN archive a "
@@ -224,6 +229,33 @@ class Battle:
         self.state.summons = {"minions": minions, "graves_left": graves}
         per = self.fight_rules.get("shield_per_minion", 0)
         self.state.shield = 1 / (1 + per * minions) if per else 1.0
+
+    # ------------------------------------------------------------ the Sorting Sage
+
+    def whim(self) -> str:
+        """The order the Sage wants today: the ORDER BY of its last query (its book), or the
+        fight's starting whim (an encounter's whim never changes)."""
+        r = self.fight_rules
+        if r.get("whim_from_book"):
+            for sql in reversed(self.state.foe_book):
+                found = shelves.order_of(sql)
+                if found:
+                    return shelves.text(found)
+        return r.get("whim", shelves.ANY)
+
+    def _perceive_whim(self) -> None:
+        catalogued = shelves.catalogued(self.conn)
+        self.state.summons = {"whim": self.whim(), "catalogued": catalogued,
+                              "obeyed": self.obeyed, "unordered": self.unordered}
+        # At rest the shield is what a page out of order gets; a page in order lifts it for
+        # its own cast (ada_cast). A catalogue answers every whim: no shield at all.
+        self.state.shield = 1.0 if catalogued else float(self.fight_rules["disorder_shield"])
+
+    def in_order(self, sql: str) -> bool:
+        """Would this query reach the Sage sorted its way?"""
+        if "disorder_shield" not in self.fight_rules:
+            return True
+        return shelves.catalogued(self.conn) or shelves.matches(sql, self.whim())
 
     # ------------------------------------------------------------ the Automaton
 
@@ -470,6 +502,12 @@ class Battle:
         self.perceive_summons()
         wrong_before = self.state.summons.get("wrong", 0)
         drafted = self._automaton_before(sql) if (self.trial or self.last_draft) else None
+        sorted_ = None
+        if "disorder_shield" in self.fight_rules:
+            whim = self.whim()
+            sorted_ = self.in_order(sql)
+            if sorted_:
+                self.state.shield = 1.0                        # read in its order: full power
         try:
             report = resolve(self.conn, self.state, sql, "ada", self.rng, self.chart,
                              page_rows=self.page_rows())
@@ -487,6 +525,8 @@ class Battle:
                 raise Miscast("miscast.duplicate_name", name=found.duplicate)
             raise Miscast(found.refusal.line_key)
         self._apply(found, report)
+        if sorted_ is not None:
+            self._whim_after(sorted_, whim, report)
         for technique in sorted(report.runes):                 # the Codex remembers
             if self.codex.record(technique, sql, self.state.turn):
                 report.codex.append(technique)
@@ -520,6 +560,19 @@ class Battle:
         if report.ends_turn:
             self._advance()
         return report
+
+    def _whim_after(self, sorted_: bool, whim: str, report: CastReport) -> None:
+        """A page that struck the Sage: was it in its order? The line comes before the hits."""
+        foe = self.state.foe.name
+        if not any(c.kind in ("attack", "area") and c.target == foe for c in report.casts):
+            return
+        self.obeyed = sorted_
+        if sorted_:
+            report.events.insert(0, ("in_order", whim))
+        else:
+            self.unordered += 1
+            report.events.insert(0, ("out_of_order", whim,
+                                     round(self.fight_rules["disorder_shield"] * 100)))
 
     def _insight(self, report: CastReport) -> None:
         """Discovery (prompt 08 §3): the first free look at each table in a battle pays a

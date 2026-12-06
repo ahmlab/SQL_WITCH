@@ -17,7 +17,7 @@ A region file has shared `tables` (inline `columns` and `rows`, or a `csv` in
 | `concept` | the technique it exercises (an id of `data/concepts.json`) |
 | `tables` | which shared tables it can read |
 | `reference` | the puzzle's own query: its result is the answer |
-| `goal` | `value` (the first cell), `set` with `key` (exactly those values of that column), `contains` with `key` and `costs` (query golf: the result must hold them) |
+| `goal` | `value` (the first cell), `set` with `key` (exactly those values of that column), `sequence` with `key` (those values in the same order: the Library's ORDER BY puzzles, where the order is the answer), `contains` with `key` and `costs` (query golf: the result must hold them) |
 | `template` | cloze only: the carved query with one `____`; the player writes only the blank |
 | `draft` | what the editor starts with |
 | `speaker`, `hints`, `reveal_after`, `reward` | who asks; how many hint keys; after how many wrong answers the reference is shown; coins and items paid on the first solve |

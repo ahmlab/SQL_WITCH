@@ -115,7 +115,9 @@ def facts(battle) -> dict:
         "danger": round(max(getattr(battle, "foe_hits", [])[-3:], default=0) / ROLL_LOW),
         "mp": ada.mp, "max_mp": ada.max_mp, "rows": battle.page_rows(), "ward": ada.ward,
         "foe": foe.name, "foe_hp": foe.hp, "foe_element": foe.element or "Void",
-        "aegis": bool(foe.aegis), "shield": state.shield,
+        "aegis": bool(foe.aegis),
+        # A sorting foe's shield is lifted by a page in its order, and the advice is sorted.
+        "shield": 1.0 if _whim(battle) else state.shield,
         "integrity": state.integrity, "integrity_name": state.integrity,
         "seen_enemies": "enemies" in getattr(battle, "looked", set()),
         "looks_left": max(0, SCRY_PER_TURN - state.scries_used),
@@ -150,7 +152,8 @@ def facts(battle) -> dict:
     f.update(attack(battle, spells))
     # The least the attack can do (the lowest roll, through the minions' shield and the foe's
     # ward): when that is enough, finishing the fight beats any heal.
-    f["sure"] = max(0, round(f.get("damage", 0) * ROLL_LOW * state.shield) - foe.ward) \
+    shield = 1.0 if f.get("attack_sql") and _whim(battle) else state.shield   # sorted its way
+    f["sure"] = max(0, round(f.get("damage", 0) * ROLL_LOW * shield) - foe.ward) \
         if f.get("attack_sql") else 0
     f["finishes"] = bool(f["sure"]) and f["sure"] >= foe.hp and not foe.aegis
     return f
@@ -259,12 +262,29 @@ def attack(battle, spells=None) -> dict:
     why = f"advice.why.filter_{kind}+advice.why.order_" + (
         "join" if kind == "join" and order == "power DESC" else
         "power" if order == "power DESC" else "cost")
-    return {"attack_sql": sql, "attack_say": say, "attack_why": why,
+    whim = _whim(battle)
+    if whim:
+        # The Sorting Sage reads a page only in its own order: the same spells, sorted its way.
+        sql = (f"SELECT name FROM spells WHERE name IN ({', '.join(sql_text(r[0]) for r in rows)}) "
+               f"ORDER BY {whim}")
+        why = "advice.why.whim+" + why
+    return {"attack_sql": sql, "attack_say": say, "attack_why": why, "whim": whim or "-",
             "element": ", ".join(used), "weak_list": ", ".join(strong) or "-",
             "resisted": ", ".join(e for e in elements if mult[e] < 1.0) or "-",
             "super_effective": bool(strong), "foe_defend": defend,
             "spells": ", ".join(r[0] for r in rows), "count": len(rows), "cap": cap,
             "cost": sum(r[3] for r in rows), "damage": round(damage)}
+
+
+def _whim(battle) -> str | None:
+    """The order a sorting foe wants its page in (its whim), or None when order does not
+    matter (another foe, or a catalogue already answers every whim)."""
+    rules_ = getattr(battle, "fight_rules", {}) or {}
+    state = battle.state
+    if "disorder_shield" not in rules_ or state.summons.get("catalogued"):
+        return None
+    whim = state.summons.get("whim") or rules_.get("whim", "any")
+    return "power DESC" if whim == "any" else whim
 
 
 # ------------------------------------------------------------------ the advice

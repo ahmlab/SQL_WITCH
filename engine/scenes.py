@@ -404,6 +404,18 @@ VIEW_OF_GROUND = {60: "battle", 110: "dialogue", 120: "title", 150: "result"}
 SCENE_CLOCK = {"time": "night", "ms": 0, "motion": True}   # set by the Game every frame
 
 
+# The regions whose layered scenery exists (data/scenery/<region>.json): a story scene or a
+# battle there is drawn in front of it. The Glade's is the fallback everywhere else.
+STORY_REGIONS = {p.stem for p in (DATA_DIR / "scenery").glob("*.json")} - {"palette_ramps"}
+
+
+def battle_region(guardian: str) -> str:
+    """The scenery a guardian's battle is fought in: its region's, when it has one."""
+    from magic import worldmap
+    region = worldmap.region_of(guardian)
+    return region if region in STORY_REGIONS else "glade"
+
+
 def draw_backdrop(canvas: pygame.Surface, ground_y: int = 60, region: str = "glade") -> None:
     """A region's layered scenery (engine/layers.py, data/scenery/<region>.json) in the view
     that matches the ground line; the pixel version on plain surfaces (tests)."""
@@ -564,9 +576,11 @@ class DialogueScene(Scene):
     BOX = pygame.Rect(8, 128, 304, 44)
     SKIP_HOLD_MS = 90                 # while CTRL is held, a finished line waits this long
 
-    def __init__(self, game, key: str = "intro", guardian: str = "slime", script: str = INTRO,
+    def __init__(self, game, key: str = "intro", guardian: str = "slime", script: str | None = None,
                  then: Callable[[], None] | None = None, variables: dict | None = None):
         super().__init__(game)
+        if script is None:                   # a guardian's arrival lives in its act's script
+            script = GUARDIANS[guardian].script if guardian in GUARDIANS else INTRO
         self.guardian = guardian             # what follows: "tutorial" or a guardian's battle
         self.key = key
         self.then = then                     # or this, when the scene ends (the Hearth's talks)
@@ -764,11 +778,11 @@ class DialogueScene(Scene):
         elif name == "hearth":
             from engine.hearth import draw_hearth
             draw_hearth(self.game, canvas, self.time)
-        elif name in ("glade", "keep"):
-            if name == "glade":
-                draw_backdrop(canvas, ground_y=110)
-            else:
+        elif name in ("glade", "keep") or name in STORY_REGIONS:
+            if name == "keep":
                 scenery.draw_keep(canvas, self.time, ground_y=110)
+            else:
+                draw_backdrop(canvas, ground_y=110, region=name)
             draw_protagonist(self.game, canvas, ADA_STANDING, anim=self.ada)  # in front of the book
             if self.book_born is not None and self.line.get("book"):
                 speaking = (self.line["speaker"] == "Grimoire" and not self._line_done())
@@ -780,6 +794,9 @@ class DialogueScene(Scene):
                 draw_slime(canvas, (262, 96), self.time, False, False, False)
             if self.line.get("knight"):
                 scenery.draw_knight(canvas, (252, 92), self.time, False, False, True, False)
+            if self.line.get("sage"):
+                scenery.draw_sorting_sage(canvas, (256, 92), self.time, False, False,
+                                          "power DESC")
         else:
             canvas.fill(render.INK)
 
@@ -902,6 +919,7 @@ class BattleScene(Scene):
         game.track("battle_start", guardian=guardian, seed=game.seed,
                    retry=game.state.retries.get(guardian, 0))
         self.key = guardian
+        self.region = battle_region(guardian)          # the scenery it is fought in
         runes = set(game.runes) | set(GUARDIANS[guardian].ada_runes)
         # A scene may be handed its battle (the tutorial runs its own); otherwise a new one.
         from magic.automaton import saved as automaton_record
@@ -1179,6 +1197,13 @@ class BattleScene(Scene):
                 else:
                     self.say(t(f"battle.{effect}", name=name), 800, None,
                              "ward_up" if effect == "summon" else "cast")
+            elif kind == "in_order":
+                key = "battle.in_order_any" if event[1] == "any" else "battle.in_order"
+                self.say(t(key, whim=event[1], foe=self.battle.state.foe.name), 700, None, "rune")
+            elif kind == "out_of_order":
+                key = "battle.out_of_order_any" if event[1] == "any" else "battle.out_of_order"
+                self.say(t(key, whim=event[1], share=event[2], foe=self.battle.state.foe.name),
+                         1100, None, "fizzle", speaker="Grimoire")
             elif kind == "keepsake_lost":
                 self.say(t("battle.keepsake_lost", item=event[1], owner=event[2], amount=event[3]),
                          1200, self._hit("ada", event[3], False), "deflect")
@@ -1988,7 +2013,7 @@ class BattleScene(Scene):
             scenery.draw_knight(canvas, self.foe_xy(), self.time, flash, fainted,
                                 self.shown_relevance, self.body.velocity.length() > 5)
         else:
-            draw_backdrop(canvas)
+            draw_backdrop(canvas, region=self.region)
             home = HOME.get(self.key, HOME["slime"])
             gfx.ellipse(canvas, GROUND_SHADOW, (home[0] - 28, home[1] + 12, 56, 10))
             self.draw_foe_body(canvas, flash, fainted)
@@ -2079,6 +2104,11 @@ class BattleScene(Scene):
         if self.key == "hoarder":
             scenery.draw_hoarder(canvas, self.foe_xy(), self.time, flash, fainted,
                                  state.summons.get("items", []))
+            return
+        if self.key == "sorting_sage":
+            scenery.draw_sorting_sage(canvas, self.foe_xy(), self.time, flash, fainted,
+                                      state.summons.get("whim", ""),
+                                      state.summons.get("catalogued", False))
             return
         if self.key == "scribe":
             scenery.draw_scribe(canvas, self.foe_xy(), self.time, flash, fainted,

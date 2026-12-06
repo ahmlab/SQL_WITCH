@@ -4,7 +4,8 @@ Each Guardian bundles what a battle needs: which foe row, Ada's level for the fi
 brain, the SQL style, the runes the guardian can write and the one it teaches.
 Never imports pygame.
 
-STATUS: the Asterisk Slime, Sir Wherewell, the tutorial's Training Dummy, minor encounters.
+STATUS: the Asterisk Slime, Sir Wherewell, the Sorting Sage, the tutorial's Training Dummy,
+minor encounters, the guardians defined in data/guardians.
 """
 
 from __future__ import annotations
@@ -80,16 +81,23 @@ GUARDIANS = {
 GUARDIANS = {key: _pressured(g) for key, g in GUARDIANS.items()}
 
 
+FIGHT_RULES = ("disorder_shield", "whim")    # encounter rules the battle reads as fight rules
+
+
 def _encounter(e: dict) -> Guardian:
     pattern = e["pattern"]
+    # A rule that shapes the whole fight (a moth that hides from an unsorted page) is a fight
+    # rule, like a guardian's; the page rules (overflow_heals, ...) stay encounter rules.
+    fight = {k: v for k, v in e.get("rules", {}).items() if k in FIGHT_RULES}
     return Guardian(e["id"], e["foe_id"], e.get("level", 1), frozenset(), "", frozenset(),
-                    scripted_style(pattern), lambda conn: ScriptBrain(pattern))
+                    scripted_style(pattern), lambda conn: ScriptBrain(pattern), rules=fight)
 
 
 def _act2() -> dict[str, Guardian]:
     """Guardians defined in data/guardians/*.json, with their brain and style from ai/."""
     import json
-    from ai import architect, automaton, chronomancer, gravedigger, hoarder, null, scribe
+    from ai import (architect, automaton, chronomancer, gravedigger, hoarder, null, scribe,
+                    sorting_sage)
     from magic.db import DATA_DIR
     minds = {"gravedigger": (lambda conn: gravedigger.GravediggerBrain(),
                              gravedigger.render_gravedigger, gravedigger.RUNES,
@@ -106,7 +114,10 @@ def _act2() -> dict[str, Guardian]:
              "automaton": (lambda conn: automaton.AutomatonBrain(), automaton.render_automaton,
                            automaton.RUNES, automaton.SIGNATURE),
              "null": (lambda conn: null.NullBrain(), null.render_null, null.RUNES,
-                      null.SIGNATURE)}
+                      null.SIGNATURE),
+             "sorting_sage": (lambda conn: sorting_sage.SortingSageBrain(),
+                              sorting_sage.render_sorting_sage, sorting_sage.RUNES,
+                              sorting_sage.SIGNATURE)}
     out = {}
     for path in sorted((DATA_DIR / "guardians").glob("*.json")):
         with open(path, encoding="utf-8") as f:
@@ -120,13 +131,13 @@ def _act2() -> dict[str, Guardian]:
     return out
 
 
-GUARDIANS.update(_act2())
-ACT2 = [key for key in GUARDIANS if GUARDIANS[key].tables or GUARDIANS[key].tasks]
-                                                             # playable with --start, not yet
-                                                             # on the story's road
+DATA_GUARDIANS = _act2()
+GUARDIANS.update(DATA_GUARDIANS)
 ENCOUNTERS = encounters()                    # minor encounters fight like guardians
 GUARDIANS.update({key: _encounter(e) for key, e in ENCOUNTERS.items()})
-ORDER = ["slime", "knight"]                 # the story's fights; the dummy is not one of them
+ORDER = ["slime", "knight", "sorting_sage"]  # the story's fights; the dummy is not one of them
+ACT2 = [key for key in DATA_GUARDIANS if key not in ORDER]   # playable with --start, not yet
+                                                             # on the story's road
 
 
 def next_guardian(key: str) -> str | None:

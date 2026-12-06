@@ -119,7 +119,8 @@ def test_the_map_table_fast_travels_to_a_cleared_region(game):
 
 
 def test_after_the_last_built_guardian_the_road_ends_at_the_title(game):
-    game.state.beaten = ["slime", "knight"]
+    from ai.roster import ORDER
+    game.state.beaten = list(ORDER)
     game.switch(MapScene(game, None))
     assert game.scene.target is None
     game.draw()

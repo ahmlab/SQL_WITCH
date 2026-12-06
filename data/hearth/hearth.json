@@ -5,7 +5,8 @@
   ],
   "letters": [
     {"id": "letter_1", "after": "slime"},
-    {"id": "letter_2", "after": "knight"}
+    {"id": "letter_2", "after": "knight"},
+    {"id": "letter_3", "after": "sorting_sage"}
   ],
   "burnout": {"companion": "marta", "skips": 2},
   "backups": 3,

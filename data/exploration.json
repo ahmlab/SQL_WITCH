@@ -23,11 +23,16 @@
       "Ether": 1,
       "Warding Charm": 1,
       "Hourglass Charm": 1
+    },
+    "sorting_sage": {
+      "Healing Herb": 1,
+      "Ether": 1
     }
   },
   "coins": {
     "start": 20,
     "slime": 25,
-    "knight": 40
+    "knight": 40,
+    "sorting_sage": 45
   }
 }

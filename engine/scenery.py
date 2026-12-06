@@ -487,6 +487,56 @@ def draw_scribe(canvas, centre, time: int, flash: bool, fainted: bool, wrong: in
                                        (x + 17 + sway, y - 13)])
 
 
+# ------------------------------------------------------------------ Act 1: the Sorting Sage
+
+WHIM_COLOURS = {"power": render.RED, "mp_cost": render.AQUA, "name": render.GOLD}
+BOOK_COLOURS = (render.LEATHER, render.WINE, render.BARK, render.AMBER, render.SLATE,
+                render.FOREST)
+
+
+def draw_sorting_sage(canvas, centre, time: int, flash: bool, fainted: bool,
+                      whim: str = "", catalogued: bool = False) -> None:
+    """An old sage in leather-brown robes beside a shelf it keeps re-sorting: the books stand
+    in its whim's order (tallest first for DESC, shortest first for ASC), the spines lit in the
+    colour of the column it sorts by. A catalogue: a neat index card, and the books at rest."""
+    x, y = centre
+    words = whim.split()
+    column = words[0] if words else ""
+    descending = len(words) > 1 and words[1] == "DESC"
+    heights = [8, 10, 12, 14, 16, 18]
+    if descending:
+        heights.reverse()
+    shuffle = 0 if catalogued else (time // 300) % 2
+    spine = WHIM_COLOURS.get(column, render.SAND)
+    gfx.rect(canvas, render.BARK, (x - 44, y + 20, 30, 3))          # the shelf
+    for i, h in enumerate(heights):
+        bx = x - 43 + i * 5
+        lift = shuffle if (i + time // 300) % 3 == 0 else 0        # a book hops into place
+        gfx.rect(canvas, BOOK_COLOURS[i], (bx, y + 20 - h - lift, 4, h))
+        gfx.line(canvas, spine, (bx + 1, y + 22 - h - lift), (bx + 1, y + 17 - lift))
+    if catalogued:
+        gfx.rect(canvas, render.CREAM, (x - 40, y - 4, 14, 9))
+        gfx.rect(canvas, render.INK, (x - 40, y - 4, 14, 9), 1)
+        gfx.line(canvas, render.SAND, (x - 38, y - 1), (x - 29, y - 1))
+        gfx.line(canvas, render.SAND, (x - 38, y + 2), (x - 31, y + 2))
+    if fainted:
+        gfx.ellipse(canvas, render.LEATHER, (x - 14, y + 16, 28, 6))
+        return
+    robe = render.WHITE if flash else render.LEATHER
+    bob = 1 if (time // 420) % 2 else 0
+    gfx.polygon(canvas, robe, [(x - 12, y + 20), (x + 12, y + 20), (x + 6, y - 6 + bob),
+                               (x - 6, y - 6 + bob)])
+    gfx.rect(canvas, render.AMBER, (x - 12, y + 8, 24, 2))           # an amber sash
+    gfx.circle(canvas, robe, (x, y - 11 + bob), 7)                    # the hood
+    gfx.circle(canvas, render.PEACH, (x, y - 10 + bob), 4)
+    gfx.rect(canvas, render.CREAM, (x - 3, y - 7 + bob, 6, 7))        # a long white beard
+    gfx.circle(canvas, render.GOLD, (x - 2, y - 11 + bob), 1.5, 1)   # spectacles
+    gfx.circle(canvas, render.GOLD, (x + 2, y - 11 + bob), 1.5, 1)
+    lamp = 1 if (time // 250) % 2 else 0                              # a lamp on a staff
+    gfx.line(canvas, render.BARK, (x + 13, y + 20), (x + 13, y - 20), 1)
+    gfx.circle(canvas, render.BUTTER if lamp else render.AMBER, (x + 13, y - 22), 3)
+
+
 # ------------------------------------------------------------------ Act 2: the Hoarder
 
 JUNK_COLOURS = (render.BARK, render.SLATE, render.LEATHER, render.SAND, render.AMBER)
