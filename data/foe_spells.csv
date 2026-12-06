@@ -28,6 +28,12 @@ foe_id,name,element,power,mp_cost,kind
 4,Index Storm,Wind,42,9,attack
 4,Hush,Wind,22,4,ward
 4,Rebinding,Wind,38,7,heal
+# The Twin Archivists: one guardian in two halves; every move is a JOIN of their own book with
+# twin_moves (data/guardians/twin_archivists.json). Renumbering the open code is an UPDATE.
+5,Cross Reference,Arcane,19,3,attack
+5,Twin Verdict,Arcane,36,8,attack
+5,Footnote Mend,Arcane,41,7,heal
+5,Shared Shelf,Arcane,24,5,ward
 # Ink Mites: they drink spilled ink (data/encounters/asteria.json: overflow heals them).
 10,Blot Bite,Nature,6,2,attack
 10,Smudge,Nature,5,2,attack
@@ -39,6 +45,12 @@ foe_id,name,element,power,mp_cost,kind
 # Shelf Imp: it only respects alphabetical order (name ASC).
 13,Book Toss,Earth,9,2,attack
 13,Shelf Kick,Earth,7,2,attack
+# Paired Wisps: two lights, one ledger each; only the element they agree on reaches them.
+14,Twin Glow,Light,8,2,attack
+14,Flicker,Light,11,3,attack
+# Lost Twin: it looks for its partner's code in a ledger that does not have it (a LEFT JOIN).
+15,Lonely Splash,Tide,9,2,attack
+15,Searching Wave,Tide,7,2,attack
 # The Gravedigger: his real power is in his minions (INSERT INTO minions ... SELECT ... FROM graves).
 20,Grave Dust,Shadow,10,3,attack
 20,Shovel Swing,Shadow,18,6,attack

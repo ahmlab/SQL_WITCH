@@ -81,7 +81,7 @@ GUARDIANS = {
 GUARDIANS = {key: _pressured(g) for key, g in GUARDIANS.items()}
 
 
-FIGHT_RULES = ("disorder_shield", "whim")    # encounter rules the battle reads as fight rules
+FIGHT_RULES = ("disorder_shield", "whim", "twin_ward")    # encounter rules the battle reads as fight rules
 
 
 def _encounter(e: dict) -> Guardian:
@@ -90,14 +90,15 @@ def _encounter(e: dict) -> Guardian:
     # rule, like a guardian's; the page rules (overflow_heals, ...) stay encounter rules.
     fight = {k: v for k, v in e.get("rules", {}).items() if k in FIGHT_RULES}
     return Guardian(e["id"], e["foe_id"], e.get("level", 1), frozenset(), "", frozenset(),
-                    scripted_style(pattern), lambda conn: ScriptBrain(pattern), rules=fight)
+                    scripted_style(pattern), lambda conn: ScriptBrain(pattern),
+                    tables=e.get("tables", {}), rules=fight)
 
 
 def _act2() -> dict[str, Guardian]:
     """Guardians defined in data/guardians/*.json, with their brain and style from ai/."""
     import json
     from ai import (architect, automaton, chronomancer, gravedigger, hoarder, null, scribe,
-                    sorting_sage)
+                    sorting_sage, twin_archivists)
     from magic.db import DATA_DIR
     minds = {"gravedigger": (lambda conn: gravedigger.GravediggerBrain(),
                              gravedigger.render_gravedigger, gravedigger.RUNES,
@@ -117,7 +118,10 @@ def _act2() -> dict[str, Guardian]:
                       null.SIGNATURE),
              "sorting_sage": (lambda conn: sorting_sage.SortingSageBrain(),
                               sorting_sage.render_sorting_sage, sorting_sage.RUNES,
-                              sorting_sage.SIGNATURE)}
+                              sorting_sage.SIGNATURE),
+             "twin_archivists": (lambda conn: twin_archivists.TwinArchivistsBrain(),
+                                 twin_archivists.render_twin_archivists, twin_archivists.RUNES,
+                                 twin_archivists.SIGNATURE)}
     out = {}
     for path in sorted((DATA_DIR / "guardians").glob("*.json")):
         with open(path, encoding="utf-8") as f:
@@ -135,7 +139,7 @@ DATA_GUARDIANS = _act2()
 GUARDIANS.update(DATA_GUARDIANS)
 ENCOUNTERS = encounters()                    # minor encounters fight like guardians
 GUARDIANS.update({key: _encounter(e) for key, e in ENCOUNTERS.items()})
-ORDER = ["slime", "knight", "sorting_sage"]  # the story's fights; the dummy is not one of them
+ORDER = ["slime", "knight", "sorting_sage", "twin_archivists"]  # the story's fights; the dummy is not one of them
 ACT2 = [key for key in DATA_GUARDIANS if key not in ORDER]   # playable with --start, not yet
                                                              # on the story's road
 

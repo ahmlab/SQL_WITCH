@@ -22,3 +22,25 @@ Ada: ORDER BY. Order is a question you have to ask.
 == sorting_sage_defeat ==
 : {player.name}'s HP hits zero. The Sage re-shelves every spell by colour.
 Grimoire: Read its last query. Whatever it ends with, ORDER BY that, in the same direction.
+
+# ------------------------------------------------------------------ the Twin Archives
+
+== twin_archivists_intro ==
+[scene library] [book] Grimoire: ORDER BY is yours. North of the Library, behind a split door, the Twin Archives.
+[scene archives] [book] : Two desks back to back. Two ledgers. Two old archivists who have not spoken in forty years.
+[scene archives] [book] Grandpa Teodor: My grandchildren. Una kept the names, Ivo kept the dates, and they quarrelled over a comma.
+[scene archives] [book] Juno Vale: HELLO! Sorry. Hello. I am Juno, I write things down, and nobody here will tell me who wrote my great-gran's recipe!
+[scene archives] [book] [twins] [sfx rune] Una: A visitor. Ivo will not help you. Ivo never helps.
+[scene archives] [book] [twins] Ivo: Una has half of every answer. Half an answer is a wrong answer.
+[scene archives] [book] [twins] Una: Only one element opens our door today. My ledger has the codes. His has the one that is open.
+[scene archives] [book] [twins] Grimoire: Two tables, one column they share: the code. JOIN them ON it, and only the element they agree on is left.
+
+== twin_archivists_victory ==
+: Una and Ivo look up from their ledgers, at each other, for the first time in forty years.
+Grandpa Teodor: The same code, in both books. You only had to put them side by side.
+Juno Vale: I am writing ALL of this down. And I am coming with you.
+Ada: JOIN. Two halves of an answer, matched on what they share.
+
+== twin_archivists_defeat ==
+: {player.name}'s HP hits zero. The twins finally agree on something: the visitor has gone.
+Grimoire: Join una_ledger to ivo_ledger ON the code. Cast only spells of the element that comes back.

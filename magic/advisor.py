@@ -219,6 +219,10 @@ def attack(battle, spells=None) -> dict:
     spells = spells if spells is not None else \
         _rows(conn, "SELECT name, element, power, mp_cost, kind FROM spells")
     defend = foe.element or "Void"
+    open_ = _open_elements(battle)
+    if open_:
+        # The Twin Archivists: only the element both ledgers agree on passes their ward.
+        spells = [s for s in spells if s[1] in open_] or spells
     elements = sorted({s[1] for s in spells if s[4] == "attack"},
                       key=lambda e: (-chart.get((e, defend), 1.0), e))
     mult = {e: chart.get((e, defend), 1.0) for e in elements}
@@ -228,7 +232,11 @@ def attack(battle, spells=None) -> dict:
                     and s[3] <= mp}, reverse=True)
     caps = [mp] + [c for c in costs if c < mp]
     best: dict[bool, tuple] = {}
-    for kind, chosen in _element_sets(elements, mult, foe.relevance):
+    sets = _element_sets(elements, mult, foe.relevance)
+    if open_:                          # every query must name the open element(s) itself
+        sets = [(k, c) for k, c in sets if k in ("one", "in")] or \
+            [("in" if len(elements) > 1 else "one", elements)]
+    for kind, chosen in sets:
         joined = kind == "join"
         for order in ("power DESC", "mp_cost"):
             for cap in caps:
@@ -268,12 +276,30 @@ def attack(battle, spells=None) -> dict:
         sql = (f"SELECT name FROM spells WHERE name IN ({', '.join(sql_text(r[0]) for r in rows)}) "
                f"ORDER BY {whim}")
         why = "advice.why.whim+" + why
-    return {"attack_sql": sql, "attack_say": say, "attack_why": why, "whim": whim or "-",
+    if open_ and all(r[1] in open_ for r in rows):
+        # The same spells, chosen by joining her book to both ledgers: it follows a renumbering.
+        sql = (f"SELECT s.name FROM spells s JOIN una_ledger u ON u.element = s.element "
+               f"JOIN ivo_ledger i ON i.code = u.code WHERE s.kind = 'attack' "
+               f"AND s.mp_cost <= {cap} ORDER BY s.power DESC LIMIT {len(rows)}")
+        if [r[0] for r in _cast_by(conn, sql)] != [r[0] for r in rows]:
+            sql = (f"SELECT s.name FROM spells s JOIN una_ledger u ON u.element = s.element "
+                   f"JOIN ivo_ledger i ON i.code = u.code WHERE s.name IN "
+                   f"({', '.join(sql_text(r[0]) for r in rows)})")
+        why = "advice.why.twins+" + why
+    return {"attack_sql": sql, "attack_say": say, "attack_why": why, "whim": whim or "-", "open": ", ".join(open_) or "-",
             "element": ", ".join(used), "weak_list": ", ".join(strong) or "-",
             "resisted": ", ".join(e for e in elements if mult[e] < 1.0) or "-",
             "super_effective": bool(strong), "foe_defend": defend,
             "spells": ", ".join(r[0] for r in rows), "count": len(rows), "cap": cap,
             "cost": sum(r[3] for r in rows), "damage": round(damage)}
+
+
+def _open_elements(battle) -> list[str]:
+    """The elements the twins' ledgers agree on (una_ledger JOIN ivo_ledger), or [] when the
+    foe keeps no ledgers."""
+    if "twin_ward" not in (getattr(battle, "fight_rules", {}) or {}):
+        return []
+    return list(battle.state.open_elements or ())
 
 
 def _whim(battle) -> str | None:

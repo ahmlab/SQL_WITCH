@@ -75,7 +75,8 @@
     "frozen_clock": "A trigger on my clock? Every hour I change, changes back. ...You froze time. I am impressed. And furious.",
     "no_quarry": "My quarry! You moved my quarry! An architect without stone is just a man with a ruler.",
     "no_doubt": "You filled the whole sea at once? Every blank, remembered? ...Then there is nothing left to doubt.",
-    "catalogue": "The Sorting Sage: An index? On every shelf? Then every order is already written down. I have nothing left to demand."
+    "catalogue": "The Sorting Sage: An index? On every shelf? Then every order is already written down. I have nothing left to demand.",
+    "no_partner": "Una: Our moves... they have no partner. Ivo? Ivo, I cannot find you in the ledger."
   },
   "codex": {
     "unlocked": "Codex: {technique}",
@@ -355,7 +356,10 @@
     "in_order": "Sorted its way: the Sage feels it all.",
     "in_order_any": "Sorted: {foe} cannot hide.",
     "out_of_order": "Not ORDER BY {whim}: {share}% power.",
-    "out_of_order_any": "In no order: {foe} hides ({share}%)."
+    "out_of_order_any": "In no order: {foe} hides ({share}%).",
+    "joined": "Joined on the code: {element} hits fully.",
+    "unjoined": "Not {element}: the twins ward it ({share}%).",
+    "renumber": "The twins renumber today's code!"
   },
   "panel": {
     "_help": "The battle screen's panels and buttons. Short: they sit in small boxes.",
@@ -839,6 +843,51 @@
         "2": "ORDER BY author, year."
       },
       "done": "The catalogue is copied out in Orla's best hand, and pinned by the door."
+    },
+    "archive_sender": {
+      "title": "Who wrote of the flood?",
+      "prompt": "Una holds a letter about the flood, but the letters only give a sender_id. Who sent it?",
+      "hint": {
+        "1": "The letter has a number; the people table has the names. Match the sender_id to a person's id.",
+        "2": "letters JOIN people ON people.id = letters.sender_id, WHERE the subject is 'the flood'."
+      },
+      "done": "Teodor. Una looks at the old man, then away. 'Of course it was.'"
+    },
+    "archive_teodor": {
+      "title": "Grandpa's letters",
+      "prompt": "Ivo wants every letter Grandpa Teodor ever wrote, but the letters only know him by a number.",
+      "hint": {
+        "1": "Join the letters to people, then keep only the rows where the name is Teodor.",
+        "2": "... JOIN people p ON p.id = l.sender_id WHERE p.name = 'Teodor'."
+      },
+      "done": "The flood, the twins' birth, the ledgers. Ivo reads the second one twice."
+    },
+    "archive_match": {
+      "title": "The worn key",
+      "prompt": "A query is carved over the census shelf, one word worn away. It should give each name with its birth year.",
+      "hint": {
+        "1": "The ON condition says which column of births matches census.person_id.",
+        "2": "births has two columns, and only one of them is a person: child_id."
+      },
+      "done": "The carving glows. Names and years line up, two by two."
+    },
+    "archive_oldest": {
+      "title": "The oldest letter",
+      "prompt": "Grandpa Teodor asks: 'The oldest letter in this archive. Which village did it come from?'",
+      "hint": {
+        "1": "The year is in letters, the village is in people. Join them, then sort by year.",
+        "2": "... JOIN people p ON p.id = l.sender_id ORDER BY l.year LIMIT 1."
+      },
+      "done": "The Keep, 1660: Brother Alder, about the old wall. Teodor laughs. 'He never stopped writing about that wall.'"
+    },
+    "archive_unanswered": {
+      "title": "Letters nobody answered",
+      "prompt": "Juno wants every letter that never got a reply. A plain JOIN only shows the answered ones.",
+      "hint": {
+        "1": "A LEFT JOIN keeps every letter, and gives NULL where no reply matches.",
+        "2": "letters l LEFT JOIN replies r ON r.letter_id = l.id WHERE r.letter_id IS NULL."
+      },
+      "done": "Three letters, unanswered for years. One is Juno's own, about the recipe. She goes very quiet."
     }
   },
   "encounter": {
@@ -862,6 +911,16 @@
       "name": "Shelf Imp",
       "intro": "A Shelf Imp blocks the aisle, hugging its books. It only respects alphabetical order.",
       "fled": "It scampers off, laughing. A to Z, it says: ORDER BY name."
+    },
+    "paired_wisps": {
+      "name": "Paired Wisps",
+      "intro": "Two wisps drift over the road, each with a tiny ledger. Only the element they agree on can reach them.",
+      "fled": "They drift apart, giggling. Join their two ledgers on the code: that element reaches them."
+    },
+    "lost_twin": {
+      "name": "Lost Twin",
+      "intro": "A Lost Twin searches its ledger for a partner. Most of its codes have none.",
+      "fled": "It wanders off, still searching. Only the code in both ledgers has a partner: JOIN them."
     }
   },
   "map": {
@@ -900,7 +959,9 @@
       "keep_1": "A signpost: THE FILTER KEEP. Only the relevant may pass.",
       "keep_2": "Refugees wait by the road with their papers. Some have waited for days.",
       "library_1": "Books lie open in the grass, in no order at all.",
-      "library_2": "Mrs Pell waits on the steps with an empty folder. Her deed is somewhere inside."
+      "library_2": "Mrs Pell waits on the steps with an empty folder. Her deed is somewhere inside.",
+      "archives_1": "A door split down the middle: one half painted teal, the other amber.",
+      "archives_2": "A sign in two hands: 'NAMES THIS WAY' and 'DATES THAT WAY'. Both arrows point at each other."
     }
   },
   "automaton": {
@@ -993,7 +1054,8 @@
       "filter_not_in": "element NOT IN ({resisted}) leaves out what {foe} resists, kind = 'attack' keeps attacks, mp_cost <= {cap} only spells cheap enough to fit together.",
       "filter_join": "JOIN type_chart pairs each spell's element with {foe}'s ({foe_defend}), so every row knows its multiplier; mp_cost <= {cap} keeps spells cheap enough to fit together.",
       "order_join": "ORDER BY s.power * c.multiplier DESC ranks by the damage that really lands (super effective counts double); LIMIT {count} stops at exactly what your MP and your page can hold.",
-      "whim": "The Sorting Sage feels a page only in its own order, and its last query ended ORDER BY {whim}. This one ends the same way."
+      "whim": "The Sorting Sage feels a page only in its own order, and its last query ended ORDER BY {whim}. This one ends the same way.",
+      "twins": "Only the element whose code is in both ledgers passes the twins. This page joins your spells to una_ledger and ivo_ledger, so it follows them even if they renumber."
     },
     "spoken_written": "The query is on your page: read it, then {button}.",
     "spoken_f5": "Press {button} to see the query.",

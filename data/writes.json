@@ -5,6 +5,7 @@
     {"table": "minions", "verb": "delete", "effect": "banish", "mp": 3},
     {"table": "enemies", "verb": "update", "columns": ["weakness"], "effect": "hex", "mp": 6},
     {"table": "decrees", "verb": "update", "effect": "correct", "mp": 2},
-    {"table": "clutter", "verb": "delete", "effect": "clear", "mp": 2}
+    {"table": "clutter", "verb": "delete", "effect": "clear", "mp": 2},
+    {"table": "ivo_ledger", "verb": "update", "columns": ["code"], "effect": "renumber", "mp": 3}
   ]
 }

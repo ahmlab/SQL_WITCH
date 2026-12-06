@@ -11,7 +11,8 @@ This build is the **vertical slice**: title screen, the intro story, a hands-on 
 against a Training Dummy, a battle against the **Asterisk Slime** (who teaches `LIMIT`), then the Filter Keep and a battle against
 **Sir Wherewell, Knight of the Filter** (who teaches `WHERE`), then the Scattered Library and
 the **Sorting Sage** (who teaches `ORDER BY`: it feels a page only in the order of its own last
-query), with win/lose screens. The later guardians are playable with `--start <key>`.
+query), then the Twin Archives and the **Twin Archivists** (who teach `JOIN`: only the element
+their two ledgers agree on reaches them), with win/lose screens. The later guardians are playable with `--start <key>`.
 
 Both guardians are rule-based AIs (no machine learning): perception, a state machine written
 with `match`/`case`, goal-driven behaviour and steering behaviours. See

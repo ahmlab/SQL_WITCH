@@ -27,12 +27,17 @@
     "sorting_sage": {
       "Healing Herb": 1,
       "Ether": 1
+    },
+    "twin_archivists": {
+      "Ether": 1,
+      "Warding Charm": 1
     }
   },
   "coins": {
     "start": 20,
     "slime": 25,
     "knight": 40,
-    "sorting_sage": 45
+    "sorting_sage": 45,
+    "twin_archivists": 50
   }
 }

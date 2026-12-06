@@ -110,6 +110,10 @@ class Battle:
         self.cleared_last = 0                  # clutter rows Ada deleted on her last cast
         self.obeyed = False                    # did her last page reach the Sage in its order?
         self.unordered = 0                     # pages that struck the Sage out of order
+        self.joined = False                    # did her last page match the twins' ledgers?
+        self.unjoined = 0                      # pages that struck the twins unmatched
+        self.renumbered = 0                    # times the twins renumbered the open code
+        self.join_cast = False                 # did her last page join the ledgers itself?
         self.careful = False                   # did she spare every keepsake so far?
         self.chart = rules.load_type_chart(self.conn)
         self.brain = brain if brain is not None else g.make_brain(self.conn)
@@ -214,6 +218,9 @@ class Battle:
         if "disorder_shield" in self.fight_rules:
             self._perceive_whim()
             return
+        if "twin_ward" in self.fight_rules:
+            self._perceive_ledgers()
+            return
         if "decree_buff" in self.fight_rules:
             total = self._count("SELECT COUNT(*) FROM decrees")
             wrong = self._count("SELECT COUNT(*) FROM decrees d JOIN archive a "
@@ -256,6 +263,42 @@ class Battle:
         if "disorder_shield" not in self.fight_rules:
             return True
         return shelves.catalogued(self.conn) or shelves.matches(sql, self.whim())
+
+    # ------------------------------------------------------------ the Twin Archivists
+
+    def open_elements(self) -> tuple[str, ...]:
+        """What the two ledgers agree on today: una_ledger JOIN ivo_ledger ON the code."""
+        try:
+            rows = self.conn.execute("SELECT DISTINCT u.element FROM una_ledger u JOIN ivo_ledger "
+                                     "i ON i.code = u.code ORDER BY u.element").fetchall()
+        except Exception:
+            return ()
+        return tuple(r[0] for r in rows if isinstance(r[0], str))
+
+    def _perceive_ledgers(self) -> None:
+        open_ = self.open_elements()
+        self.state.open_elements = open_
+        self.state.summons = {"open": list(open_), "joined": self.joined,
+                              "join_cast": self.join_cast, "unjoined": self.unjoined,
+                              "renumbered": self.renumbered}
+
+    def _ledgers_after(self, sql: str, report: CastReport) -> None:
+        """A page that struck the twins: did every spell match what the ledgers agree on?"""
+        foe = self.state.foe.name
+        hits = [c for c in report.casts if c.kind in ("attack", "area") and c.target == foe]
+        if not hits:
+            return
+        upper = sql.upper()
+        # A page that joins the ledgers itself follows any renumbering: the twins notice.
+        self.join_cast = "JOIN" in upper and "IVO_LEDGER" in upper
+        open_ = self.state.open_elements or ()
+        self.joined = all(c.element in open_ for c in hits)
+        if self.joined:
+            report.events.insert(0, ("joined", ", ".join(open_)))
+        else:
+            self.unjoined += 1
+            report.events.insert(0, ("unjoined", ", ".join(open_) or "-",
+                                     round(self.fight_rules["twin_ward"] * 100)))
 
     # ------------------------------------------------------------ the Automaton
 
@@ -527,6 +570,8 @@ class Battle:
         self._apply(found, report)
         if sorted_ is not None:
             self._whim_after(sorted_, whim, report)
+        if "twin_ward" in self.fight_rules:
+            self._ledgers_after(sql, report)
         for technique in sorted(report.runes):                 # the Codex remembers
             if self.codex.record(technique, sql, self.state.turn):
                 report.codex.append(technique)
@@ -730,6 +775,8 @@ class Battle:
             if "fortress_shield" in self.fight_rules and "INSERT INTO bricks" in sql and \
                     self.state.summons.get("locked"):
                 report.events.append(("tripped", self.state.foe.name))   # her UNIQUE rule
+        if "twin_ward" in self.fight_rules and not confused and "UPDATE ivo_ledger" in sql:
+            self.renumbered += 1
         if "fortress_shield" in self.fight_rules and not confused and \
                 report.kind == "transaction" and "INSERT INTO bricks" in sql:
             self.builds += 1

@@ -34,3 +34,21 @@ Marta Quill: Your book has the same rule, I think. Four rows. Pick the ones that
 <<if not slept>>
 Marta Quill: No sleep? Good. Good! We can make the next village by dawn. Probably.
 <<endif>>
+
+== juno_talk ==
+[scene hearth]
+<<if burnout>>
+Juno Vale: Marta is asleep on the bread bag. I am guarding it. Mostly from me.
+<<elif fatigue > 0.6>>
+Juno Vale: You yawned in the middle of my best story. Bed. The story keeps.
+<<elif ate>>
+Juno Vale: Not bad! It needs salt. Everything needs salt. Except the archives, they were salty enough.
+<<else>>
+Juno Vale: Una had the names and Ivo had the dates, and neither would speak to the other. Forty years!
+Juno Vale: One column each, and it took a witch to say ON. I am coming with you. Somebody has to write this down.
+<<endif>>
+
+== juno_leave ==
+<<if not slept>>
+Juno Vale: No sleep? Fine. I will sing to keep us awake. Loudly.
+<<endif>>

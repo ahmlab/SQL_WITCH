@@ -119,6 +119,35 @@ The Sorting Sage: The same page, in the same order, a third time. I change my mi
 == sorting_sage_stuck ==
 The Sorting Sage: Take your time. A library is patient. Its librarian is not.
 
+# ------------------------------------------------------------------ the Twin Archivists (Act 1)
+
+== twin_archivists_twins ==
+Una: That element is not open today. My ledger and my brother's must agree on it.
+
+== twin_archivists_enemies ==
+Ivo: Our weakness? Ask both of us. One of us alone will only ever tell you half.
+
+== twin_archivists_items ==
+Una: Your satchel has no ledger at all. How do you know what belongs to what?
+
+== twin_archivists_heal ==
+Ivo: You are fading. Even a footnote mends a page. Have you nothing that heals?
+
+== twin_archivists_ether ==
+Una: Dry? An Ether sits in your satchel, unread. A twin with no partner.
+
+== twin_archivists_world ==
+Ivo: You wrote in our ledger! My sister will never forgive the ink.
+
+== twin_archivists_overflow ==
+Una: More spells than your page has rows. Join less, and keep what passes.
+
+== twin_archivists_habit ==
+Ivo: The same page again. If we renumber, will you even notice?
+
+== twin_archivists_stuck ==
+Una: Take your time. We have kept these ledgers for forty years.
+
 # ------------------------------------------------------------------ the Cursed Scribe (Act 2)
 
 == scribe_decrees ==
@@ -264,6 +293,12 @@ Grimoire: The Sage only feels a page in its own order. Its last query ends with 
 
 == grimoire_whim_shape ==
 Grimoire: Keep your spells, change the ending: ... {rune ORDER BY} the same column, and ASC or DESC as the Sage wrote it.
+
+== grimoire_twins_nudge ==
+Grimoire: Only one element passes them: the one whose code is in both ledgers. Look at una_ledger and ivo_ledger together.
+
+== grimoire_twins_shape ==
+Grimoire: Join them on the code: ... FROM una_ledger u {rune JOIN} ivo_ledger i ON i.code = u.code. The element left is the open one.
 
 == grimoire_decrees_nudge ==
 Grimoire: His strength is wrong facts. Compare decrees with the archive: every row that differs feeds him.

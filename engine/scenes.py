@@ -797,6 +797,9 @@ class DialogueScene(Scene):
             if self.line.get("sage"):
                 scenery.draw_sorting_sage(canvas, (256, 92), self.time, False, False,
                                           "power DESC")
+            if self.line.get("twins"):
+                scenery.draw_twin_archivists(canvas, (252, 92), self.time, False, False,
+                                             ["Nature"])
         else:
             canvas.fill(render.INK)
 
@@ -1204,6 +1207,11 @@ class BattleScene(Scene):
                 key = "battle.out_of_order_any" if event[1] == "any" else "battle.out_of_order"
                 self.say(t(key, whim=event[1], share=event[2], foe=self.battle.state.foe.name),
                          1100, None, "fizzle", speaker="Grimoire")
+            elif kind == "joined":
+                self.say(t("battle.joined", element=event[1]), 700, None, "rune")
+            elif kind == "unjoined":
+                self.say(t("battle.unjoined", element=event[1], share=event[2]), 1100, None,
+                         "fizzle", speaker="Grimoire")
             elif kind == "keepsake_lost":
                 self.say(t("battle.keepsake_lost", item=event[1], owner=event[2], amount=event[3]),
                          1200, self._hit("ada", event[3], False), "deflect")
@@ -2104,6 +2112,12 @@ class BattleScene(Scene):
         if self.key == "hoarder":
             scenery.draw_hoarder(canvas, self.foe_xy(), self.time, flash, fainted,
                                  state.summons.get("items", []))
+            return
+        if self.key == "twin_archivists":
+            scenery.draw_twin_archivists(canvas, self.foe_xy(), self.time, flash, fainted,
+                                         state.summons.get("open", []),
+                                         state.summons.get("joined", False),
+                                         state.summons.get("renumbered", 0))
             return
         if self.key == "sorting_sage":
             scenery.draw_sorting_sage(canvas, self.foe_xy(), self.time, flash, fainted,

@@ -1,0 +1,23 @@
+{
+  "_comment": "The Twin Archivists (Act 1, JOIN): one guardian in two halves. Una keeps una_ledger (a code for each element), Ivo keeps ivo_ledger (the code that is open today, among codes with no partner in Una's ledger). Only the element that the two ledgers agree on, una_ledger JOIN ivo_ledger ON code, passes their twin ward: any other spell hits for twin_ward of its power. They renumber the open code with an UPDATE of ivo_ledger (data/writes.json: renumber); every other move is a JOIN of foe_spells with twin_moves on the spell's name. Trick: break their key (twin_moves empty or gone) and the halves cannot act together. docs/GUARDIANS.md.",
+  "key": "twin_archivists",
+  "foe_id": 5,
+  "level": 4,
+  "region": "archives",
+  "concept": "JOIN",
+  "signature": "JOIN",
+  "runes": ["JOIN", "WHERE", "UPDATE"],
+  "ada_runes": ["LIMIT", "WHERE", "ORDER BY"],
+  "script": "act1",
+  "tables": {
+    "una_ledger": {"columns": ["code", "element"],
+                   "rows": [["A1", "Fire"], ["B4", "Tide"], ["C2", "Nature"], ["D7", "Storm"], ["E3", "Earth"],
+                            ["F5", "Frost"], ["G8", "Wind"], ["H6", "Light"], ["J9", "Shadow"]]},
+    "ivo_ledger": {"columns": ["code", "note"],
+                   "rows": [["Q4", "lost"], ["C2", "today"], ["Z9", "yesterday"]]},
+    "twin_moves": {"columns": ["move", "spell"],
+                   "rows": [["strike", "Cross Reference"], ["verdict", "Twin Verdict"],
+                            ["mend", "Footnote Mend"], ["shelf", "Shared Shelf"]]}
+  },
+  "rules": {"twin_ward": 0.3}
+}

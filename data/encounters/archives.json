@@ -1,0 +1,25 @@
+{
+  "_comment": "Minor encounters on the road out of the Twin Archives (JOIN, plan §5.3). Same fields as asteria.json, plus tables: each encounter keeps its own two small ledgers. rules: twin_ward (a spell whose element is not in una_ledger JOIN ivo_ledger ON code hits for this share of its power: 0, it does not reach at all). Text: encounter.<id>.name/.intro/.fled in data/i18n/en.json.",
+  "region": "archives",
+  "encounters": [
+    {"id": "paired_wisps", "concept": "JOIN", "foe_id": 14, "level": 4, "rounds": 2,
+     "rules": {"twin_ward": 0.0},
+     "tables": {
+       "una_ledger": {"columns": ["code", "element"],
+                      "rows": [["K1", "Fire"], ["K2", "Wind"], ["K3", "Shadow"]]},
+       "ivo_ledger": {"columns": ["code", "note"], "rows": [["K2", "today"], ["K7", "lost"]]}},
+     "pattern": ["SELECT name FROM foe_spells WHERE foe_id = {foe_id} LIMIT 1",
+                 "SELECT name FROM foe_spells WHERE foe_id = {foe_id} ORDER BY power DESC LIMIT 1"],
+     "reward": {"coins": 5}},
+    {"id": "lost_twin", "concept": "JOIN", "foe_id": 15, "level": 4, "rounds": 2,
+     "rules": {"twin_ward": 0.15},
+     "tables": {
+       "una_ledger": {"columns": ["code", "element"],
+                      "rows": [["M1", "Storm"], ["M2", "Frost"], ["M3", "Earth"], ["M4", "Light"]]},
+       "ivo_ledger": {"columns": ["code", "note"],
+                      "rows": [["M9", "lost"], ["M8", "lost"], ["M3", "today"]]}},
+     "pattern": ["SELECT name FROM foe_spells WHERE foe_id = {foe_id} ORDER BY name LIMIT 1",
+                 "SELECT name FROM foe_spells WHERE foe_id = {foe_id} ORDER BY power DESC LIMIT 1"],
+     "reward": {"items": {"Healing Herb": 1}}}
+  ]
+}

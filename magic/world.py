@@ -406,6 +406,20 @@ def _index_on_spells(world: World, actor: str, report) -> bool:
     return catalogued(world.conn)
 
 
+def _twin_moves_unmatched(world: World, actor: str, report) -> bool:
+    """The witch broke the table the Twin Archivists join their book with: no spell of theirs
+    finds its partner in twin_moves any more, so every move of theirs returns nothing."""
+    if actor != "player" or report is None or "twin_ward" not in world.state.rules:
+        return False
+    try:
+        left = world.conn.execute(
+            "SELECT COUNT(*) FROM foe_spells f JOIN twin_moves m ON m.spell = f.name "
+            "WHERE f.foe_id = ?", (world.state.foe_id,)).fetchone()[0]
+    except Exception:                         # twin_moves (or its columns) is gone: no partner
+        return True
+    return left == 0
+
+
 RECOGNISERS = {"foe_reads_player_view": _foe_reads_player_view,
                "player_reads_foe_query": _player_reads_foe_query,
                "trigger_on_minions": _trigger_on_minions,
@@ -414,4 +428,5 @@ RECOGNISERS = {"foe_reads_player_view": _foe_reads_player_view,
                "trigger_on_clock": _trigger_on_clock,
                "architect_quarry_gone": _architect_quarry_gone,
                "null_sea_filled": _null_sea_filled,
-               "index_on_spells": _index_on_spells}
+               "index_on_spells": _index_on_spells,
+               "twin_moves_unmatched": _twin_moves_unmatched}

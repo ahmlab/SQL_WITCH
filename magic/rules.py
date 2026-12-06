@@ -91,6 +91,9 @@ class BattleState:
     summons: dict = field(default_factory=dict)  # what the foe's own tables hold (minions...)
     shield: float = 1.0                 # damage to the foe is multiplied by this (minions)
     foe_power: float = 1.0              # the foe's spells are multiplied by this (decrees)
+    # The Twin Archivists' ward: only these elements pass at full power; any other spell aimed
+    # at the foe is multiplied by rules["twin_ward"]. None: no such ward in this fight.
+    open_elements: tuple | None = None
     rules: dict = field(default_factory=dict)    # the guardian's own rules (data/guardians)
     weakness_locked: bool = False       # this guardian refuses a hex on its weakness
     free_rewinds: int = 0               # an Hourglass Charm: the next Rewind costs no turn

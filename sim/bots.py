@@ -185,7 +185,13 @@ class Bot:
             mult = chart.get((element, foe.element or "Void"), 1.0)
             if foe.relevance and mult < SUPER_EFFECTIVE:
                 continue                               # it would bounce off
-            options.append((power * mult, cost, name))
+            options.append((power * mult, cost, name, element))
+        if self.reads_book and "twin_ward" in battle.fight_rules:
+            # The Twin Archivists: a reader joins the two ledgers and keeps the open element.
+            open_ = {r[0] for r in self._rows(battle, "SELECT u.element FROM una_ledger u "
+                                                      "JOIN ivo_ledger i ON i.code = u.code")}
+            options = [o for o in options if o[3] in open_] or options
+        options = [o[:3] for o in options]
         options.sort(key=lambda o: (-o[0] / max(1, o[1]), -o[0]))
         chosen, mp = [], ada.mp
         for value, cost, name in sorted(options, key=lambda o: -o[0]):
@@ -195,6 +201,9 @@ class Bot:
         if not chosen:
             return None
         sql = f"SELECT name FROM spells WHERE name IN ({quote(chosen)})"
+        if self.reads_book and "twin_ward" in battle.fight_rules:
+            sql = ("SELECT s.name FROM spells s JOIN una_ledger u ON u.element = s.element "
+                   f"JOIN ivo_ledger i ON i.code = u.code WHERE s.name IN ({quote(chosen)})")
         if self.reads_book and "disorder_shield" in battle.fight_rules and \
                 not state.summons.get("catalogued"):
             whim = state.summons.get("whim", "any")

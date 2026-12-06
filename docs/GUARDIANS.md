@@ -39,6 +39,28 @@ The same rule makes two minor encounters on the road out of the Library
 (`data/encounters/library.json`): the Hiding Moth hides from a page in no order at all
 (`whim: any`, shield 0), the Shelf Imp only respects `ORDER BY name` (shield 0.15).
 
+## The Twin Archivists (JOIN)
+
+One guardian in two halves. Una keeps `una_ledger` (a code for each element), Ivo keeps
+`ivo_ledger` (today's open code, among codes with no partner in Una's ledger). Only the element
+the two ledgers agree on, `una_ledger JOIN ivo_ledger ON code`, passes their ward; any other
+spell hits for `twin_ward` of its power (0.3). The narration says which ("Not Nature: the twins
+ward it (30%)"). On their turn they may renumber today's code (`UPDATE ivo_ledger`, an effect
+in `data/writes.json`), so a witch who found the element by hand must look again; a page that
+joins her spells to both ledgers itself follows any renumbering. Every other move of theirs is
+a JOIN of their book with `twin_moves` on the spell's name. Their brain is expectimax
+(`ai/twin_archivists.py`): a max node over their moves and a chance node over her reply (she
+finds the open element with probability `FIND`: likely after a joined page, unlikely just after
+a renumbering, unless her page joins the ledgers itself). Balance (sim): competent about 72%,
+attack-only 0%, expert 97%. Trick: empty or drop `twin_moves`, and no move of theirs finds its
+partner (`no_partner`). Knobs: `twin_ward` and the ledgers in
+`data/guardians/twin_archivists.json`, their HP and spells in the CSVs, `FIND` and `HER_PAGE`.
+
+Two minor encounters on the road out of the Archives (`data/encounters/archives.json`) carry
+their own small ledgers (`tables`): the Paired Wisps only feel the joined element (shield 0),
+the Lost Twin's ledger is mostly codes with no partner (shield 0.15). Juno Vale joins the
+Hearth after the twins (`data/hearth/hearth.json`), and Sam's fourth letter arrives.
+
 ## The Gravedigger (INSERT)
 
 He raises the dead: every raise is `INSERT INTO minions ... SELECT ... FROM graves`. Each minion

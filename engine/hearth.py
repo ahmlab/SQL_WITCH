@@ -34,6 +34,9 @@ from magic.shop import Shop
 
 MARTA_LOOK = {"outfit": "coat", "hair": "braid", "hat": "wide", "accessory": "scarf",
               "skin": "clay", "hair_colour": "black", "primary": "forest", "secondary": "gold"}
+JUNO_LOOK = {"outfit": "robe", "hair": "bob", "hat": "none", "accessory": "glasses",
+             "skin": "sand", "hair_colour": "auburn", "primary": "wine", "secondary": "mint"}
+LOOKS = {"marta": MARTA_LOOK, "juno": JUNO_LOOK}       # each companion's layers and colours
 
 
 def _hd(canvas) -> bool:
@@ -63,7 +66,7 @@ _CHARACTERS: dict = {}
 def companion_character(cid: str):
     from engine.animation import Character
     if cid not in _CHARACTERS:
-        _CHARACTERS[cid] = Character(MARTA_LOOK if cid == "marta" else {})
+        _CHARACTERS[cid] = Character(LOOKS.get(cid, {}))
     return _CHARACTERS[cid]
 
 

@@ -537,6 +537,51 @@ def draw_sorting_sage(canvas, centre, time: int, flash: bool, fainted: bool,
     gfx.circle(canvas, render.BUTTER if lamp else render.AMBER, (x + 13, y - 22), 3)
 
 
+# ------------------------------------------------------------------ Act 1: the Twin Archivists
+
+ELEMENT_COLOURS = {"Fire": render.RED, "Tide": render.BLUE, "Nature": render.GRASS,
+                   "Storm": render.GOLD, "Earth": render.LEATHER, "Frost": render.SKY,
+                   "Wind": render.MINT, "Light": render.BUTTER, "Shadow": render.VIOLET}
+
+
+def _archivist(canvas, x: int, y: int, robe, bob: int, flip: bool) -> None:
+    """One twin: a narrow robe, a round head, a quill held towards the other."""
+    gfx.polygon(canvas, robe, [(x - 8, y + 20), (x + 8, y + 20), (x + 4, y - 4 + bob),
+                               (x - 4, y - 4 + bob)])
+    gfx.circle(canvas, render.PEACH, (x, y - 9 + bob), 5)
+    gfx.rect(canvas, render.SLATE, (x - 5, y - 15 + bob, 10, 3))      # the same grey hair
+    hand = x + (-7 if flip else 7)
+    gfx.line(canvas, render.CREAM, (hand, y + 4 + bob), (hand + (-3 if flip else 3), y - 4 + bob))
+
+
+def draw_twin_archivists(canvas, centre, time: int, flash: bool, fainted: bool,
+                         open_: list | None = None, joined: bool = False,
+                         renumbered: int = 0) -> None:
+    """Una (teal) and Ivo (amber), one ledger each, facing each other. A thread runs between
+    the ledgers at the code they agree on, in the colour of the open element; it shines when
+    her last page was joined, and a renumbering makes it flicker for a moment."""
+    x, y = centre
+    open_ = open_ or []
+    colour = ELEMENT_COLOURS.get(open_[0], render.SAND) if open_ else render.GREY
+    if fainted:
+        gfx.ellipse(canvas, render.TEAL, (x - 30, y + 16, 22, 6))
+        gfx.ellipse(canvas, render.AMBER, (x + 8, y + 16, 22, 6))
+        return
+    bob = 1 if (time // 400) % 2 else 0
+    _archivist(canvas, x - 18, y, render.WHITE if flash else render.TEAL, bob, False)
+    _archivist(canvas, x + 18, y, render.WHITE if flash else render.AMBER, 1 - bob, True)
+    for lx in (x - 16, x + 4):                                        # a ledger each, held up
+        gfx.rect(canvas, render.CREAM, (lx, y - 2, 12, 9))
+        gfx.rect(canvas, render.INK, (lx, y - 2, 12, 9), 1)
+        for row in range(3):
+            gfx.line(canvas, render.SAND, (lx + 2, y + row * 2), (lx + 9, y + row * 2))
+    flicker = renumbered and (time // 120) % 4 == 0
+    if open_ and not flicker:                                         # the join between them
+        gfx.line(canvas, colour, (x - 6, y + 2), (x + 6, y + 2), 2 if joined else 1)
+        gfx.rect(canvas, colour, (x - 14, y + 1, 3, 3))               # the code, in both books
+        gfx.rect(canvas, colour, (x + 11, y + 1, 3, 3))
+
+
 # ------------------------------------------------------------------ Act 2: the Hoarder
 
 JUNK_COLOURS = (render.BARK, render.SLATE, render.LEATHER, render.SAND, render.AMBER)

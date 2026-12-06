@@ -25,6 +25,10 @@ a protagonist who faints at the end of a fight (Fatigue's top band) wakes here. 
 (0-1), `band` (rested, tired, exhausted, spent), `slept`, `ate`, `skipped_sleeps`, `burnout`,
 `visits`, `beaten.<guardian>`, `letters` (how many have been read), `story` (every story variable).
 
+Marta Quill joins after the Slime and Juno Vale after the Twin Archivists. A companion's look
+(layers and colours, the creator's options in `data/characters/witch.json`) is in `LOOKS` in
+`engine/hearth.py`; one with no look there is drawn as the default protagonist.
+
 ## Writing
 
 The Hearth's lines are `data/story/hearth.script`; letters are `data/story/letters.script` (one

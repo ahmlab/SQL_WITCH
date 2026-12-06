@@ -40,8 +40,10 @@ one goal from `templates` (the question is `practice.board.<id>`). No stakes, no
 One- or two-round fights on the full battle pipeline, each tagged with a `concept`. A foe has a
 row in `data/foes.csv` and spells in `data/foe_spells.csv`; `pattern` is the SQL it casts, turn
 by turn; `rounds` is how long before it scatters; `rules` are its lesson (`overflow_heals`,
-`overflow_hurts`: what spills off the page feeds it or hurts the witch); `reward` is paid on a
-win. Text: `encounter.<id>.name` and `.intro`. Each visit has its own seed.
+`overflow_hurts`: what spills off the page feeds it or hurts the witch; `disorder_shield` and
+`whim`, the Library's order; `twin_ward`, the Archives' join); `tables` are its own small tables
+(the Archives' ledgers), created for that fight; `reward` is paid on a win. Text:
+`encounter.<id>.name`, `.intro` and `.fled`. Each visit has its own seed.
 
 ## The concept map (`data/concepts.json`)
 
