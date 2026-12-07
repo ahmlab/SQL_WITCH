@@ -107,6 +107,15 @@ def arrive(state, region: str) -> None:
     pick(state, region)
 
 
+def has_scene(region: str, script: str) -> bool:
+    """Does the act's script have a scene named after this region (the Crossroads)?"""
+    from story.script import get
+    try:
+        return region in get(script).nodes
+    except (FileNotFoundError, OSError):
+        return False
+
+
 def next_region(state) -> str | None:
     """The first unlocked, built, uncleared region in map order: where the story goes on."""
     done = cleared(state)

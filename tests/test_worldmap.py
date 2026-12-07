@@ -34,7 +34,7 @@ def test_act2_picks_two_then_the_other_two_then_the_clocktower():
     worldmap.pick(s, "scriptorium")
     worldmap.pick(s, "hoardmoor")
     assert worldmap.unlocked(s) & four == {"scriptorium", "hoardmoor"}
-    s.beaten += ["cursed_scribe", "hoarder"]
+    s.beaten += ["scribe", "hoarder"]
     assert four <= worldmap.unlocked(s) and "clocktower" not in worldmap.unlocked(s)
     s.beaten += ["gravedigger", "architect"]
     assert "clocktower" in worldmap.unlocked(s)
@@ -121,6 +121,7 @@ def test_the_map_table_fast_travels_to_a_cleared_region(game):
 def test_after_the_last_built_guardian_the_road_ends_at_the_title(game):
     from ai.roster import ORDER
     game.state.beaten = list(ORDER)
+    game.state.story["visited"] = ["crossroads"]          # the one place with no guardian
     game.switch(MapScene(game, None))
     assert game.scene.target is None
     game.draw()

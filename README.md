@@ -7,7 +7,8 @@ Kingdom of Codd, a world that is literally a relational database. Magic is query
 attack is a real SQLite query run against the living tables of the world, and the enemies
 answer with their own real SQL.
 
-This build is the **vertical slice**: title screen, the intro story, a hands-on **tutorial**
+This build plays the **whole story road**, Acts 1 to 3 (Act 1 in full; the Act 2 and 3 regions
+do not have their practice puzzles and minor encounters yet): title screen, the intro story, a hands-on **tutorial**
 against a Training Dummy, a battle against the **Asterisk Slime** (who teaches `LIMIT`), then the Filter Keep and a battle against
 **Sir Wherewell, Knight of the Filter** (who teaches `WHERE`), then the Scattered Library and
 the **Sorting Sage** (who teaches `ORDER BY`: it feels a page only in the order of its own last
@@ -15,7 +16,10 @@ query), then the Twin Archives and the **Twin Archivists** (who teach `JOIN`: on
 their two ledgers agree on reaches them), then the Barracks of Echoes and **Count Aggregor** (who
 teaches `GROUP BY` and `HAVING`: every company big enough flies a banner that shields him), then
 the Crypt and the **Nested Lich** (who teaches subqueries: only the spells its rule lets through,
-a value inside a value, reach it), and the end of Act 1, with win/lose screens. The later guardians are playable with `--start <key>`.
+a value inside a value, reach it), and the end of Act 1. From the Crossroads the road goes on
+through Act 2 (Gravesend, the Scriptorium, Hoardmoor and the Drafting Halls in the order the
+player picks, then the Clocktower) and Act 3 (the Foundry and the Null Sea), to an ending, with
+win/lose screens. Any guardian is playable directly with `--start <key>`.
 
 Both guardians are rule-based AIs (no machine learning): perception, a state machine written
 with `match`/`case`, goal-driven behaviour and steering behaviours. See

@@ -146,12 +146,39 @@ DATA_GUARDIANS = _act2()
 GUARDIANS.update(DATA_GUARDIANS)
 ENCOUNTERS = encounters()                    # minor encounters fight like guardians
 GUARDIANS.update({key: _encounter(e) for key, e in ENCOUNTERS.items()})
+# The story's fights, in map order (the dummy is not one of them). Act 2's four middle regions
+# are picked in any order (data/regions.json: two, then the other two); the map decides which
+# comes next, so ORDER is the order of the save and the level shown, not a fixed road there.
 ORDER = ["slime", "knight", "sorting_sage", "twin_archivists", "count_aggregor",
-         "nested_lich"]  # the story's fights; the dummy is not one of them
-ACT2 = [key for key in DATA_GUARDIANS if key not in ORDER]   # playable with --start, not yet
-                                                             # on the story's road
+         "nested_lich", "gravedigger", "scribe", "hoarder", "architect", "chronomancer",
+         "automaton", "null"]
+ACT2 = [key for key in DATA_GUARDIANS if key not in ORDER]   # playable with --start only
 
 
-def next_guardian(key: str) -> str | None:
-    i = ORDER.index(key)
-    return ORDER[i + 1] if i + 1 < len(ORDER) else None
+def next_guardian(key: str, beaten=()) -> str | None:
+    """The story's next fight after `key`: the first unbeaten guardian of its branch group
+    (data/regions.json: Act 2's four towns, picked in any order), else the first unbeaten one
+    after it in ORDER, or None at the end of the road. Earlier guardians outside the group
+    count as done (a story begun with --start skips them)."""
+    done = set(beaten) | {key}
+    group = BRANCHES.get(key, ())
+    waiting = [g for g in ORDER if g in group and g not in done]
+    if waiting:
+        return waiting[0]
+    return next((g for g in ORDER[ORDER.index(key) + 1:] if g not in done), None)
+
+
+def _branches() -> dict[str, tuple[str, ...]]:
+    """Each guardian of a branch group, with every guardian of its group."""
+    import json
+    from magic.db import DATA_DIR
+    with open(DATA_DIR / "regions.json", encoding="utf-8") as f:
+        regions = json.load(f)["regions"]
+    groups: dict[str, list[str]] = {}
+    for r in regions:
+        if r.get("group") and r.get("guardian"):
+            groups.setdefault(r["group"], []).append(r["guardian"])
+    return {g: tuple(members) for members in groups.values() for g in members}
+
+
+BRANCHES = _branches()

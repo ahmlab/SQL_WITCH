@@ -25,7 +25,11 @@ Leaving the Hearth opens the map on the road to the next region of the story. Th
 couple of seconds, raises Fatigue by `rise.region` (`data/fatigue.json`), shows the signposts,
 and may meet a minor encounter: `encounter_chance` per walk, chosen from the origin's
 `encounters`, seeded by the run, the road and the visit. Arriving at a region with its guardian
-still standing plays its arrival scene; a cleared region opens its Hearth. From the Hearth's
+still standing plays its arrival scene; a cleared region opens its Hearth. A place with no
+guardian plays its own scene the first time, when its act's script has a node named after it
+(`crossroads` in `data/story/act2.script`: the turn from reading to writing), then the Hearth.
+Every region from the Glade to the Null Sea is built; `tests/test_story_road.py` walks the
+whole road by these rules, from the Slime to NULL. From the Hearth's
 **map table**, the party can fast travel (instantly, without Fatigue) to any cleared region.
 Each walk moves the time of day on (dawn, day, dusk, night), and the map's light follows it and
 the party's Fatigue. The save keeps the region and the position (`region`, `position`).

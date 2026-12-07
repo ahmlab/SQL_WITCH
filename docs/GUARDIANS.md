@@ -14,10 +14,13 @@ file holds:
 
 Its hint lines are nodes `<key>_<topic>` in `data/story/hints.script`; its reactions are in
 `data/reactions.json`, its tricks in `data/tricks.json`, its concept in `data/concepts.json`.
-These guardians are playable with `python main.py --start <key>` and in the simulator; they join
-the story's road when their regions are built (`data/regions.json`) and their key is in `ORDER`
-(`ai/roster.py`). Their arrival, victory and defeat lines are nodes `<key>_intro`,
-`<key>_victory` and `<key>_defeat` in their act's script (`data/story/act1.script`, ...).
+These guardians are playable with `python main.py --start <key>` and in the simulator, and all of
+them are on the story's road: their regions are built (`data/regions.json`) and their keys are
+in `ORDER` (`ai/roster.py`, map order). After a victory the next fight is the first unbeaten
+guardian of the same branch group (Act 2's four towns, picked in any order), else the next in
+`ORDER`; the map still decides where the party walks. Their arrival, victory and defeat lines are
+nodes `<key>_intro`, `<key>_victory` and `<key>_defeat` in their act's script
+(`data/story/act1.script`, ...); `null_after` is the ending (home or stay).
 
 ## The Sorting Sage (ORDER BY)
 

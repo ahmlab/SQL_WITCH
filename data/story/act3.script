@@ -1,4 +1,5 @@
-# Act 3 arrivals (prompt 09). One node per guardian: <key>_intro. docs/WRITING.md.
+# Act 3 (prompt 09): one node per guardian: <key>_intro, <key>_victory, <key>_defeat; the
+# ending is null_after (it plays after the last victory). docs/WRITING.md.
 
 == automaton_intro ==
 [scene keep] [sfx rune]
@@ -13,3 +14,41 @@ Grimoire: The Null Sea. Grey on grey. Every value here has been erased, and some
 NULL: Why did you learn? The machine knows. It writes faster. It never gets tired. It never needs a Hearth.
 NULL: I have read your whole journey. Every query. I know what you will type next.
 Grimoire: Then don't type what it expects. Direct the Automaton, read what it drafts, and bring the truth back, one row at a time.
+
+# ------------------------------------------------------------------ results
+
+== automaton_victory ==
+: The Automaton stops writing. For the first time, it waits to be asked.
+Brother Ottokar: It wrote faster than any scribe I ever knew. It read worse than all of them.
+Ada: It drafts. I read. Between the two of us, the query is right.
+
+== automaton_defeat ==
+: {player.name}'s HP hits zero. The Automaton keeps drafting, very fast, in the wrong direction.
+Grimoire: Read each draft against what you asked. When it drifts, say so: catch its slips, and it learns.
+
+== null_victory ==
+: The grey sea fills with values, one row at a time. NULL is not gone; it is only a blank again.
+Grimoire: You did not out-type it. You told the machine what you meant, and you checked what it wrote.
+Ada: I will not write most queries in my life. I will understand every one I need.
+
+== null_defeat ==
+: {player.name}'s HP hits zero. NULL says it knew you would type that.
+Grimoire: Then type what it does not expect. Direct the Automaton, read its drafts, and fill the blanks with the truth.
+
+== null_after ==
+[scene void] [book] [music revelation] : The sea is a sea again. On the shore, a door that looks very much like the office door.
+[scene void] [book] Grimoire: You can go back. Your desk, your report, Sam and the plant. Or you can stay, and Codd keeps its witch.
+[scene void] [book] Grimoire: Whatever you choose, the queries stay yours.
+-> Go home. => ending_home
+-> Stay in Codd. => ending_stay
+
+== ending_home ==
+[scene office] : The office. The report is still on the screen, the cursor blinking. A machine offers to finish it.
+Ada: Go on, then. Draft it. ...No: not that join. The other one. Thank you.
+Sam: You're home! You look like you have been reading all night.
+Ada: Something like that.
+
+== ending_stay ==
+[scene glade] [book] : The Glade at dawn. Juno is already shouting about breakfast. Ottokar is reading the menu twice.
+Grimoire: Codd has a witch. And a book that, for the first time, is not the one doing the remembering.
+Sam: Got your letter. A whole town, and you fix their tables? ...Of course you do. The plant says hi.

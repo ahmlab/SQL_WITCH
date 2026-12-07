@@ -100,6 +100,7 @@ class MapScene:
     def _arrive(self) -> None:
         to = self.walking["to"]
         state = self.game.state
+        first = to not in state.story.get("visited", [])
         worldmap.arrive(state, to)
         state.story["hour"] = state.story.get("hour", 1) + 1
         self.game.autosave()
@@ -107,9 +108,17 @@ class MapScene:
         from engine.scenes import DialogueScene
         if guardian and guardian not in state.beaten:
             self.game.switch(DialogueScene(self.game, f"{guardian}_intro", guardian))
-        else:
-            from engine.hearth import HearthScene
-            self.game.switch(HearthScene(self.game, None))
+            return
+        from engine.hearth import HearthScene
+        # A place with no guardian may have its own scene, the first time (the Crossroads): a
+        # node named after the region in its act's script.
+        script = f"act{worldmap.REGIONS[to].get('act', 1)}"
+        if first and worldmap.has_scene(to, script):
+            self.game.switch(DialogueScene(self.game, to, "", script=script,
+                                           then=lambda: self.game.switch(
+                                               HearthScene(self.game, None))))
+            return
+        self.game.switch(HearthScene(self.game, None))
 
     # ------------------------------------------------------------ the scene
 

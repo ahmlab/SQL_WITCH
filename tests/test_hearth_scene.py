@@ -196,4 +196,4 @@ def test_after_the_lich_the_end_of_act_1_reads_back_her_queries_before_the_heart
     assert "SELECT name FROM spells LIMIT 1" in said
     assert any("(SELECT AVG(power) FROM spells)" in line for line in said)
     through(g)                                   # act1_end (and, after a faint, the waking)
-    assert isinstance(g.scene, HearthScene) and g.scene.after is None
+    assert isinstance(g.scene, HearthScene) and g.scene.after == "gravedigger"

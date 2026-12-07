@@ -1083,7 +1083,23 @@
       "barracks_1": "Rain. A gate, and families waiting at it, as they have for years.",
       "barracks_2": "A memorial stone, every company carved on it, and no numbers yet.",
       "crypt_1": "Steps down into the hill, worn in the middle by a queue that has stood here for years.",
-      "crypt_2": "A notice nailed to the gate: 'See the rule inside.' Inside, another notice: 'See the rule inside.'"
+      "crypt_2": "A notice nailed to the gate: 'See the rule inside.' Inside, another notice: 'See the rule inside.'",
+      "crossroads_1": "A signpost with four arms, and one more nailed on upside down: 'BACK'.",
+      "crossroads_2": "Smoke from a chimney. Somebody keeps a Hearth here for travellers.",
+      "gravesend_1": "More headstones than houses. Some of the names are freshly carved.",
+      "gravesend_2": "A register on a lectern in the rain: 'THE LIVING'. Half its pages are blank.",
+      "scriptorium_1": "Laws carved into the road itself. Someone has scratched one out, and it has grown back.",
+      "scriptorium_2": "A notice: 'Bread tax: ten coins.' Below it, in chalk: 'It was two.'",
+      "hoardmoor_1": "A road that turns into a pile of chairs, then a pile of lamps, then a pile of everything.",
+      "hoardmoor_2": "A doll's shoe on a fence post, waiting for its doll.",
+      "drafting_halls_1": "A house falls down as you pass. A minute later, it is standing again, exactly the same.",
+      "drafting_halls_2": "Blueprints nailed to every wall. None of them agree.",
+      "clocktower_1": "Every clock on the road shows a different hour. Your shadow cannot decide where to fall.",
+      "clocktower_2": "A bridge, and a man on it who swears it was never built.",
+      "foundry_1": "No daylight. Only the glow of molten gold, and a sound like very fast writing.",
+      "foundry_2": "A stack of perfect drafts, thrown away unread.",
+      "null_sea_1": "The road fades to grey. Then the grass, then the sky.",
+      "null_sea_2": "A signpost with nothing written on it, on either side."
     }
   },
   "automaton": {

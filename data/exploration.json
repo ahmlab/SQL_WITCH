@@ -39,6 +39,29 @@
     "nested_lich": {
       "Healing Herb": 2,
       "Ether": 2
+    },
+    "gravedigger": {
+      "Healing Herb": 2,
+      "Ether": 1
+    },
+    "scribe": {
+      "Ether": 1,
+      "Warding Charm": 1
+    },
+    "hoarder": {
+      "Healing Herb": 2,
+      "Ether": 1
+    },
+    "architect": {
+      "Ether": 2
+    },
+    "chronomancer": {
+      "Healing Herb": 2,
+      "Ether": 2
+    },
+    "automaton": {
+      "Healing Herb": 2,
+      "Ether": 2
     }
   },
   "coins": {
@@ -48,6 +71,12 @@
     "sorting_sage": 45,
     "twin_archivists": 50,
     "count_aggregor": 55,
-    "nested_lich": 60
+    "nested_lich": 60,
+    "gravedigger": 60,
+    "scribe": 60,
+    "hoarder": 60,
+    "architect": 65,
+    "chronomancer": 70,
+    "automaton": 75
   }
 }

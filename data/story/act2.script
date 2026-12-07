@@ -1,4 +1,13 @@
-# Act 2 arrivals (prompt 09). One node per guardian: <key>_intro. docs/WRITING.md.
+# Act 2 (prompt 09): the Crossroads, then one node per guardian: <key>_intro, <key>_victory,
+# <key>_defeat (the result screen). docs/WRITING.md.
+
+== crossroads ==
+[scene glade] [book] : Four roads, one signpost, and a Hearth someone has kept lit for travellers.
+[scene glade] [book] Grimoire: Until now you have read the world. Every page was a question: SELECT, WHERE, JOIN, a value inside a value.
+[scene glade] [book] Grimoire: From here on, the world can be written. INSERT, UPDATE, DELETE: a page that changes a table changes a town.
+[scene glade] [book] Juno Vale: Finally. Something I can hit with a query.
+[scene glade] [book] Grimoire: Writing is not hitting. Every write has a consequence, and Rewind will not always be cheap. Read before you write.
+[scene glade] [book] Grimoire: Four towns need us: Gravesend, the Scriptorium, Hoardmoor, the Drafting Halls. Pick two to start; the others will wait for us.
 
 == gravedigger_intro ==
 [scene glade] [sfx rune]
@@ -34,3 +43,51 @@ Grimoire: The Drafting Halls. The houses fall down every week and the Architect 
 The Architect: Welcome to my fortress. It is a view: SELECT name, strength FROM bricks. Every turn I rebuild it, stone by stone.
 The Architect: Rules? A city with rules never grows. I lay what I like, as often as I like.
 Grimoire: Then we give his city one rule he cannot break: no stone twice. And a view of our own, built honestly.
+
+# ------------------------------------------------------------------ results
+
+== gravedigger_victory ==
+: The last minion lies down. The Gravedigger leans on his spade, out of breath and out of rows.
+Maud: Rook's family. Every name, back in the register, where the living are.
+Ada: INSERT ... SELECT. Read who should be there, then write them in.
+
+== gravedigger_defeat ==
+: {player.name}'s HP hits zero. Another row in the Gravedigger's graves.
+Grimoire: His minions outnumber us. INSERT INTO allies SELECT name, hp, power FROM villagers: read the real people, then bring them.
+
+== scribe_victory ==
+: The stone stops changing. The Cursed Scribe drops his chisel; his notes are blank.
+Ines: Mr Oake is free. The bread tax is two coins again. My brother can come home.
+Brother Ottokar: I copied decrees for twenty years and never read one. Teach me, and I will come with you.
+Ada: UPDATE. Read the archive first; then change only the rows that are wrong.
+
+== scribe_defeat ==
+: {player.name}'s HP hits zero. The Scribe carves it in stone: the visitor never came.
+Grimoire: Every wrong decree makes him stronger. Join decrees to the archive, and UPDATE the rows that differ.
+
+== hoarder_victory ==
+: The pile sinks, row by row, until there is a road under it. The Hoarder sits on the last crate and cries.
+Tilly: My toy! It was under everything, and it is still mine.
+Ada: DELETE. A precise WHERE, and a keepsake that stays where it is.
+
+== hoarder_defeat ==
+: {player.name}'s HP hits zero, somewhere under the junk.
+Grimoire: The more clutter, the less your spells find him. DELETE FROM clutter WHERE keepsake = 0: keep what belongs to someone.
+
+== architect_victory ==
+: The fortress stands for the first time without being rebuilt. The Architect tries to lay a stone twice, and cannot.
+Sanne: One rule, and the city stops falling down. Who knew.
+Ada: A view is a question with a name. A constraint is a rule the table keeps for you.
+
+== architect_defeat ==
+: {player.name}'s HP hits zero. The Architect builds a monument to it, then builds it again.
+Grimoire: His fortress is a view. Give bricks one rule he cannot break, a UNIQUE name, and his rebuilds trip on it.
+
+== chronomancer_victory ==
+: Every clock in the tower strikes the same hour. Bo looks down: the bridge is still there, and it always was.
+Esme: Yesterday is yesterday again. I never knew how much I needed that.
+Ada: A transaction: all of it, or none. And a backup, for when none is not enough.
+
+== chronomancer_defeat ==
+: {player.name}'s HP hits zero, an hour before it happened.
+Grimoire: He rewrites history every hour. BEGIN, put the backup's rows back, COMMIT: all of it at once, or none.

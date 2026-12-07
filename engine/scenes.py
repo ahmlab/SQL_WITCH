@@ -2446,7 +2446,7 @@ class ResultScene(Scene):
         self.key = battle.guardian.key
         self.rune = battle.guardian.signature
         self.codex = next((sql for sql in battle.state.foe_book if self.rune in sql), None)
-        self.next = next_guardian(self.key) if self.won else self.key
+        self.next = next_guardian(self.key, game.state.beaten) if self.won else self.key
         self.drops = dict(EXPLORATION["drops"].get(self.key, {})) if self.won else {}
         self.coins = EXPLORATION["coins"].get(self.key, 0) if self.won else 0
         if self.key in ORDER:
@@ -2526,9 +2526,11 @@ class ResultScene(Scene):
         after = f"{self.key}_after"
         script = GUARDIANS[self.key].script
         if self.won and after in script_named(script).nodes:
+            # The end of the road (null_after, the ending) leads to the title, not the camp.
+            then = (lambda: self.game.switch(hearth())) if self.next else \
+                (lambda: self.game.switch(TitleScene(self.game)))
             self.game.switch(DialogueScene(self.game, after, self.key, script=script,
-                                           then=lambda: self.game.switch(hearth()),
-                                           variables={"quotes": self.quotes()}))
+                                           then=then, variables={"quotes": self.quotes()}))
             return
         self.game.switch(hearth())
 
