@@ -68,3 +68,43 @@ Ada: GROUP BY. Many rows, one answer each. HAVING asks which answers count.
 == count_aggregor_defeat ==
 : {player.name}'s HP hits zero. The Count adds one more to a total he will never say.
 Grimoire: Count his companies: GROUP BY company, HAVING COUNT(*) = 3. One deserter from each brings its banner down.
+
+# ------------------------------------------------------------------ the Crypt
+
+== nested_lich_intro ==
+[scene barracks] [book] Grimoire: GROUP BY is yours. South, under the hill, the Crypt.
+[scene crypt] [book] : Night. Steps going down, and at the bottom, a queue that does not move.
+[scene crypt] [book] Mother Ada-Rue: The almshouse helps those poorer than the average of those it helped last year. That is the rule.
+[scene crypt] [book] Mother Ada-Rue: Last year's rule was the average of the year before. Nobody has ever found the bottom.
+[scene crypt] [book] Clerk Silas: I resigned. Every morning the rule had changed, and every morning I had to tell someone no.
+[scene crypt] [book] Kit: I have waited since Tuesday. Am I poor enough yet?
+[scene crypt] [book] [lich] [sfx rune] The Nested Lich: A rule inside a rule inside a rule. Only what my rule lets through may touch me.
+[scene crypt] [book] [lich] The Nested Lich: And when you learn my rule, I write another. That is what rules are for.
+[scene crypt] [book] [lich] Grimoire: Its rule is a value inside a value: below the average of one element. Read lich_rule, and put that average inside your WHERE.
+
+== nested_lich_victory ==
+: The Lich's rule unwinds, one level at a time, until it is only a number.
+Mother Ada-Rue: Poorer than the average. One average, written down, where anyone can read it.
+Clerk Silas: I could do this job again. If the rule stays put.
+Kit: Am I... I am. Silas says I am. Bread on Thursday!
+Ada: A subquery. The answer to one question, inside another one.
+
+== nested_lich_defeat ==
+: {player.name}'s HP hits zero. The Lich writes its rule a little deeper.
+Grimoire: Read lich_rule first. Then put its rule in your WHERE: power < (SELECT AVG(power) FROM spells WHERE element = 'Fire'), or whatever it says today.
+
+== nested_lich_after ==
+<<jump act1_end>>
+
+# ------------------------------------------------------------------ the end of Act 1
+
+== act1_end ==
+[scene crypt] [book] [music revelation] : Dawn, at the top of the Crypt's steps. The queue is gone.
+[scene crypt] [book] Grimoire: Before we go on, I want to read you something. The first query in my pages.
+[scene crypt] [book] Grimoire: {first_query}
+[scene crypt] [book] Grimoire: And this one. The best page you have cast since.
+[scene crypt] [book] Grimoire: {best_query}
+[scene crypt] [book] Grimoire: You wrote this. Nobody else did.
+[scene crypt] [book] Ada: A machine could have written it faster.
+[scene crypt] [book] Grimoire: It could. And now you can read what it writes, and tell it what you meant. That was always the point.
+[scene crypt] [book] Grimoire: Come. The others are at the Hearth, and Juno has saved you a seat. Loudly.

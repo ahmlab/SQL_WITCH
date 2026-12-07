@@ -9,7 +9,8 @@
     {"id": "letter_2", "after": "knight"},
     {"id": "letter_3", "after": "sorting_sage"},
     {"id": "letter_4", "after": "twin_archivists"},
-    {"id": "letter_5", "after": "count_aggregor"}
+    {"id": "letter_5", "after": "count_aggregor"},
+    {"id": "letter_6", "after": "nested_lich"}
   ],
   "burnout": {"companion": "marta", "skips": 2},
   "backups": 3,

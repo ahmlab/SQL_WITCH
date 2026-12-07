@@ -1,0 +1,22 @@
+{
+  "_comment": "Minor encounters on the road out of the Crypt (subqueries, plan §5.3). Same fields as asteria.json, plus tables: each keeps its own small lich_rule (measure, compare, element). rules: lich_ward (a spell whose measure is not below/above the average measure of that element's spells hits for this share of its power). Text: encounter.<id>.name/.intro/.fled in data/i18n/en.json.",
+  "region": "crypt",
+  "encounters": [
+    {"id": "nested_doll", "concept": "SUBQUERY", "foe_id": 18, "level": 5, "rounds": 2,
+     "rules": {"lich_ward": 0.25},
+     "tables": {
+       "lich_rule": {"columns": ["measure", "compare", "element"],
+                     "rows": [["power", "below", "Storm"]]}},
+     "pattern": ["SELECT name FROM foe_spells WHERE foe_id = {foe_id} AND power < (SELECT MAX(power) FROM foe_spells WHERE foe_id = {foe_id})",
+                 "SELECT name FROM foe_spells WHERE foe_id = {foe_id} AND power = (SELECT MAX(power) FROM foe_spells WHERE foe_id = {foe_id})"],
+     "reward": {"coins": 6}},
+    {"id": "echo_bat", "concept": "SUBQUERY", "foe_id": 19, "level": 5, "rounds": 2,
+     "rules": {"lich_ward": 0.25},
+     "tables": {
+       "lich_rule": {"columns": ["measure", "compare", "element"],
+                     "rows": [["mp_cost", "below", "Light"]]}},
+     "pattern": ["SELECT name FROM foe_spells WHERE foe_id = {foe_id} AND power > (SELECT AVG(power) FROM foe_spells WHERE foe_id = {foe_id})",
+                 "SELECT name FROM foe_spells WHERE foe_id = {foe_id} AND power < (SELECT AVG(power) FROM foe_spells WHERE foe_id = {foe_id})"],
+     "reward": {"items": {"Ether": 1}}}
+  ]
+}

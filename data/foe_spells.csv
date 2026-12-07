@@ -43,6 +43,13 @@ foe_id,name,element,power,mp_cost,kind
 6,Horn Blast,Shadow,19,2,attack
 6,Final Tally,Shadow,38,6,attack
 6,Roll Call,Shadow,58,7,heal
+# The Nested Lich: its own queries choose by a value inside a value (power above or below the
+# average of its book). Its rule, in lich_rule, says which of her spells reach it.
+7,Soul Siphon,Frost,41,8,attack
+7,Bone Lattice,Frost,28,5,attack
+7,Grave Whisper,Frost,17,3,attack
+7,Phylactery Mend,Frost,55,8,heal
+7,Nested Veil,Frost,34,5,ward
 # Ink Mites: they drink spilled ink (data/encounters/asteria.json: overflow heals them).
 10,Blot Bite,Nature,6,2,attack
 10,Smudge,Nature,5,2,attack
@@ -66,6 +73,12 @@ foe_id,name,element,power,mp_cost,kind
 # Muster Ghost: it reads its roll aloud; a bigger company takes more deserters to fall.
 17,Roll Echo,Shadow,10,2,attack
 17,Cold Salute,Shadow,8,2,attack
+# Nesting Doll: a doll inside a doll; only spells below the average power of Storm reach it.
+18,Doll Bump,Earth,8,2,attack
+18,Inner Doll,Earth,11,3,attack
+# Echo Bat: only spells cheaper than the average Light spell reach it.
+19,Echo,Shadow,9,2,attack
+19,Screech,Shadow,12,3,attack
 # The Gravedigger: his real power is in his minions (INSERT INTO minions ... SELECT ... FROM graves).
 20,Grave Dust,Shadow,10,3,attack
 20,Shovel Swing,Shadow,18,6,attack

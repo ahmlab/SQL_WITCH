@@ -475,6 +475,8 @@ def _cast(conn, state, caster, plans, page, chart, rng, report) -> None:
                 if state.open_elements is not None and \
                         plan.spell.element not in state.open_elements:
                     rage *= state.rules.get("twin_ward", 1.0)   # not what the ledgers agree on
+                if state.open_spells is not None and plan.spell.name not in state.open_spells:
+                    rage *= state.rules.get("lich_ward", 1.0)   # outside the Lich's rule
             elif caster == "foe":
                 rage *= state.foe_power           # wrong decrees make the Scribe hit harder
             _apply_spell(plan, me, state.side(target_side), chart, rng, report, rage)

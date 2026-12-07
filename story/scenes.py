@@ -20,7 +20,7 @@ from i18n import CATALOG
 from story.script import Line, ScriptRunner, get, plain
 
 INTRO = "intro"
-FLAGS = ("book", "slime", "knight", "sage", "twins", "count")   # who stands on stage
+FLAGS = ("book", "slime", "knight", "sage", "twins", "count", "lich")   # who stands on stage
 
 
 def text_of(line: Line) -> str:
@@ -44,6 +44,16 @@ def text_of_key(key: str, default: str) -> str:
     """A script line's text by its key, in the current language."""
     translated = CATALOG.raw(key)
     return CATALOG.format(translated) if translated is not None else default
+
+
+def quoted(record_: dict, quotes: dict[str, str]) -> dict:
+    """A line that reads back her own queries: {first_query} and {best_query} (act1_end)
+    become the SQL she wrote. Braces in the SQL are dropped so the line's markup stays whole."""
+    for name, sql in quotes.items():
+        sql = " ".join(str(sql).replace("{", "").replace("}", "").split())
+        for field in ("markup", "text"):
+            record_[field] = record_[field].replace("{" + name + "}", sql)
+    return record_
 
 
 def record(line: Line) -> dict:

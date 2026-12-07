@@ -147,6 +147,7 @@ class HintDirector:
             "wrong": context.get("wrong", 0), "clutter": context.get("clutter", 0),
             "fortress": context.get("fortress", 0), "unordered": context.get("unordered", 0),
             "unjoined": context.get("unjoined", 0), "banners": context.get("banners", 0),
+            "strayed": context.get("strayed", 0),
             "guardian": self.guardian,
         }
 
@@ -247,7 +248,8 @@ def context_of(battle) -> dict:
             "fortress": state.summons.get("rows", 0) if state.rules.get("fortress_shield") else 0,
             "unordered": state.summons.get("unordered", 0),
             "unjoined": state.summons.get("unjoined", 0),
-            "banners": state.summons.get("banners", 0) if state.rules.get("banner_shield") else 0}
+            "banners": state.summons.get("banners", 0) if state.rules.get("banner_shield") else 0,
+            "strayed": state.summons.get("strayed", 0) if state.rules.get("lich_ward") else 0}
 
 
 def all_keys() -> dict[str, str]:

@@ -77,7 +77,8 @@
     "no_doubt": "You filled the whole sea at once? Every blank, remembered? ...Then there is nothing left to doubt.",
     "catalogue": "The Sorting Sage: An index? On every shelf? Then every order is already written down. I have nothing left to demand.",
     "no_partner": "Una: Our moves... they have no partner. Ivo? Ivo, I cannot find you in the ledger.",
-    "sent_home": "Count Aggregor: A recruit... gone home? Every recruit? Then my count can only go down. ...That is a total. I hate totals."
+    "sent_home": "Count Aggregor: A recruit... gone home? Every recruit? Then my count can only go down. ...That is a total. I hate totals.",
+    "unwritten": "The Nested Lich: My rule... where is my rule? Without a rule I am only an average. Of nothing."
   },
   "codex": {
     "unlocked": "Codex: {technique}",
@@ -363,7 +364,10 @@
     "renumber": "The twins renumber today's code!",
     "desert": "{name} deserts and goes home.",
     "banner_falls": "The {company} banner falls!",
-    "banner_rises": "The {company} raise a banner!"
+    "banner_rises": "The {company} raise a banner!",
+    "kept_rule": "Inside its rule: full power!",
+    "broke_rule": "Outside its rule: {share}%.",
+    "rewrite": "The Lich rewrites its rule!"
   },
   "panel": {
     "_help": "The battle screen's panels and buttons. Short: they sit in small boxes.",
@@ -937,6 +941,51 @@
         "2": "... FROM roll r JOIN companies c ON c.name = r.company WHERE c.captain = 'Vale' AND r.home = 1."
       },
       "done": "Three, and one of them is Piers Vale. Juno reads the row twice, and then she reads every row."
+    },
+    "crypt_line": {
+      "title": "The line",
+      "prompt": "Mother Ada-Rue: 'Help those poorer than the average of those we helped last year. So first: what was that average?'",
+      "hint": {
+        "1": "Keep the households helped last year (helped = 1), and take the average of their income.",
+        "2": "SELECT AVG(income) FROM households WHERE helped = 1."
+      },
+      "done": "Thirty-five. Mother Ada-Rue writes it on the wall in chalk, large, where everyone can see it."
+    },
+    "crypt_inner": {
+      "title": "Below the line",
+      "prompt": "Mother Ada-Rue needs the name of every household poorer than that average, without typing the number in: next year it will change.",
+      "hint": {
+        "1": "Put the first query inside the second, in brackets, where the number would go.",
+        "2": "SELECT name FROM households WHERE income < (SELECT AVG(income) FROM households WHERE helped = 1)."
+      },
+      "done": "Seven names. Mother Ada-Rue reads them out, and the queue starts to move."
+    },
+    "crypt_cloze": {
+      "title": "The rule on the door",
+      "prompt": "The almshouse rule is carved on the door, and one word has crumbled away. Only the inner question is missing its first word.",
+      "hint": {
+        "1": "The brackets hold a whole query of their own. What word does every query start with?",
+        "2": "SELECT: the inner query is a SELECT, like the outer one."
+      },
+      "done": "The carving is whole again. A rule anyone can read, inside a rule anyone can read."
+    },
+    "crypt_street": {
+      "title": "Silas's round",
+      "prompt": "Clerk Silas: 'If I take the job back, which street do I visit first? The one with the most households below the line.'",
+      "hint": {
+        "1": "Keep the households below the line (a subquery), then group them by street and count.",
+        "2": "... WHERE income < (SELECT AVG(income) ...) GROUP BY street ORDER BY COUNT(*) DESC LIMIT 1."
+      },
+      "done": "Crypt Row. Silas puts on his coat. 'Tomorrow. Early.'"
+    },
+    "crypt_kit": {
+      "title": "How far below",
+      "prompt": "Kit, very seriously: 'My family is Wren. How far below the line are we? In coins.'",
+      "hint": {
+        "1": "The line is a subquery. Take the Wren income away from it.",
+        "2": "SELECT (SELECT AVG(income) FROM households WHERE helped = 1) - income FROM households WHERE name = 'Wren'."
+      },
+      "done": "Thirteen. Kit nods, as if that settles something, and goes to tell their mother."
     }
   },
   "encounter": {
@@ -980,6 +1029,16 @@
       "name": "Muster Ghost",
       "intro": "A Muster Ghost reads its roll aloud. Each company it names stands behind it.",
       "fled": "It fades, still reading. GROUP BY company, HAVING COUNT(*) >= 3: those are the ones to thin."
+    },
+    "nested_doll": {
+      "name": "Nesting Doll",
+      "intro": "A Nesting Doll wobbles out of a niche. Inside it, another doll. Inside that, a rule.",
+      "fled": "It closes, doll by doll. Its rule was in lich_rule: below the average of one element, a subquery in your WHERE."
+    },
+    "echo_bat": {
+      "name": "Echo Bat",
+      "intro": "An Echo Bat drops from the vault and screams the average back at you.",
+      "fled": "It flaps off into the dark. Read its rule first, then let only the spells it allows through."
     }
   },
   "map": {
@@ -1022,7 +1081,9 @@
       "archives_1": "A door split down the middle: one half painted teal, the other amber.",
       "archives_2": "A sign in two hands: 'NAMES THIS WAY' and 'DATES THAT WAY'. Both arrows point at each other.",
       "barracks_1": "Rain. A gate, and families waiting at it, as they have for years.",
-      "barracks_2": "A memorial stone, every company carved on it, and no numbers yet."
+      "barracks_2": "A memorial stone, every company carved on it, and no numbers yet.",
+      "crypt_1": "Steps down into the hill, worn in the middle by a queue that has stood here for years.",
+      "crypt_2": "A notice nailed to the gate: 'See the rule inside.' Inside, another notice: 'See the rule inside.'"
     }
   },
   "automaton": {
@@ -1118,7 +1179,8 @@
       "whim": "The Sorting Sage feels a page only in its own order, and its last query ended ORDER BY {whim}. This one ends the same way.",
       "twins": "Only the element whose code is in both ledgers passes the twins. This page joins your spells to una_ledger and ivo_ledger, so it follows them even if they renumber.",
       "disband": "GROUP BY company counts each company; HAVING COUNT(*) = {quorum} keeps the ones one soldier from falling. The subquery picks one soldier from each, and DELETE sends them home.",
-      "disband_one": "No company stands at exactly {quorum}, so the smallest banner is the cheapest: {need_rows} of its soldiers, picked by the subquery, go home."
+      "disband_one": "No company stands at exactly {quorum}, so the smallest banner is the cheapest: {need_rows} of its soldiers, picked by the subquery, go home.",
+      "lich": "Only the spells its rule lets through reach the Lich at full power. The rule is a value inside a value, so the page carries it as a subquery: the AVG in brackets is worked out first, then every spell is compared with it."
     },
     "spoken_written": "The query is on your page: read it, then {button}.",
     "spoken_f5": "Press {button} to see the query.",

@@ -1,0 +1,36 @@
+{
+  "_comment": "Practice in the Crypt (subqueries). Same rules as asteria.json. households: one row per family that queues at the almshouse (income: coins a month; helped: 1 if the almshouse helped them last year). The almshouse's rule: help those poorer than the average of those it helped last year. Text: practice.<id>.title/.prompt/.hint.N/.done in data/i18n/en.json.",
+  "region": "crypt",
+  "tables": {
+    "households": {"columns": ["name", "street", "income", "helped"],
+                   "rows": [["Abbot", "Bell Lane", 20, 1], ["Brand", "Bell Lane", 50, 1],
+                            ["Corr", "Crypt Row", 30, 1], ["Dunn", "Mill Street", 40, 1],
+                            ["Wren", "Crypt Row", 22, 0], ["Fell", "Crypt Row", 31, 0],
+                            ["Gale", "Mill Street", 60, 0], ["Hask", "Bell Lane", 34, 0],
+                            ["Ives", "Crypt Row", 18, 0], ["Jory", "Mill Street", 45, 0],
+                            ["Kemp", "Mill Street", 33, 0], ["Lusk", "Bell Lane", 70, 0]]}
+  },
+  "puzzles": [
+    {"id": "crypt_line", "kind": "riddle", "concept": "SUBQUERY", "speaker": "Mother Ada-Rue", "tables": ["households"],
+     "goal": {"type": "value"},
+     "reference": "SELECT AVG(income) FROM households WHERE helped = 1",
+     "draft": "SELECT * FROM households WHERE helped = 1", "reward": {"coins": 4}},
+    {"id": "crypt_inner", "kind": "request", "concept": "SUBQUERY", "speaker": "Mother Ada-Rue", "tables": ["households"],
+     "goal": {"type": "set", "key": "name"},
+     "reference": "SELECT name FROM households WHERE income < (SELECT AVG(income) FROM households WHERE helped = 1)",
+     "draft": "SELECT name, income FROM households WHERE income < 35", "reward": {"items": {"Healing Herb": 1}}},
+    {"id": "crypt_cloze", "kind": "cloze", "concept": "SUBQUERY", "tables": ["households"],
+     "goal": {"type": "set", "key": "name"},
+     "template": "SELECT name FROM households WHERE income < (____ AVG(income) FROM households WHERE helped = 1)",
+     "reference": "SELECT name FROM households WHERE income < (SELECT AVG(income) FROM households WHERE helped = 1)",
+     "reward": {"coins": 3}},
+    {"id": "crypt_street", "kind": "quest", "concept": "SUBQUERY", "speaker": "Clerk Silas", "tables": ["households"],
+     "goal": {"type": "value"},
+     "reference": "SELECT street FROM households WHERE income < (SELECT AVG(income) FROM households WHERE helped = 1) GROUP BY street ORDER BY COUNT(*) DESC LIMIT 1",
+     "draft": "SELECT street, COUNT(*) FROM households GROUP BY street", "reward": {"coins": 6}},
+    {"id": "crypt_kit", "kind": "quest", "concept": "SUBQUERY", "speaker": "Kit", "tables": ["households"],
+     "goal": {"type": "value"},
+     "reference": "SELECT (SELECT AVG(income) FROM households WHERE helped = 1) - income FROM households WHERE name = 'Wren'",
+     "draft": "SELECT * FROM households WHERE name = 'Wren'", "reward": {"items": {"Ether": 1}}}
+  ]
+}

@@ -175,3 +175,25 @@ def test_after_a_victory_the_hearth_comes_before_the_next_guardian():
     key(g, pygame.K_RETURN)
     through(g)
     assert isinstance(g.scene, HearthScene) and g.scene.after == "knight"
+
+
+@pytest.mark.parametrize("fainted", [False, True])
+def test_after_the_lich_the_end_of_act_1_reads_back_her_queries_before_the_hearth(fainted):
+    from engine.scenes import ResultScene
+    from magic.battle import Battle
+    pygame.init()
+    g = Game(render.Canvas(), seed=2, audio=Silent())
+    g.codex.record("LIMIT", "SELECT name FROM spells LIMIT 1")
+    g.state.log.append({"sql": "SELECT name FROM spells WHERE power < (SELECT AVG(power) "
+                               "FROM spells) LIMIT 2", "techniques": ["LIMIT", "SUBQUERY",
+                                                                       "WHERE"], "cast": 2})
+    battle = Battle(seed=1, guardian="nested_lich")
+    battle.winner, battle.fainted = "ada", fainted
+    g.switch(ResultScene(g, battle))
+    key(g, pygame.K_RETURN)
+    assert isinstance(g.scene, DialogueScene) and g.scene.key == "nested_lich_after"
+    said = [line["text"] for line in g.scene.lines]
+    assert "SELECT name FROM spells LIMIT 1" in said
+    assert any("(SELECT AVG(power) FROM spells)" in line for line in said)
+    through(g)                                   # act1_end (and, after a faint, the waking)
+    assert isinstance(g.scene, HearthScene) and g.scene.after is None

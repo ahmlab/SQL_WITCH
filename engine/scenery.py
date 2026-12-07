@@ -621,6 +621,40 @@ def draw_count_aggregor(canvas, centre, time: int, flash: bool, fainted: bool,
         gfx.line(canvas, render.WHITE, (x + 10 + k, y + bob), (x + 10 + k, y + 5 + bob))
 
 
+def draw_nested_lich(canvas, centre, time: int, flash: bool, fainted: bool,
+                     rule: str = "-") -> None:
+    """A tall lich in a violet shroud, holding a phylactery that is a box inside a box inside
+    a box. Behind it, three nested frames breathe in turn; the innermost glows in the colour
+    of the element its rule names (grey when it has no rule: no rule, no ward)."""
+    x, y = centre
+    words = rule.split()
+    element = words[-1] if len(words) == 3 else None
+    glow = ELEMENT_COLOURS.get(element, render.GREY) if element else render.GREY
+    for depth in range(3):                                   # rules inside rules
+        if element is None and depth == 2:
+            break
+        breathe = 1 if (time // 400 + depth) % 3 == 0 else 0
+        r = 22 - depth * 7 + breathe
+        colour = glow if depth == 2 else (render.LAVENDER if depth == 1 else render.DUSK)
+        gfx.rect(canvas, colour, (x - 44 - r // 2, y - 10 - r // 2, r, r), 1)
+    if fainted:
+        gfx.ellipse(canvas, render.VIOLET, (x - 14, y + 16, 28, 6))
+        return
+    shroud = render.WHITE if flash else render.VIOLET
+    sway = 1 if (time // 600) % 2 else 0
+    gfx.polygon(canvas, shroud, [(x - 11, y + 20), (x + 11, y + 20), (x + 5 + sway, y - 10),
+                                 (x - 5 + sway, y - 10)])
+    gfx.polygon(canvas, render.DUSK, [(x - 7 + sway, y - 8), (x + 7 + sway, y - 8),
+                                      (x + sway, y - 24)])                     # the hood
+    gfx.circle(canvas, render.CREAM, (x + sway, y - 13), 4)                    # a bare skull
+    gfx.circle(canvas, glow, (x - 2 + sway, y - 13), 1)                        # its eyes keep
+    gfx.circle(canvas, glow, (x + 2 + sway, y - 13), 1)                        # the rule's colour
+    for k, size in enumerate((10, 6, 2)):                    # the phylactery: boxes in boxes
+        colour = (render.GOLD, render.AMBER, glow)[k]
+        gfx.rect(canvas, colour, (x + 10 - size // 2, y + 2 - size // 2, size, size),
+                 0 if k == 2 else 1)
+
+
 # ------------------------------------------------------------------ Act 2: the Hoarder
 
 JUNK_COLOURS = (render.BARK, render.SLATE, render.LEATHER, render.SAND, render.AMBER)

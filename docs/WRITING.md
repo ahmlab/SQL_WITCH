@@ -36,7 +36,7 @@ Grimoire: Ask the {color gold}slime{/color}.
 - **Stage directions** in square brackets, before a line (on its own line or at its start):
   `[scene office|void|glade|keep]` or any region with scenery in `data/scenery/` (`[scene
   library]`), `[sleep 0-3]` (how sleepy Ada is in the office), `[book]`,
-  `[slime]`, `[knight]`, `[sage]`, `[twins]`, `[count]` (who is on stage), `[sfx name]` (a sound from
+  `[slime]`, `[knight]`, `[sage]`, `[twins]`, `[count]`, `[lich]` (who is on stage), `[sfx name]` (a sound from
   `assets/audio/sounds.json`), `[music name]` (a music state of `data/music.json`, such as
   `[music letter]`, or a theme of `sounds.json`; docs/MUSIC.md), `[portrait ada sad]` (a portrait and its
   emotion; the art goes in `assets/portraits/ada_sad.png`), `[shake]` (the screen trembles),
@@ -56,6 +56,10 @@ Grimoire: Ask the {color gold}slime{/color}.
   A name the game does not know counts as false.
 - **Variables and jumps.** `<<set met_sage = true>>` remembers something; `<<jump node>>` goes
   on in another node.
+- **Guardian nodes.** `<guardian>_intro` plays before its battle, `<guardian>_victory` and
+  `<guardian>_defeat` on the result screen, and `<guardian>_after`, when it exists, right after a
+  victory, before the Hearth (`nested_lich_after` jumps to `act1_end`). In those scenes
+  `{first_query}` and `{best_query}` become the player's own first query and best cast.
 
 ### Translation keys
 

@@ -212,6 +212,16 @@ class Bot:
             open_ = {r[0] for r in self._rows(battle, "SELECT u.element FROM una_ledger u "
                                                       "JOIN ivo_ledger i ON i.code = u.code")}
             options = [o for o in options if o[3] in open_] or options
+        rule = None
+        if self.reads_book and "lich_ward" in battle.fight_rules:
+            # The Nested Lich: a reader reads its rule and keeps the spells it lets through.
+            rows = self._rows(battle, "SELECT measure, compare, element FROM lich_rule LIMIT 1")
+            if rows and rows[0][0] in ("power", "mp_cost") and rows[0][1] in ("below", "above"):
+                m, c, e = rows[0]
+                rule = (f"{m} {'<' if c == 'below' else '>'} "
+                        f"(SELECT AVG({m}) FROM spells WHERE element = {quote([e])})")
+                allowed = {r[0] for r in self._rows(battle, f"SELECT name FROM spells WHERE {rule}")}
+                options = [o for o in options if o[2] in allowed] or options
         options = [o[:3] for o in options]
         options.sort(key=lambda o: (-o[0] / max(1, o[1]), -o[0]))
         chosen, mp = [], ada.mp
@@ -222,6 +232,8 @@ class Bot:
         if not chosen:
             return None
         sql = f"SELECT name FROM spells WHERE name IN ({quote(chosen)})"
+        if rule:
+            sql += f" AND {rule}"
         if self.reads_book and "twin_ward" in battle.fight_rules:
             sql = ("SELECT s.name FROM spells s JOIN una_ledger u ON u.element = s.element "
                    f"JOIN ivo_ledger i ON i.code = u.code WHERE s.name IN ({quote(chosen)})")

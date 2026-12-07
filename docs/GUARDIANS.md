@@ -83,6 +83,36 @@ Two minor encounters on the road out of the Barracks (`data/encounters/barracks.
 their own small muster: the Bone Swarm's piles all stand at exactly three, the Muster Ghost has a
 company of four (two deserters). Sam's fifth letter arrives after the Count.
 
+## The Nested Lich (subqueries)
+
+The Crypt's welfare rule is nested ("help those poorer than the average of those helped last
+year") and the Lich feeds on it. Its rule is one row of `lich_rule`: a `measure` (`power` or
+`mp_cost`), `compare` (`below` or `above`) and an `element`. Only the spells whose measure is
+below (or above) the average measure of that element's spells reach it at full power; any other
+spell hits for `lich_ward` of its power (25%). That is a value inside a value, so the witch reads
+`lich_rule` and puts the rule inside her WHERE: `WHERE mp_cost < (SELECT AVG(mp_cost) FROM spells
+WHERE element = 'Fire')`. The narration says whether each page kept or broke the rule. When she
+keeps it, the Lich rewrites it (`UPDATE lich_rule`, the `rewrite` effect in `data/writes.json`)
+to the rule that would have let through the fewest of the spells she just cast, so she must read
+it again. Its own queries pick a spell by a value inside a value (power above, or below, the
+average of its book). Its brain is Monte Carlo tree search with UCB1 (`ai/nested_lich.py`) over
+a small model of the fight (its HP and MP, her HP, how likely her next page keeps the rule); the
+new rule itself is decided, not searched. The Grimoire's advice carries the rule as a subquery.
+Balance (sim): competent about 72%, attack-only 0%, expert 100%. Trick: empty or drop its rule
+(`unwritten`): no rule, no ward. Knobs: `lich_ward` and the first rule in
+`data/guardians/nested_lich.json`, its HP and spells in the CSVs, `ITERATIONS`, `HORIZON`, `KEEP`
+and `SCALE` in the brain.
+
+Two minor encounters on the road out of the Crypt (`data/encounters/crypt.json`) carry their own
+fixed rule: the Nesting Doll's (power below the average Storm spell) and the Echo Bat's (cheaper
+than the average Light spell). Sam's sixth letter arrives after the Lich.
+
+**The end of Act 1.** A scene that follows a guardian's victory, before the Hearth, is a node
+`<guardian>_after` in its script: `nested_lich_after` jumps to `act1_end`, where the Grimoire
+reads back the player's own first query (from the Codex) and their best one (the cast that used
+the most techniques, from the cast log, `save/stats.py` `best_cast`). A line writes them as
+`{first_query}` and `{best_query}`.
+
 ## The Gravedigger (INSERT)
 
 He raises the dead: every raise is `INSERT INTO minions ... SELECT ... FROM graves`. Each minion

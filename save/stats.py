@@ -53,6 +53,18 @@ def casts_only(log: list[dict]) -> list[dict]:
     return [r for r in log if not r.get("miscast")]
 
 
+def best_cast(log: list[dict]) -> str | None:
+    """Her best query so far, for the end of Act 1: the cast (not a look) that used the most
+    techniques together, then the one that cast the most spells, then the longest. None when
+    she has not cast anything yet."""
+    casts = [r for r in casts_only(log) if not r.get("scry") and r.get("cast", 0) > 0
+             and r.get("sql")]
+    if not casts:
+        return None
+    return max(casts, key=lambda r: (len(r.get("techniques", ())), r.get("cast", 0),
+                                     len(r["sql"])))["sql"]
+
+
 def casting(log: list[dict]) -> dict:
     good = casts_only(log)
     rows = sum(r.get("rows", 0) for r in good)

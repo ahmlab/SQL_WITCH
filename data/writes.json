@@ -7,6 +7,7 @@
     {"table": "decrees", "verb": "update", "effect": "correct", "mp": 2},
     {"table": "clutter", "verb": "delete", "effect": "clear", "mp": 2},
     {"table": "ivo_ledger", "verb": "update", "columns": ["code"], "effect": "renumber", "mp": 3},
-    {"table": "muster", "verb": "delete", "effect": "desert", "mp": 2}
+    {"table": "muster", "verb": "delete", "effect": "desert", "mp": 2},
+    {"table": "lich_rule", "verb": "update", "effect": "rewrite", "mp": 4}
   ]
 }

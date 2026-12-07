@@ -42,8 +42,8 @@ row in `data/foes.csv` and spells in `data/foe_spells.csv`; `pattern` is the SQL
 by turn; `rounds` is how long before it scatters; `rules` are its lesson (`overflow_heals`,
 `overflow_hurts`: what spills off the page feeds it or hurts the witch; `disorder_shield` and
 `whim`, the Library's order; `twin_ward`, the Archives' join; `banner_shield` and `quorum`,
-the Barracks' count); `tables` are its own small tables
-(the Archives' ledgers), created for that fight; `reward` is paid on a win. Text:
+the Barracks' count; `lich_ward`, the Crypt's rule); `tables` are its own small tables
+(the Archives' ledgers, the Barracks' muster, the Crypt's `lich_rule`), created for that fight; `reward` is paid on a win. Text:
 `encounter.<id>.name`, `.intro` and `.fled`. Each visit has its own seed.
 
 ## The concept map (`data/concepts.json`)

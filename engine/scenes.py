@@ -51,11 +51,12 @@ from story.codex import Codex
 from save.settings_file import Settings, SettingsFile
 from save.state import GameState
 from save.telemetry import Telemetry
-from save.stats import cast_record, miscast_record
+from save.stats import best_cast, cast_record, miscast_record
 from magic.tutorial import tables_read
 from engine import settings as settings_screen
 from story.pacing import Typewriter, settings as settings_pacing, voice
-from story.scenes import INTRO, legacy, mercy_line, overkill_lesson, record, text_of_key
+from story.scenes import (INTRO, legacy, mercy_line, overkill_lesson, quoted, record,
+                          text_of_key)
 from story.script import Choice, ScriptRunner, get as script_named, plain as plain_text
 from story.script import tokens as script_tokens
 from story.hints import HintDirector, context_of
@@ -617,7 +618,7 @@ class DialogueScene(Scene):
             if isinstance(item, Choice):
                 self.choice, self.choice_at = item, 0
                 return
-            self.lines.append(record(item))
+            self.lines.append(quoted(record(item), self.variables.get("quotes", {})))
 
     @property
     def line(self) -> dict:
@@ -797,6 +798,9 @@ class DialogueScene(Scene):
             if self.line.get("sage"):
                 scenery.draw_sorting_sage(canvas, (256, 92), self.time, False, False,
                                           "power DESC")
+            if self.line.get("lich"):
+                scenery.draw_nested_lich(canvas, (252, 92), self.time, False, False,
+                                         "mp_cost below Fire")
             if self.line.get("count"):
                 scenery.draw_count_aggregor(canvas, (252, 92), self.time, False, False,
                                             {"Bows": 4, "Pikes": 4, "Shields": 3, "Drums": 2})
@@ -1214,6 +1218,11 @@ class BattleScene(Scene):
                 self.say(t("battle.joined", element=event[1]), 700, None, "rune")
             elif kind == "unjoined":
                 self.say(t("battle.unjoined", element=event[1], share=event[2]), 1100, None,
+                         "fizzle", speaker="Grimoire")
+            elif kind == "kept_rule":
+                self.say(t("battle.kept_rule", rule=event[1]), 700, None, "rune")
+            elif kind == "broke_rule":
+                self.say(t("battle.broke_rule", rule=event[1], share=event[2]), 1100, None,
                          "fizzle", speaker="Grimoire")
             elif kind == "banner_falls":
                 self.say(t("battle.banner_falls", company=event[1]), 800, None, "deflect")
@@ -2120,6 +2129,10 @@ class BattleScene(Scene):
             scenery.draw_hoarder(canvas, self.foe_xy(), self.time, flash, fainted,
                                  state.summons.get("items", []))
             return
+        if self.key == "nested_lich":
+            scenery.draw_nested_lich(canvas, self.foe_xy(), self.time, flash, fainted,
+                                     state.summons.get("rule", "-"))
+            return
         if self.key == "count_aggregor":
             scenery.draw_count_aggregor(canvas, self.foe_xy(), self.time, flash, fainted,
                                         state.summons.get("companies", {}),
@@ -2485,8 +2498,8 @@ class ResultScene(Scene):
                     state = self.game.state
                     state.retries[self.key] = state.retries.get(self.key, 0) + 1
                 self.game.runes |= self.battle.state.ada.runes | ({self.rune} if self.won else set())
-                self.game.switch(HearthScene(self.game, self.next if self.won else self.key,
-                                             woke=True))
+                self._to_hearth(lambda: HearthScene(self.game, self.next if self.won else self.key,
+                                                    woke=True))
                 return
             if not self.won:                         # try the same guardian again (D12)
                 state = self.game.state
@@ -2501,11 +2514,31 @@ class ResultScene(Scene):
             self.game.runes |= self.battle.state.ada.runes | {self.rune}
             if self.key in ORDER:                    # between regions: the Hearth (prompt 08)
                 from engine.hearth import HearthScene
-                self.game.switch(HearthScene(self.game, self.next))
+                self._to_hearth(lambda: HearthScene(self.game, self.next))
             elif self.next is None:                  # the end of this build
                 self.game.switch(TitleScene(self.game))
             else:
                 self.game.switch(DialogueScene(self.game, f"{self.next}_intro", self.next))
+
+    def _to_hearth(self, hearth: Callable[[], Scene]) -> None:
+        """To the Hearth; after a victory, through the guardian's <key>_after scene first when
+        its script has one (an act ends there: nested_lich_after is act1_end)."""
+        after = f"{self.key}_after"
+        script = GUARDIANS[self.key].script
+        if self.won and after in script_named(script).nodes:
+            self.game.switch(DialogueScene(self.game, after, self.key, script=script,
+                                           then=lambda: self.game.switch(hearth()),
+                                           variables={"quotes": self.quotes()}))
+            return
+        self.game.switch(hearth())
+
+    def quotes(self) -> dict[str, str]:
+        """Her own queries, for the scene that rereads them: the first she wrote (the Codex
+        keeps it) and her best (the cast log)."""
+        first = next((p.first_query for p in self.game.codex.unlocked() if p.first_query), None)
+        best = best_cast(self.game.state.log)
+        first = first or best or "SELECT * FROM enemies"
+        return {"first_query": first, "best_query": best or first}
 
     def draw(self, canvas):
         f = render.font()

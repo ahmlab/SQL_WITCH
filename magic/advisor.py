@@ -189,12 +189,14 @@ def _element_sets(elements: list[str], mult: dict, relevance: bool) -> list[tupl
 
 
 def _attack_sql(kind: str, elements: list, cap: int, order: str, limit: int,
-                defend: str = "") -> str:
+                defend: str = "", extra: str = "") -> str:
+    # extra: one more condition (the Nested Lich's rule, a subquery), checked by the query itself.
     if kind == "join":
         order = "s.power * c.multiplier DESC" if order == "power DESC" else "s.mp_cost"
         return (f"SELECT s.name FROM spells s JOIN type_chart c ON c.attack = s.element AND "
                 f"c.defend = {sql_text(defend)} WHERE s.kind = 'attack' AND s.mp_cost <= {cap} "
-                f"AND c.multiplier >= {elements[0]:g} ORDER BY {order} LIMIT {limit}")
+                f"AND c.multiplier >= {elements[0]:g}{' AND s.' + extra if extra else ''} "
+                f"ORDER BY {order} LIMIT {limit}")
     if kind == "one":
         where = f"element = {sql_text(elements[0])} AND "
     elif kind == "in":
@@ -204,8 +206,8 @@ def _attack_sql(kind: str, elements: list, cap: int, order: str, limit: int,
                  f"element NOT IN ({', '.join(sql_text(e) for e in elements)}) AND ")
     else:
         where = ""
-    return (f"SELECT name FROM spells WHERE {where}kind = 'attack' AND mp_cost <= {cap} "
-            f"ORDER BY {order} LIMIT {limit}")
+    return (f"SELECT name FROM spells WHERE {where}kind = 'attack' AND mp_cost <= {cap}"
+            f"{' AND ' + extra if extra else ''} ORDER BY {order} LIMIT {limit}")
 
 
 JOIN_WORTH = 1.1      # the JOIN is offered only when it hits this much harder than a plain query
@@ -224,6 +226,10 @@ def attack(battle, spells=None) -> dict:
     if open_:
         # The Twin Archivists: only the element both ledgers agree on passes their ward.
         spells = [s for s in spells if s[1] in open_] or spells
+    rule = _lich_rule(battle)
+    if rule:
+        # The Nested Lich: only the spells its rule lets through reach it at full power.
+        spells = [s for s in spells if s[0] in battle.state.open_spells] or spells
     elements = sorted({s[1] for s in spells if s[4] == "attack"},
                       key=lambda e: (-chart.get((e, defend), 1.0), e))
     mult = {e: chart.get((e, defend), 1.0) for e in elements}
@@ -242,14 +248,14 @@ def attack(battle, spells=None) -> dict:
         for order in ("power DESC", "mp_cost"):
             for cap in caps:
                 for limit in range(page, 0, -1):
-                    sql = _attack_sql(kind, chosen, cap, order, limit, defend)
+                    sql = _attack_sql(kind, chosen, cap, order, limit, defend, rule)
                     rows = _cast_by(conn, sql)
                     if not rows or None in rows:
                         continue
                     if sum(r[3] for r in rows) > mp or len(rows) > page:
                         continue               # it would run dry or spill: try fewer rows
                     if len(rows) < limit:      # LIMIT says exactly what comes back
-                        sql = _attack_sql(kind, chosen, cap, order, len(rows), defend)
+                        sql = _attack_sql(kind, chosen, cap, order, len(rows), defend, rule)
                     damage = sum(r[2] * mult.get(r[1], 1.0) for r in rows)
                     if joined not in best or damage > best[joined][0] + 1e-9:
                         best[joined] = (damage, sql, kind, chosen, order, rows, cap)
@@ -287,7 +293,9 @@ def attack(battle, spells=None) -> dict:
                    f"JOIN ivo_ledger i ON i.code = u.code WHERE s.name IN "
                    f"({', '.join(sql_text(r[0]) for r in rows)})")
         why = "advice.why.twins+" + why
-    return {"attack_sql": sql, "attack_say": say, "attack_why": why, "whim": whim or "-", "open": ", ".join(open_) or "-",
+    if rule:
+        why = "advice.why.lich+" + why
+    return {"rule": rule or "-", "attack_sql": sql, "attack_say": say, "attack_why": why, "whim": whim or "-", "open": ", ".join(open_) or "-",
             "element": ", ".join(used), "weak_list": ", ".join(strong) or "-",
             "resisted": ", ".join(e for e in elements if mult[e] < 1.0) or "-",
             "super_effective": bool(strong), "foe_defend": defend,
@@ -315,6 +323,19 @@ def _banners(battle, f: dict) -> dict:
         if need <= budget:
             out["need_rows"], out["company"] = need, company
     return out
+
+
+def _lich_rule(battle) -> str:
+    """The Nested Lich's rule as a condition on her spells, a subquery inside a WHERE
+    (power < (SELECT AVG(power) FROM spells WHERE element = 'Fire')), or "" without one."""
+    if battle.state.open_spells is None or not hasattr(battle, "lich_rule"):
+        return ""
+    rule = battle.lich_rule()
+    if not rule:
+        return ""
+    measure, compare, element = rule
+    op = "<" if compare == "below" else ">"
+    return f"{measure} {op} (SELECT AVG({measure}) FROM spells WHERE element = {sql_text(element)})"
 
 
 def _open_elements(battle) -> list[str]:

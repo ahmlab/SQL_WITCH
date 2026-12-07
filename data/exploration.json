@@ -35,6 +35,10 @@
     "count_aggregor": {
       "Healing Herb": 2,
       "Ether": 1
+    },
+    "nested_lich": {
+      "Healing Herb": 2,
+      "Ether": 2
     }
   },
   "coins": {
@@ -43,6 +47,7 @@
     "knight": 40,
     "sorting_sage": 45,
     "twin_archivists": 50,
-    "count_aggregor": 55
+    "count_aggregor": 55,
+    "nested_lich": 60
   }
 }

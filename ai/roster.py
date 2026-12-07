@@ -81,7 +81,8 @@ GUARDIANS = {
 GUARDIANS = {key: _pressured(g) for key, g in GUARDIANS.items()}
 
 
-FIGHT_RULES = ("disorder_shield", "whim", "twin_ward", "banner_shield", "quorum")    # encounter rules the battle reads as fight rules
+FIGHT_RULES = ("disorder_shield", "whim", "twin_ward", "banner_shield", "quorum",
+               "lich_ward")    # encounter rules the battle reads as fight rules
 
 
 def _encounter(e: dict) -> Guardian:
@@ -98,7 +99,7 @@ def _act2() -> dict[str, Guardian]:
     """Guardians defined in data/guardians/*.json, with their brain and style from ai/."""
     import json
     from ai import (architect, automaton, chronomancer, count_aggregor, gravedigger, hoarder,
-                    null, scribe, sorting_sage, twin_archivists)
+                    nested_lich, null, scribe, sorting_sage, twin_archivists)
     from magic.db import DATA_DIR
     minds = {"gravedigger": (lambda conn: gravedigger.GravediggerBrain(),
                              gravedigger.render_gravedigger, gravedigger.RUNES,
@@ -124,7 +125,10 @@ def _act2() -> dict[str, Guardian]:
                                  twin_archivists.SIGNATURE),
              "count_aggregor": (lambda conn: count_aggregor.CountAggregorBrain(),
                                 count_aggregor.render_count_aggregor, count_aggregor.RUNES,
-                                count_aggregor.SIGNATURE)}
+                                count_aggregor.SIGNATURE),
+             "nested_lich": (lambda conn: nested_lich.NestedLichBrain(),
+                             nested_lich.render_nested_lich, nested_lich.RUNES,
+                             nested_lich.SIGNATURE)}
     out = {}
     for path in sorted((DATA_DIR / "guardians").glob("*.json")):
         with open(path, encoding="utf-8") as f:
@@ -142,7 +146,8 @@ DATA_GUARDIANS = _act2()
 GUARDIANS.update(DATA_GUARDIANS)
 ENCOUNTERS = encounters()                    # minor encounters fight like guardians
 GUARDIANS.update({key: _encounter(e) for key, e in ENCOUNTERS.items()})
-ORDER = ["slime", "knight", "sorting_sage", "twin_archivists", "count_aggregor"]  # the story's fights; the dummy is not one of them
+ORDER = ["slime", "knight", "sorting_sage", "twin_archivists", "count_aggregor",
+         "nested_lich"]  # the story's fights; the dummy is not one of them
 ACT2 = [key for key in DATA_GUARDIANS if key not in ORDER]   # playable with --start, not yet
                                                              # on the story's road
 

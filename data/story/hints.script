@@ -177,6 +177,35 @@ Count Aggregor: The same page, three times. I counted that too.
 == count_aggregor_stuck ==
 Count Aggregor: Take your time. I will count the rain while I wait.
 
+# ------------------------------------------------------------------ the Nested Lich (Act 1)
+
+== nested_lich_rule ==
+The Nested Lich: Outside my rule. It barely reached me. Do you even know what my rule says today?
+
+== nested_lich_enemies ==
+The Nested Lich: My weakness is Fire. Whether Fire may touch me is a matter for my rule.
+
+== nested_lich_items ==
+The Nested Lich: Items in your satchel. Whether you may use them is a question for a subcommittee.
+
+== nested_lich_heal ==
+The Nested Lich: Your HP is below the average of the living. Heal, while the rule allows it.
+
+== nested_lich_ether ==
+The Nested Lich: No mana, and an Ether unopened. Is there a rule against opening it? Not yet.
+
+== nested_lich_world ==
+The Nested Lich: You changed my tables. I shall write a rule about that.
+
+== nested_lich_overflow ==
+The Nested Lich: More rows than your page holds. A rule inside your WHERE would have kept the rest out.
+
+== nested_lich_habit ==
+The Nested Lich: The same page again. I have already written a rule against it.
+
+== nested_lich_stuck ==
+The Nested Lich: Take your time. Rules wait. It is all they ever do.
+
 # ------------------------------------------------------------------ the Cursed Scribe (Act 2)
 
 == scribe_decrees ==
@@ -334,6 +363,12 @@ Grimoire: Every company of three soldiers or more is a banner, and every banner 
 
 == grimoire_banners_shape ==
 Grimoire: SELECT company, COUNT(*) FROM muster {rune GROUP BY} company {rune HAVING} COUNT(*) = 3. One deserter brings each of those down.
+
+== grimoire_rule_nudge ==
+Grimoire: Its rule lives in lich_rule: a measure, below or above, and an element. Read it first: SELECT * FROM lich_rule.
+
+== grimoire_rule_shape ==
+Grimoire: Then put the rule inside your WHERE. If it says power below Fire: WHERE power < (SELECT AVG(power) FROM spells WHERE element = 'Fire'). A value inside a value.
 
 == grimoire_decrees_nudge ==
 Grimoire: His strength is wrong facts. Compare decrees with the archive: every row that differs feeds him.

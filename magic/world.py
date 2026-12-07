@@ -360,6 +360,18 @@ def _trigger_on_muster(world: World, actor: str, report) -> bool:
         return False
 
 
+def _lich_rule_unwritten(world: World, actor: str, report) -> bool:
+    """The Nested Lich reached for its rule and found none: the witch emptied or dropped
+    lich_rule (no rule, no ward)."""
+    if actor != "foe" or "lich_ward" not in world.state.rules:
+        return False
+    try:
+        row = world.conn.execute("SELECT measure, compare FROM lich_rule LIMIT 1").fetchone()
+    except sqlite3.Error:
+        return True
+    return row is None or row[0] not in ("mp_cost", "power") or row[1] not in ("below", "above")
+
+
 def _scribe_notes_gone(world: World, actor: str, report) -> bool:
     """The Cursed Scribe tried to copy a forgery back and his notes were empty or gone."""
     if actor != "foe" or report is None or "scribe_notes" not in (report.sql or ""):
@@ -441,4 +453,5 @@ RECOGNISERS = {"foe_reads_player_view": _foe_reads_player_view,
                "null_sea_filled": _null_sea_filled,
                "index_on_spells": _index_on_spells,
                "twin_moves_unmatched": _twin_moves_unmatched,
-               "trigger_on_muster": _trigger_on_muster}
+               "trigger_on_muster": _trigger_on_muster,
+               "lich_rule_unwritten": _lich_rule_unwritten}

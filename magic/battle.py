@@ -35,6 +35,14 @@ from magic.world import Reaction, World
 from story.codex import Codex
 
 
+# The Nested Lich's rules: a measure of her spells, below or above the average of one element's.
+RULE_MEASURES = ("mp_cost", "power")
+RULE_COMPARES = ("below", "above")
+RULE_ELEMENTS = ("Fire", "Frost", "Light", "Shadow", "Storm")
+RULES = [(m, c, e) for m, c in (("mp_cost", "below"), ("power", "below"), ("power", "above"))
+         for e in RULE_ELEMENTS]
+
+
 @dataclass
 class FoeTurn:
     """What the foe did. The intent is not kept: only the SQL and its result matter."""
@@ -116,6 +124,10 @@ class Battle:
         self.join_cast = False                 # did her last page join the ledgers itself?
         self.deserted = 0                      # soldiers she sent home from the Count's muster
         self.recruited = 0                     # times the Count recruited from his reserves
+        self.kept = False                      # did her last page keep the Lich's rule?
+        self.strayed = 0                       # pages that struck the Lich outside its rule
+        self.rewritten = 0                     # times the Lich rewrote its rule
+        self.last_page: list[str] = []         # the spells her last page cast at the Lich
         self.careful = False                   # did she spare every keepsake so far?
         self.chart = rules.load_type_chart(self.conn)
         self.brain = brain if brain is not None else g.make_brain(self.conn)
@@ -226,6 +238,9 @@ class Battle:
         if "banner_shield" in self.fight_rules:
             self._perceive_banners()
             return
+        if "lich_ward" in self.fight_rules:
+            self._perceive_rule()
+            return
         if "decree_buff" in self.fight_rules:
             total = self._count("SELECT COUNT(*) FROM decrees")
             wrong = self._count("SELECT COUNT(*) FROM decrees d JOIN archive a "
@@ -327,6 +342,63 @@ class Battle:
         for company in after:
             if company not in before:
                 report.events.append(("banner_rises", company))
+
+    # ------------------------------------------------------------ the Nested Lich
+
+    def lich_rule(self) -> tuple[str, str, str] | None:
+        """The Lich's rule (measure, compare, element), or None when it has none (or none that
+        makes sense: an unknown measure or comparison is no rule at all)."""
+        try:
+            row = self.conn.execute("SELECT measure, compare, element FROM lich_rule "
+                                    "LIMIT 1").fetchone()
+        except Exception:
+            return None
+        if not row or row[0] not in RULE_MEASURES or row[1] not in RULE_COMPARES:
+            return None
+        return row[0], row[1], str(row[2])
+
+    def rule_passes(self, rule: tuple[str, str, str]) -> tuple[str, ...]:
+        """The names of her spells a rule lets through: a value inside a value."""
+        measure, compare, element = rule
+        op = "<" if compare == "below" else ">"
+        try:
+            rows = self.conn.execute(
+                f"SELECT name FROM spells WHERE {measure} {op} "
+                f"(SELECT AVG({measure}) FROM spells WHERE element = ?)", (element,)).fetchall()
+        except Exception:
+            return ()
+        return tuple(sorted(r[0] for r in rows if isinstance(r[0], str)))
+
+    def _perceive_rule(self) -> None:
+        rule = self.lich_rule()
+        self.state.open_spells = self.rule_passes(rule) if rule else None
+        # What the Lich weighs before rewriting: how many of her last page's spells each rule
+        # it could write would let through (fewer is better for it).
+        fit = {}
+        if self.last_page:
+            for candidate in RULES:
+                passes = set(self.rule_passes(candidate))
+                fit[" ".join(candidate)] = sum(1 for n in self.last_page if n in passes)
+        self.state.summons = {"rule": " ".join(rule) if rule else "-",
+                              "ruled": rule is not None, "kept": self.kept,
+                              "strayed": self.strayed, "rewritten": self.rewritten,
+                              "fit": fit}
+
+    def _rule_after(self, report: CastReport) -> None:
+        """A page that struck the Lich: did every spell keep its rule?"""
+        foe = self.state.foe.name
+        hits = [c for c in report.casts if c.kind in ("attack", "area") and c.target == foe]
+        if not hits or self.state.open_spells is None:
+            return
+        self.last_page = [c.spell for c in hits]
+        rule = self.state.summons.get("rule", "-")
+        self.kept = all(c.spell in self.state.open_spells for c in hits)
+        if self.kept:
+            report.events.insert(0, ("kept_rule", rule))
+        else:
+            self.strayed += 1
+            report.events.insert(0, ("broke_rule", rule,
+                                     round(self.fight_rules["lich_ward"] * 100)))
 
     def _ledgers_after(self, sql: str, report: CastReport) -> None:
         """A page that struck the twins: did every spell match what the ledgers agree on?"""
@@ -619,6 +691,8 @@ class Battle:
             self._whim_after(sorted_, whim, report)
         if "twin_ward" in self.fight_rules:
             self._ledgers_after(sql, report)
+        if "lich_ward" in self.fight_rules:
+            self._rule_after(report)
         for technique in sorted(report.runes):                 # the Codex remembers
             if self.codex.record(technique, sql, self.state.turn):
                 report.codex.append(technique)
@@ -833,6 +907,8 @@ class Battle:
         if "fortress_shield" in self.fight_rules and not confused and \
                 report.kind == "transaction" and "INSERT INTO bricks" in sql:
             self.builds += 1
+        if "lich_ward" in self.fight_rules and not confused and "UPDATE lich_rule" in sql:
+            self.rewritten += 1
         if "banner_shield" in self.fight_rules and not confused and "INSERT INTO muster" in sql:
             self.recruited += 1
         self.perceive_summons()
