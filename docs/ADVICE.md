@@ -44,7 +44,10 @@ The order matters, and it is the advice's judgement:
 6. The enemy not yet read: a free look at `enemies`.
 7. The guardian's mechanic, when it is worth fixing: summon allies, correct the decrees, clear the
    clutter, restore the clock, lock the fortress with a rule and hide it behind a view, ask the
-   Automaton for a draft.
+   Automaton for a draft. The same rules serve the minor encounters that share a guardian's
+   tables (they read the fight's rules, not its name); the UNIQUE rule is suggested only
+   against a foe that rebuilds from a `quarry`, so a wall that never rebuilds gets the better
+   view straight away (`rebuilds`, `fortress_open`).
 8. The next hit could knock her down (`hp_points <= danger`): heal.
 9. The foe is out of reach (an Aegis, a full shield of minions): a look, and wait.
 10. The attack the advisor found (below), and the last rule, which always holds.

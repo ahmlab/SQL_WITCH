@@ -612,3 +612,13 @@ def test_every_new_encounter_plays_on_screen(eid):
                 g.handle(pygame.event.Event(pygame.TEXTINPUT, text=ch))
             g.handle(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN, mod=pygame.KMOD_LCTRL))
     assert cast >= 1 and said and g.state.story["encounters"][eid] == 1
+
+
+def test_the_grimoire_suggests_a_better_wall_for_a_golem_that_never_rebuilds():
+    from magic import advisor
+    for eid, expected in (("brick_golem", "CREATE VIEW wall"), ("loose_stone", "CREATE UNIQUE INDEX")):
+        e = ENCOUNTERS[eid]
+        b = Battle(seed=1, guardian=eid, foe_opens=False, max_rounds=e["rounds"],
+                   rules_of=e["rules"], inventory={})
+        b.looked.add("enemies")
+        assert expected in advisor.advise(b).sql, eid

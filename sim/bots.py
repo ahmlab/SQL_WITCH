@@ -122,7 +122,8 @@ class Bot:
             return None
         if "fortress_shield" in rules_:
             s = state.summons
-            if not s.get("locked"):
+            rebuilds = bool(self._rows(battle, "SELECT 1 FROM sqlite_master WHERE name = 'quarry'"))
+            if rebuilds and not s.get("locked"):
                 return ("BEGIN; DELETE FROM bricks WHERE rowid NOT IN (SELECT MIN(rowid) FROM "
                         "bricks GROUP BY name); CREATE UNIQUE INDEX one_stone ON bricks(name); "
                         "COMMIT;")

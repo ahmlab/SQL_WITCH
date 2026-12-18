@@ -134,6 +134,9 @@ def facts(battle) -> dict:
         "wrong": state.summons.get("wrong", 0), "clutter": state.summons.get("clutter", 0),
         "fortress": state.summons.get("rows", 0), "locked": bool(state.summons.get("locked")),
         "fortress_view": rules_.get("fortress_view", "fortress"),
+        # A UNIQUE rule only helps against a foe that rebuilds from a quarry (the Architect,
+        # the Loose Stone); a wall that never rebuilds needs only a better view.
+        "rebuilds": bool(_rows(conn, "SELECT 1 FROM sqlite_master WHERE name = 'quarry'")),
         "scribe": "decree_buff" in rules_, "hoarder": "clutter_shield" in rules_,
         "chronomancer": bool(rules_.get("time_lock")),
         "architect": "fortress_shield" in rules_,
@@ -142,6 +145,7 @@ def facts(battle) -> dict:
     }
     junk = _rows(conn, "SELECT COUNT(*) FROM clutter WHERE keepsake = 0")
     f["junk"] = junk[0][0] if junk else 0
+    f["fortress_open"] = f["locked"] or not f["rebuilds"]
     # A write pays for every row it changes but only the page's rows take effect: never ask
     # for more rows than the page holds or the MP pays for (data/writes.json: 2 MP a row).
     f["clear_rows"] = max(0, min(f["rows"], f["junk"], ada.mp // 2))
