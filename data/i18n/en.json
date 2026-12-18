@@ -1076,6 +1076,96 @@
         "2": "INSERT INTO register (name, status) SELECT name, 'dead' FROM stones WHERE name NOT IN (SELECT name FROM register)."
       },
       "done": "Four names come back to the register. Maud Fenn reads them out, slowly, one by one."
+    },
+    "scribe_over": {
+      "title": "Ten coins and up",
+      "prompt": "Dairy Bess wants to know how many prices on the market board are 10 coins or more. She suspects the Scribe's chisel.",
+      "hint": {
+        "1": "Count only the rows WHERE price >= 10.",
+        "2": "SELECT COUNT(*) FROM prices WHERE price >= 10."
+      },
+      "done": "Four. All four sold by the same seller."
+    },
+    "scribe_bread": {
+      "title": "The price of bread",
+      "prompt": "Dairy Bess: bread costs 1 coin, not 10. Change that one price on the board, and nothing else.",
+      "hint": {
+        "1": "UPDATE the table, SET the new value, and WHERE says which row. Without WHERE, every row changes.",
+        "2": "UPDATE prices SET price = 1 WHERE item = 'bread'."
+      },
+      "done": "One coin. The baker's queue is out the door by noon."
+    },
+    "scribe_cloze": {
+      "title": "One word to change",
+      "prompt": "Candles cost 3 coins. Fill in the word that comes between the table and the new value.",
+      "hint": {
+        "1": "UPDATE a table, then this word, then column = value.",
+        "2": "SET."
+      },
+      "done": "Three coins. The Scriptorium is lit again at night."
+    },
+    "scribe_tenfold": {
+      "title": "Tenfold",
+      "prompt": "Dairy Bess: everything the Scribe sells is ten times what it should be. Divide his prices by 10. Leave everyone else's alone.",
+      "hint": {
+        "1": "SET can use the old value: price = price / 10. WHERE keeps it to the Scribe's rows.",
+        "2": "UPDATE prices SET price = price / 10 WHERE seller = 'Scribe'."
+      },
+      "done": "Bread 1, candles 3, salt 4, ink 5. Milk stays 2, as it always was."
+    },
+    "fix_decree": {
+      "title": "Fix the decree",
+      "prompt": "Mr Oake: the stone still says I am guilty. Make every law say what the archive says, in one UPDATE, without typing a single value.",
+      "hint": {
+        "1": "SET value to a subquery that reads the archive row with the same subject as this law.",
+        "2": "UPDATE laws SET value = (SELECT value FROM archive WHERE archive.subject = laws.subject)."
+      },
+      "done": "Innocent. Mr Oake reads it twice, then sits down on the steps."
+    },
+    "hoard_keepsakes": {
+      "title": "Not junk",
+      "prompt": "Tilly wants to know how many things in the attic are somebody's keepsake, before anyone starts throwing things out.",
+      "hint": {
+        "1": "Count only the rows WHERE keepsake = 1.",
+        "2": "SELECT COUNT(*) FROM attic WHERE keepsake = 1."
+      },
+      "done": "Three. Tilly's doll, Mab's ring, Jory's coin. Tilly writes them on her hand so nobody forgets."
+    },
+    "hoard_broken": {
+      "title": "Broken things",
+      "prompt": "Mab: throw out everything broken. But not a keepsake, broken or not.",
+      "hint": {
+        "1": "DELETE FROM the table WHERE both are true: it is broken, and it is not a keepsake.",
+        "2": "DELETE FROM attic WHERE broken = 1 AND keepsake = 0."
+      },
+      "done": "The chair, the lantern, the table. Tilly's doll stays, missing an arm and much loved."
+    },
+    "hoard_cloze": {
+      "title": "One word to clear",
+      "prompt": "Nobody has three left feet. Fill in the word that removes the boots.",
+      "hint": {
+        "1": "The word that removes rows. It comes before FROM.",
+        "2": "DELETE."
+      },
+      "done": "The boots are gone. Nobody misses them."
+    },
+    "hoard_heavy": {
+      "title": "Make room",
+      "prompt": "Mab: the cart is here. Take everything bulkier than the attic's average bulk, except the keepsakes.",
+      "hint": {
+        "1": "The average is a subquery: (SELECT AVG(bulk) FROM attic). Delete what is bigger, and keep keepsake = 1.",
+        "2": "DELETE FROM attic WHERE keepsake = 0 AND bulk > (SELECT AVG(bulk) FROM attic)."
+      },
+      "done": "Five things on the cart, and a window nobody had seen in years."
+    },
+    "clear_clutter": {
+      "title": "Clear the clutter",
+      "prompt": "Jory: three rusty pots, two piles of newspapers. Keep one of each, the first one, and delete the copies.",
+      "hint": {
+        "1": "The first of each item is MIN(id) in a GROUP BY item. Delete every row whose id is NOT IN that list.",
+        "2": "DELETE FROM attic WHERE id NOT IN (SELECT MIN(id) FROM attic GROUP BY item)."
+      },
+      "done": "One pot, one pile of news. Jory puts the pot on the stove and makes tea."
     }
   },
   "encounter": {
@@ -1149,6 +1239,26 @@
       "name": "Ledger Ghoul",
       "intro": "A ghoul with ink on its claws copies names from the graves into minions, one more every turn.",
       "fled": "It crawls back into the yard. It wrote with INSERT INTO minions ... SELECT ... FROM graves; you can write the same way: INSERT INTO allies ... SELECT ... FROM villagers."
+    },
+    "wrong_sign": {
+      "name": "Signpost Imp",
+      "intro": "An imp sits on a signpost it has turned around. Every wrong sign in decrees makes it stronger. The true roads are in archive.",
+      "fled": "It hops off into the fog. Read archive, then UPDATE decrees SET value = ... WHERE the sign is wrong: one row per wrong sign, nothing else."
+    },
+    "misnamed_imp": {
+      "name": "Misnamed Imp",
+      "intro": "An imp has swapped the names on the Scriptorium's doors, and it keeps notes so it can swap them back.",
+      "fled": "It slips under a door. One UPDATE fixes every door at once: SET value = (SELECT value FROM archive WHERE archive.subject = decrees.subject)."
+    },
+    "dust_bunnies": {
+      "name": "Dust Bunnies",
+      "intro": "Something sneezes in an attic full of junk. Every row in clutter hides the dust bunnies. One row is Nell's letters.",
+      "fled": "They scatter into the rafters. DELETE FROM clutter clears the junk; WHERE keepsake = 0 leaves Nell's letters where they are."
+    },
+    "duplicate_ghost": {
+      "name": "Duplicate Ghost",
+      "intro": "A ghost floats among cracked mirrors, and every turn it copies one more from the heap into clutter.",
+      "fled": "It fades into a mirror. It wrote INSERT every turn; DELETE FROM clutter WHERE keepsake = 0 undoes it, and Oswin's music box stays."
     }
   },
   "map": {

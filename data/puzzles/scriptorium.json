@@ -1,0 +1,39 @@
+{
+  "_comment": "Practice in the Scriptorium (UPDATE). Same rules as asteria.json; write puzzles use the goal 'after' (magic/practice.py). prices: the market board the Cursed Scribe carved (seller 'Scribe': he marked those up tenfold); laws and archive: what the stone says and what is true. Text: practice.<id>.title/.prompt/.hint.N/.done in data/i18n/en.json.",
+  "region": "scriptorium",
+  "tables": {
+    "prices": {"columns": ["item", "price", "seller"],
+               "rows": [["bread", 10, "Scribe"], ["candles", 30, "Scribe"], ["milk", 2, "Dairy Bess"],
+                        ["salt", 40, "Scribe"], ["apples", 3, "Orchard Row"], ["ink", 50, "Scribe"],
+                        ["wool", 6, "Shepherd Hal"]]},
+    "laws": {"columns": ["subject", "value"],
+             "rows": [["bread tax", "10 coins"], ["curfew", "sunset"], ["well water", "free"],
+                      ["Mr Oake", "guilty"], ["market day", "Saturday"]]},
+    "archive": {"columns": ["subject", "value"],
+                "rows": [["bread tax", "1 coin"], ["curfew", "midnight"], ["well water", "free"],
+                         ["Mr Oake", "innocent"], ["market day", "Saturday"]]}
+  },
+  "puzzles": [
+    {"id": "scribe_over", "kind": "riddle", "concept": "WHERE", "speaker": "Dairy Bess", "tables": ["prices"],
+     "goal": {"type": "value"},
+     "reference": "SELECT COUNT(*) FROM prices WHERE price >= 10",
+     "draft": "SELECT * FROM prices", "reward": {"coins": 3}},
+    {"id": "scribe_bread", "kind": "request", "concept": "UPDATE", "speaker": "Dairy Bess", "tables": ["prices"],
+     "goal": {"type": "after", "check": "SELECT item, price, seller FROM prices"},
+     "reference": "UPDATE prices SET price = 1 WHERE item = 'bread'",
+     "draft": "SELECT item, price FROM prices WHERE item = 'bread'", "reward": {"items": {"Healing Herb": 1}}},
+    {"id": "scribe_cloze", "kind": "cloze", "concept": "UPDATE", "tables": ["prices"],
+     "goal": {"type": "after", "check": "SELECT item, price, seller FROM prices"},
+     "template": "UPDATE prices ____ price = 3 WHERE item = 'candles'",
+     "reference": "UPDATE prices SET price = 3 WHERE item = 'candles'",
+     "reward": {"coins": 3}},
+    {"id": "scribe_tenfold", "kind": "quest", "concept": "UPDATE", "speaker": "Dairy Bess", "tables": ["prices"],
+     "goal": {"type": "after", "check": "SELECT item, price, seller FROM prices"},
+     "reference": "UPDATE prices SET price = price / 10 WHERE seller = 'Scribe'",
+     "draft": "UPDATE prices SET price = price / 10", "reward": {"coins": 6}},
+    {"id": "fix_decree", "kind": "quest", "concept": "UPDATE", "speaker": "Mr Oake", "tables": ["laws", "archive"],
+     "goal": {"type": "after", "check": "SELECT subject, value FROM laws"},
+     "reference": "UPDATE laws SET value = (SELECT value FROM archive WHERE archive.subject = laws.subject)",
+     "draft": "SELECT l.subject, l.value, a.value FROM laws l JOIN archive a ON a.subject = l.subject", "reward": {"items": {"Ether": 1}}}
+  ]
+}

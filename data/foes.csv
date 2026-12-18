@@ -23,6 +23,10 @@ id,name,hp,max_hp,mp,max_mp,element,weakness,speed
 31,Refugee Ghosts,150,150,10,10,Shadow,Light,3
 32,Cradle Wraith,300,300,10,10,Shadow,Light,2
 33,Ledger Ghoul,300,300,12,12,Earth,Nature,2
+34,Signpost Imp,300,300,10,10,Wind,Tide,3
+35,Misnamed Imp,200,200,12,12,Arcane,,3
+36,Dust Bunnies,260,260,10,10,Wind,Tide,3
+37,Duplicate Ghost,200,200,12,12,Shadow,Light,2
 # Act 2 guardians (data/guardians/*.json).
 20,The Gravedigger,330,330,40,40,Shadow,Light,3
 21,The Cursed Scribe,320,320,40,40,Arcane,Shadow,4

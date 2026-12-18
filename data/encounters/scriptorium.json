@@ -1,0 +1,37 @@
+{
+  "_comment": "Minor encounters on the road out of the Scriptorium (UPDATE, plan §5.3). Same fields as asteria.json, with the Cursed Scribe's tables and rule (data/guardians/scribe.json): decrees (what is carved: id, subject, value), archive (what is true: subject, value) and, for a foe that carves back, scribe_notes (id, value). rules: decree_buff (each decree that disagrees with the archive makes the foe hit 1 + this harder and divides the damage it takes by 1 + this). Correcting a decree costs 2 MP a row (data/writes.json); only the page's rows take effect, so a WHERE that touches only the wrong rows is worth it. Text: encounter.<id>.name/.intro/.fled in data/i18n/en.json.",
+  "region": "scriptorium",
+  "encounters": [
+    {"id": "wrong_sign", "concept": "UPDATE", "foe_id": 34, "level": 4, "rounds": 3,
+     "rules": {"decree_buff": 0.5},
+     "tables": {
+       "decrees": {"columns": ["id", "subject", "value"],
+                   "rows": [[1, "road to Gravesend", "east"], [2, "road to the Keep", "west"],
+                            [3, "road to Hoardmoor", "north"], [4, "road to the Clocktower", "up the hill"]]},
+       "archive": {"columns": ["subject", "value"],
+                   "rows": [["road to Gravesend", "north"], ["road to the Keep", "west"],
+                            ["road to Hoardmoor", "south"], ["road to the Clocktower", "down the hill"]]}},
+     "pattern": ["SELECT name FROM foe_spells WHERE foe_id = {foe_id} AND power > 10",
+                 "SELECT name FROM foe_spells WHERE foe_id = {foe_id} AND power < 10",
+                 "SELECT name FROM foe_spells WHERE foe_id = {foe_id} AND power > 10"],
+     "reward": {"coins": 8}},
+    {"id": "misnamed_imp", "concept": "UPDATE", "foe_id": 35, "level": 4, "rounds": 3,
+     "rules": {"decree_buff": 0.4},
+     "tables": {
+       "decrees": {"columns": ["id", "subject", "value"],
+                   "rows": [[1, "first door", "the kitchen"], [2, "second door", "the archive"],
+                            [3, "third door", "the bell tower"], [4, "fourth door", "the cellar"],
+                            [5, "fifth door", "the chapel"], [6, "sixth door", "the scribe's room"]]},
+       "archive": {"columns": ["subject", "value"],
+                   "rows": [["first door", "the archive"], ["second door", "the archive"],
+                            ["third door", "the cellar"], ["fourth door", "the kitchen"],
+                            ["fifth door", "the chapel"], ["sixth door", "the bell tower"]]},
+       "scribe_notes": {"columns": ["id", "value"],
+                        "rows": [[1, "the kitchen"], [2, "the archive"], [3, "the bell tower"],
+                                 [4, "the cellar"], [5, "the chapel"], [6, "the scribe's room"]]}},
+     "pattern": ["SELECT name FROM foe_spells WHERE foe_id = {foe_id} AND power > 10",
+                 "UPDATE decrees SET value = (SELECT value FROM scribe_notes WHERE scribe_notes.id = decrees.id) WHERE id IN (SELECT d.id FROM decrees d JOIN scribe_notes n ON n.id = d.id WHERE d.value IS NOT n.value LIMIT 1)",
+                 "SELECT name FROM foe_spells WHERE foe_id = {foe_id} AND power > 10"],
+     "reward": {"items": {"Ether": 1}}}
+  ]
+}

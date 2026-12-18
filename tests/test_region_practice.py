@@ -208,3 +208,136 @@ def test_the_gravesend_encounters_draw_and_narrate():
             g.handle(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN, mod=pygame.KMOD_LCTRL))
             sql = "SELECT name FROM spells WHERE element = 'Light' AND kind = 'attack' LIMIT 4"
     assert said and g.state.story["encounters"]["empty_cradle"] == 1
+
+
+# ------------------------------------------------------------------ the Scriptorium (UPDATE)
+
+SCRIBE_TWO_WAYS = {
+    "scribe_over": ["SELECT COUNT(*) FROM prices WHERE price >= 10",
+                    "SELECT COUNT(*) FROM prices WHERE seller = 'Scribe'"],
+    "scribe_bread": ["UPDATE prices SET price = 1 WHERE item = 'bread'",
+                     "UPDATE prices SET price = price / 10 WHERE item = 'bread'"],
+    "scribe_cloze": ["SET", "set"],
+    "scribe_tenfold": ["UPDATE prices SET price = price / 10 WHERE seller = 'Scribe'",
+                       "UPDATE prices SET price = price / 10 WHERE price >= 10"],
+    "fix_decree": ["UPDATE laws SET value = (SELECT value FROM archive WHERE archive.subject = laws.subject)",
+                   "UPDATE laws SET value = (SELECT a.value FROM archive a WHERE a.subject = laws.subject) "
+                   "WHERE subject IN ('bread tax', 'curfew', 'Mr Oake')"],
+}
+
+
+@pytest.mark.parametrize("pid", sorted(SCRIBE_TWO_WAYS))
+def test_the_scriptorium_puzzles_pass_by_the_world_they_leave(pid):
+    puzzle = region_puzzles("scriptorium")[pid]
+    solves(puzzle, SCRIBE_TWO_WAYS[pid])
+    if puzzle.draft:
+        assert not practice.Attempt(puzzle).answer(puzzle.draft).correct
+
+
+def test_an_update_without_where_changes_every_row_and_is_wrong():
+    puzzle = region_puzzles("scriptorium")["scribe_bread"]
+    verdict = practice.Attempt(puzzle).answer("UPDATE prices SET price = 1")
+    assert not verdict.correct and {row[1] for row in verdict.rows} == {1}
+
+
+@pytest.mark.parametrize("eid", ["wrong_sign", "misnamed_imp"])
+def test_the_scriptorium_encounters_need_corrections(eid):
+    e = ENCOUNTERS[eid]
+    assert e["concept"] == "UPDATE" and eid in worldmap.REGIONS["scriptorium"]["encounters"]
+    kw = dict(foe_opens=False, max_rounds=e["rounds"], rules_of=e["rules"], inventory={})
+    assert all(play(eid, competent(), s, **kw).winner == "ada" for s in range(10))
+    from sim.bots import attack_only
+    assert not any(play(eid, attack_only(), s, **kw).winner == "ada" for s in range(10))
+
+
+def test_correcting_only_the_wrong_signs_lifts_the_imps_buff():
+    e = ENCOUNTERS["wrong_sign"]
+    b = Battle(seed=1, guardian="wrong_sign", foe_opens=False, max_rounds=e["rounds"],
+               rules_of=e["rules"], inventory={})
+    assert b.state.summons["wrong"] == 3 and b.state.foe_power == 2.5
+    truth = "(SELECT value FROM archive WHERE archive.subject = decrees.subject)"
+    b.ada_cast(f"UPDATE decrees SET value = {truth} WHERE value <> {truth}")
+    assert b.state.summons["wrong"] == 0 and b.state.shield == 1.0
+
+
+def test_the_misnamed_imp_carves_its_swaps_back():
+    e = ENCOUNTERS["misnamed_imp"]
+    b = Battle(seed=1, guardian="misnamed_imp", foe_opens=False, max_rounds=e["rounds"],
+               rules_of=e["rules"], inventory={})
+    truth = "(SELECT value FROM archive WHERE archive.subject = decrees.subject)"
+    while b.whose_turn != "ada":
+        b.foe_act()
+    b.ada_cast(f"UPDATE decrees SET value = {truth} WHERE value <> {truth}")
+    assert b.state.summons["wrong"] == 0
+    while b.whose_turn == "foe" or b.foe_turns < 2:
+        if b.whose_turn == "ada":
+            b.ada_cast("SELECT name FROM spells WHERE kind = 'attack' LIMIT 1")
+        else:
+            b.foe_act()
+    assert b.state.summons["wrong"] == 1
+
+
+# ------------------------------------------------------------------ Hoardmoor (DELETE)
+
+HOARD_TWO_WAYS = {
+    "hoard_keepsakes": ["SELECT COUNT(*) FROM attic WHERE keepsake = 1",
+                        "SELECT SUM(keepsake) FROM attic"],
+    "hoard_broken": ["DELETE FROM attic WHERE broken = 1 AND keepsake = 0",
+                     "DELETE FROM attic WHERE item IN ('broken chair', 'cracked lantern', 'wobbly table')"],
+    "hoard_cloze": ["DELETE", "delete"],
+    "hoard_heavy": ["DELETE FROM attic WHERE keepsake = 0 AND bulk > (SELECT AVG(bulk) FROM attic)",
+                    "DELETE FROM attic WHERE bulk >= 3"],
+    "clear_clutter": ["DELETE FROM attic WHERE id NOT IN (SELECT MIN(id) FROM attic GROUP BY item)",
+                      "DELETE FROM attic WHERE id IN (7, 9, 12)"],
+}
+
+
+@pytest.mark.parametrize("pid", sorted(HOARD_TWO_WAYS))
+def test_the_hoardmoor_puzzles_pass_by_the_world_they_leave(pid):
+    puzzle = region_puzzles("hoardmoor")[pid]
+    solves(puzzle, HOARD_TWO_WAYS[pid])
+    if puzzle.draft:
+        assert not practice.Attempt(puzzle).answer(puzzle.draft).correct
+
+
+def test_a_delete_that_takes_a_keepsake_is_wrong():
+    puzzle = region_puzzles("hoardmoor")["hoard_broken"]
+    verdict = practice.Attempt(puzzle).answer("DELETE FROM attic WHERE broken = 1")
+    assert not verdict.correct and "Tilly's rag doll" not in {row[1] for row in verdict.rows}
+
+
+@pytest.mark.parametrize("eid", ["dust_bunnies", "duplicate_ghost"])
+def test_the_hoardmoor_encounters_need_a_careful_delete(eid):
+    e = ENCOUNTERS[eid]
+    assert e["concept"] == "DELETE" and eid in worldmap.REGIONS["hoardmoor"]["encounters"]
+    kw = dict(foe_opens=False, max_rounds=e["rounds"], rules_of=e["rules"], inventory={})
+    assert all(play(eid, competent(), s, **kw).winner == "ada" for s in range(10))
+    from sim.bots import attack_only
+    assert not any(play(eid, attack_only(), s, **kw).winner == "ada" for s in range(10))
+
+
+def test_a_careless_delete_breaks_the_witchs_heart():
+    e = ENCOUNTERS["dust_bunnies"]
+    kw = dict(seed=1, guardian="dust_bunnies", foe_opens=False, max_rounds=e["rounds"],
+              rules_of=e["rules"], inventory={})
+    careful, careless = Battle(**kw), Battle(**kw)
+    careful.ada_cast("DELETE FROM clutter WHERE keepsake = 0")
+    careless.ada_cast("DELETE FROM clutter")
+    # the page holds four rows: one junk row is left for next turn, and the letters stay
+    assert careful.state.summons["clutter"] == 2 and careful.state.summons["careful"]
+    assert "Nell's letters" in careful.state.summons["items"]
+    assert "Nell's letters" not in careless.state.summons["items"]
+    assert careless.state.ada.hp < careful.state.ada.hp
+
+
+def test_the_duplicate_ghost_copies_junk_back():
+    e = ENCOUNTERS["duplicate_ghost"]
+    b = Battle(seed=1, guardian="duplicate_ghost", foe_opens=False, max_rounds=e["rounds"],
+               rules_of=e["rules"], inventory={})
+    before = b.state.summons["clutter"]
+    while b.foe_turns < 1:
+        if b.whose_turn == "ada":
+            b.ada_cast("SELECT name FROM spells WHERE kind = 'attack' LIMIT 1")
+        else:
+            b.foe_act()
+    assert b.state.summons["clutter"] == before + 1

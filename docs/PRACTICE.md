@@ -55,9 +55,13 @@ the Barracks' count; `lich_ward`, the Crypt's rule; `relevance_ward`, the Keep's
 Relevance, so only a super-effective page lands, and its pattern casts the ward again;
 `shield_per_minion`, `minions_strike` and `allies_fight`, Gravesend's, the Gravedigger's own:
 rows in `minions` shield the foe and strike the witch, and allies she copies from `villagers`
-with INSERT send them home); `tables` are its own small tables
+with INSERT send them home; `decree_buff`, the Scriptorium's: every row of `decrees` that
+disagrees with `archive` makes the foe stronger until an UPDATE corrects it; `clutter_shield`,
+`clutter_power` and `keepsake_penalty`, Hoardmoor's: every row of `clutter` hides the foe until
+a DELETE clears it, and deleting a keepsake hurts); `tables` are its own small tables
 (the Archives' ledgers, the Barracks' muster, the Crypt's `lich_rule`, Gravesend's
-`minions`, `villagers` and `allies`; a foe's `pattern` may write to them too), created for that fight; `reward` is paid on a win. Text:
+`minions`, `villagers` and `allies`, the Scriptorium's `decrees`, `archive` and
+`scribe_notes`, Hoardmoor's `clutter` and `heap`; a foe's `pattern` may write to them too), created for that fight; `reward` is paid on a win. Text:
 `encounter.<id>.name`, `.intro` and `.fled`. Each visit has its own seed.
 
 ## The concept map (`data/concepts.json`)

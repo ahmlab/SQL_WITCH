@@ -1,0 +1,32 @@
+{
+  "_comment": "Minor encounters on the road out of Hoardmoor (DELETE, plan §5.3). Same fields as asteria.json, with the Hoarder's tables and rules (data/guardians/hoarder.json): clutter (id, item, owner, keepsake, bulk) and heap (what a foe hoards from; it must exist, even empty). rules: clutter_shield (every clutter row divides the damage the foe takes by 1 + this x rows), clutter_power (its spells hit 1 + this x rows harder), keepsake_penalty (HP the witch loses for each keepsake she deletes). Clearing a row costs 2 MP (data/writes.json). Text: encounter.<id>.name/.intro/.fled in data/i18n/en.json.",
+  "region": "hoardmoor",
+  "encounters": [
+    {"id": "dust_bunnies", "concept": "DELETE", "foe_id": 36, "level": 4, "rounds": 3,
+     "rules": {"clutter_shield": 0.35, "clutter_power": 0.15, "keepsake_penalty": 12},
+     "tables": {
+       "clutter": {"columns": ["id", "item", "owner", "keepsake", "bulk"],
+                   "rows": [[1, "dust pile", null, 0, 2], [2, "cobwebbed crate", null, 0, 3],
+                            [3, "Nell's letters", "Nell", 1, 1], [4, "torn curtain", null, 0, 2],
+                            [5, "dust pile", null, 0, 2], [6, "broken broom", null, 0, 2]]},
+       "heap": {"columns": ["item", "owner", "keepsake", "bulk"], "rows": []}},
+     "pattern": ["SELECT name FROM foe_spells WHERE foe_id = {foe_id} AND power < 10",
+                 "SELECT name FROM foe_spells WHERE foe_id = {foe_id} AND power > 10",
+                 "SELECT name FROM foe_spells WHERE foe_id = {foe_id} AND power > 10"],
+     "reward": {"coins": 8}},
+    {"id": "duplicate_ghost", "concept": "DELETE", "foe_id": 37, "level": 4, "rounds": 3,
+     "rules": {"clutter_shield": 0.35, "clutter_power": 0.15, "keepsake_penalty": 12},
+     "tables": {
+       "clutter": {"columns": ["id", "item", "owner", "keepsake", "bulk"],
+                   "rows": [[1, "cracked mirror", null, 0, 2], [2, "cracked mirror", null, 0, 2],
+                            [3, "Oswin's music box", "Oswin", 1, 1], [4, "cracked mirror", null, 0, 2],
+                            [5, "cracked mirror", null, 0, 2], [6, "cracked mirror", null, 0, 2]]},
+       "heap": {"columns": ["item", "owner", "keepsake", "bulk"],
+                "rows": [["cracked mirror", null, 0, 2], ["cracked mirror", null, 0, 2],
+                         ["cracked mirror", null, 0, 2], ["cracked mirror", null, 0, 2]]}},
+     "pattern": ["INSERT INTO clutter (item, owner, keepsake, bulk) SELECT item, owner, keepsake, bulk FROM heap LIMIT 1",
+                 "SELECT name FROM foe_spells WHERE foe_id = {foe_id} AND power > 10",
+                 "INSERT INTO clutter (item, owner, keepsake, bulk) SELECT item, owner, keepsake, bulk FROM heap LIMIT 1"],
+     "reward": {"items": {"Ether": 1}}}
+  ]
+}

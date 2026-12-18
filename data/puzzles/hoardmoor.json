@@ -1,0 +1,34 @@
+{
+  "_comment": "Practice in Hoardmoor (DELETE). Same rules as asteria.json; write puzzles use the goal 'after' (magic/practice.py). attic: what the Hoarder left in one attic (keepsake = 1: somebody's treasure, never thrown out; broken = 1; bulk: how much room it takes). Some junk is there twice or three times. Text: practice.<id>.title/.prompt/.hint.N/.done in data/i18n/en.json.",
+  "region": "hoardmoor",
+  "tables": {
+    "attic": {"columns": ["id", "item", "keepsake", "broken", "bulk"],
+              "rows": [[1, "broken chair", 0, 1, 3], [2, "rusty pot", 0, 0, 2], [3, "Tilly's rag doll", 1, 1, 1],
+                       [4, "old newspapers", 0, 0, 4], [5, "cracked lantern", 0, 1, 2], [6, "Mab's wedding ring", 1, 0, 1],
+                       [7, "rusty pot", 0, 0, 2], [8, "three left boots", 0, 0, 3], [9, "old newspapers", 0, 0, 4],
+                       [10, "Jory's first coin", 1, 0, 1], [11, "wobbly table", 0, 1, 5], [12, "rusty pot", 0, 0, 2]]}
+  },
+  "puzzles": [
+    {"id": "hoard_keepsakes", "kind": "riddle", "concept": "WHERE", "speaker": "Tilly", "tables": ["attic"],
+     "goal": {"type": "value"},
+     "reference": "SELECT COUNT(*) FROM attic WHERE keepsake = 1",
+     "draft": "SELECT COUNT(*) FROM attic", "reward": {"coins": 3}},
+    {"id": "hoard_broken", "kind": "request", "concept": "DELETE", "speaker": "Mab", "tables": ["attic"],
+     "goal": {"type": "after", "check": "SELECT id, item FROM attic"},
+     "reference": "DELETE FROM attic WHERE broken = 1 AND keepsake = 0",
+     "draft": "DELETE FROM attic WHERE broken = 1", "reward": {"items": {"Healing Herb": 1}}},
+    {"id": "hoard_cloze", "kind": "cloze", "concept": "DELETE", "tables": ["attic"],
+     "goal": {"type": "after", "check": "SELECT id, item FROM attic"},
+     "template": "____ FROM attic WHERE item = 'three left boots'",
+     "reference": "DELETE FROM attic WHERE item = 'three left boots'",
+     "reward": {"coins": 3}},
+    {"id": "hoard_heavy", "kind": "quest", "concept": "DELETE", "speaker": "Mab", "tables": ["attic"],
+     "goal": {"type": "after", "check": "SELECT id, item FROM attic"},
+     "reference": "DELETE FROM attic WHERE keepsake = 0 AND bulk > (SELECT AVG(bulk) FROM attic)",
+     "draft": "SELECT item, bulk FROM attic WHERE bulk > (SELECT AVG(bulk) FROM attic)", "reward": {"coins": 6}},
+    {"id": "clear_clutter", "kind": "quest", "concept": "DELETE", "speaker": "Jory", "tables": ["attic"],
+     "goal": {"type": "after", "check": "SELECT id, item FROM attic"},
+     "reference": "DELETE FROM attic WHERE id NOT IN (SELECT MIN(id) FROM attic GROUP BY item)",
+     "draft": "SELECT item, COUNT(*), MIN(id) FROM attic GROUP BY item", "reward": {"items": {"Ether": 1}}}
+  ]
+}
