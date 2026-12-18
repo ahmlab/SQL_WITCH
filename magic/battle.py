@@ -115,6 +115,10 @@ class Battle:
         self.state.weakness_locked = g.weakness_locked
         self.fight_rules = dict(g.rules)
         self.state.rules = dict(g.rules)
+        # The Keep's small foes (data/encounters/keep.json) start behind a Ward of Relevance,
+        # as Sir Wherewell does once he has cast his: only a filtered, super-effective hit lands.
+        if self.fight_rules.get("relevance_ward"):
+            self.state.foe.relevance = True
         self.cleared_last = 0                  # clutter rows Ada deleted on her last cast
         self.obeyed = False                    # did her last page reach the Sage in its order?
         self.unordered = 0                     # pages that struck the Sage out of order
@@ -250,6 +254,8 @@ class Battle:
             self.state.shield = 1 / (1 + b * wrong)
             self.state.foe_power = 1 + b * wrong
             return
+        if "relevance_ward" in self.fight_rules:
+            return                           # the ward lives on the foe, not in a table
         minions = self._count("SELECT COUNT(*) FROM minions")
         graves = self._count("SELECT COUNT(*) FROM graves WHERE name NOT IN "
                              "(SELECT name FROM minions)")

@@ -986,6 +986,96 @@
         "2": "SELECT (SELECT AVG(income) FROM households WHERE helped = 1) - income FROM households WHERE name = 'Wren'."
       },
       "done": "Thirteen. Kit nods, as if that settles something, and goes to tell their mother."
+    },
+    "keep_count": {
+      "title": "Papers, please",
+      "prompt": "Warden Ilse asks how many travellers in the queue carry papers. The old rule let in only them.",
+      "hint": {
+        "1": "COUNT(*) counts every row. Keep only the rows with papers first: WHERE papers = 1.",
+        "2": "SELECT COUNT(*) FROM travellers WHERE papers = 1."
+      },
+      "done": "Five. Warden Ilse looks at the other seven and says nothing."
+    },
+    "keep_trade": {
+      "title": "Market day",
+      "prompt": "The market opens at noon. Warden Ilse needs the names of the traders who have their papers, and nobody else.",
+      "hint": {
+        "1": "Two conditions, both true at once: join them with AND.",
+        "2": "SELECT name FROM travellers WHERE purpose = 'trade' AND papers = 1."
+      },
+      "done": "Abel and Hob roll their carts in. Dov waits, papers lost on the road."
+    },
+    "keep_cloze": {
+      "title": "From under the hill",
+      "prompt": "Two travellers walked up from the Crypt. Fill in the word that keeps only them.",
+      "hint": {
+        "1": "The word that comes after FROM and keeps only the rows where a condition is true.",
+        "2": "WHERE."
+      },
+      "done": "Cass and Iris. They still have dust from the stairs on their boots."
+    },
+    "keep_refuge": {
+      "title": "The new rule",
+      "prompt": "Sir Wherewell: The law says papers. My conscience says refuge. Let in everyone who has papers, or who comes seeking refuge.",
+      "hint": {
+        "1": "Either condition is enough: join them with OR.",
+        "2": "SELECT name FROM travellers WHERE papers = 1 OR purpose = 'refuge'."
+      },
+      "done": "Eight names. The knight lowers his Ward himself, for the first time in years."
+    },
+    "keep_outside": {
+      "title": "Still outside",
+      "prompt": "Warden Ilse wants to write to everyone still outside: no papers, and not seeking refuge.",
+      "hint": {
+        "1": "No papers is papers = 0. Not refuge is purpose <> 'refuge'. Both must be true.",
+        "2": "SELECT name FROM travellers WHERE papers = 0 AND purpose <> 'refuge'."
+      },
+      "done": "Four letters. Warden Ilse writes the first one that evening."
+    },
+    "grave_unnamed": {
+      "title": "More stones than names",
+      "prompt": "Maud Fenn, the undertaker, wants to know how many stones in the yard carry a name that is not in the register.",
+      "hint": {
+        "1": "Keep the stones whose name is NOT IN the list of names in the register, and count them.",
+        "2": "SELECT COUNT(*) FROM stones WHERE name NOT IN (SELECT name FROM register)."
+      },
+      "done": "Four. Four people the town forgot before the grass did."
+    },
+    "grave_newborn": {
+      "title": "A new name",
+      "prompt": "Nan Hale, the midwife: a baby was born last night. Wren Hale, born 1312, living. Write the baby into the register.",
+      "hint": {
+        "1": "INSERT INTO a table, then the columns in brackets, then VALUES and the values in the same order.",
+        "2": "INSERT INTO register (name, born, status) VALUES ('Wren Hale', 1312, 'living')."
+      },
+      "done": "The first new name in the register this year that is not on a stone."
+    },
+    "grave_cloze": {
+      "title": "One word to add",
+      "prompt": "Ivy Moss came back from the city. Fill in the word that adds a row.",
+      "hint": {
+        "1": "The word that writes a new row into a table. It comes before INTO.",
+        "2": "INSERT."
+      },
+      "done": "Ivy Moss, 1290, living. The register is one name longer."
+    },
+    "grave_choir": {
+      "title": "The burial choir",
+      "prompt": "Sexton Ivo needs a choir for tomorrow: every living person born before 1290, copied into choir. Do not type the names: copy them.",
+      "hint": {
+        "1": "Read them first with SELECT. Then put INSERT INTO choir (name) in front of that SELECT.",
+        "2": "INSERT INTO choir (name) SELECT name FROM register WHERE status = 'living' AND born < 1290."
+      },
+      "done": "Five voices. Sexton Ivo hums the first note."
+    },
+    "raise_record": {
+      "title": "Raise the record",
+      "prompt": "Maud Fenn: every name on a stone that is not in the register goes into the register, as dead. Nobody knows when they were born: leave that column out.",
+      "hint": {
+        "1": "The names come from stones, filtered with NOT IN (SELECT name FROM register). Copy them with INSERT ... SELECT, and select 'dead' as their status.",
+        "2": "INSERT INTO register (name, status) SELECT name, 'dead' FROM stones WHERE name NOT IN (SELECT name FROM register)."
+      },
+      "done": "Four names come back to the register. Maud Fenn reads them out, slowly, one by one."
     }
   },
   "encounter": {
@@ -1039,6 +1129,26 @@
       "name": "Echo Bat",
       "intro": "An Echo Bat drops from the vault and screams the average back at you.",
       "fled": "It flaps off into the dark. Read its rule first, then let only the spells it allows through."
+    },
+    "gate_mimic": {
+      "name": "Gate Mimic",
+      "intro": "A second gate stands where none stood a moment ago. Its hinges grin. It is already behind a Ward of Relevance.",
+      "fled": "It folds back into the wall. Only Nature and Frost passed its ward: WHERE element = 'Nature' OR element = 'Frost'."
+    },
+    "refugee_ghosts": {
+      "name": "Refugee Ghosts",
+      "intro": "Old ghosts who never got through the gate take you for its knight. They huddle behind a Ward of Relevance.",
+      "fled": "They drift back to the queue. Only Light attacks reached them, and a page full of Light heals and wards spilled over: WHERE element = 'Light' AND kind = 'attack'."
+    },
+    "empty_cradle": {
+      "name": "Cradle Wraith",
+      "intro": "A wraith rocks an empty cradle by a fresh grave. Three hush shades sit around it, in minions, and shield it.",
+      "fled": "The cradle stops rocking. The shades were rows in minions; real people from villagers, INSERTed into allies, would have sent them home."
+    },
+    "missing_ledger": {
+      "name": "Ledger Ghoul",
+      "intro": "A ghoul with ink on its claws copies names from the graves into minions, one more every turn.",
+      "fled": "It crawls back into the yard. It wrote with INSERT INTO minions ... SELECT ... FROM graves; you can write the same way: INSERT INTO allies ... SELECT ... FROM villagers."
     }
   },
   "map": {

@@ -14,6 +14,11 @@ Goals (goal.type):
 - contains (query golf): the result holds every reference value of goal.key; the score is the
   rows returned and the MP those rows would cost (rows naming a spell of the costs table), and
   the companion's own query sets the par. Golf never measures time or keystrokes.
+- after (Act 2's writes): the answer may write (INSERT, UPDATE, DELETE, a transaction, a
+  view). It runs on a fresh copy, then goal.check (a SELECT) reads the world it left; the
+  reference write runs on another copy, and the two worlds must read the same (rows in any
+  order). So any write that leaves the right world is right, and a write that touches one row
+  too many is not.
 
 Kinds: scrying (which chest, which path), riddle (a gate asks for a number or a name), cloze
 (a query carved with one blank, ____, that the player fills in), request (a villager's task),
@@ -25,7 +30,7 @@ query is shown, so nothing here ever blocks the way.
 Must not: never import pygame; never read the clock (the daily seed comes from the caller);
 never use a battle's rng; never write to the save except through solve().
 
-STATUS: puzzles by result (value, set, sequence, contains), cloze, golf par, hints, reveal, rewards,
+STATUS: puzzles by result (value, set, sequence, contains, after), cloze, golf par, hints, reveal, rewards,
 the Dummy's daily board.
 """
 
@@ -123,7 +128,19 @@ class Puzzle:
 
     def expected(self) -> tuple[list[str], list[tuple]]:
         conn = build_tables(self.tables)
+        if self.goal["type"] == "after":
+            return self.world_after(conn, self.reference)
         cursor = conn.execute(self.reference)
+        return [d[0] for d in cursor.description], cursor.fetchall()
+
+    def world_after(self, conn: sqlite3.Connection, sql: str) -> tuple[list[str], list[tuple]]:
+        """Run a write (through the guard, as a cast), then read the world with goal.check."""
+        conn.isolation_level = None                # the cast decides its own transactions
+        guard.run_query(conn, sql)
+        try:
+            cursor = conn.execute(self.goal["check"])
+        except sqlite3.Error:                      # the answer dropped what the check reads
+            return [], []
         return [d[0] for d in cursor.description], cursor.fetchall()
 
 
@@ -208,8 +225,9 @@ def golf_score(puzzle: Puzzle, columns: list[str], rows: list[tuple]) -> tuple[i
 
 def judge(puzzle: Puzzle, columns: list[str], rows: list[tuple]) -> bool:
     goal = puzzle.goal
-    _, ref_rows = puzzle.expected()
-    ref_columns = puzzle.expected()[0]
+    ref_columns, ref_rows = puzzle.expected()
+    if goal["type"] == "after":              # the same world, whatever order the rows come in
+        return len(rows) == len(ref_rows) and sorted(map(repr, rows)) == sorted(map(repr, ref_rows))
     if goal["type"] == "value":
         return bool(rows) and bool(ref_rows) and _same(rows[0][0], ref_rows[0][0])
     key = goal["key"]
@@ -240,9 +258,12 @@ class Attempt:
         """Raises Miscast for a query the guard refuses (free: a miscast is not an answer)."""
         sql = self.puzzle.query_for(text)
         runes = guard.inspect(sql)
-        if runes.kind != "read":
+        if self.puzzle.goal["type"] == "after":    # a write puzzle reads the world it leaves
+            columns, rows = self.puzzle.world_after(self.puzzle.connect(), sql)
+        elif runes.kind != "read":
             raise Miscast("practice.read_only")
-        columns, rows = guard.run_query(self.puzzle.connect(), sql)
+        else:
+            columns, rows = guard.run_query(self.puzzle.connect(), sql)
         verdict = Verdict(judge(self.puzzle, columns, rows), columns, rows)
         if self.puzzle.kind == "golf":
             verdict.score = golf_score(self.puzzle, columns, rows)

@@ -17,7 +17,7 @@ A region file has shared `tables` (inline `columns` and `rows`, or a `csv` in
 | `concept` | the technique it exercises (an id of `data/concepts.json`) |
 | `tables` | which shared tables it can read |
 | `reference` | the puzzle's own query: its result is the answer |
-| `goal` | `value` (the first cell), `set` with `key` (exactly those values of that column), `sequence` with `key` (those values in the same order: the Library's ORDER BY puzzles, where the order is the answer), `contains` with `key` and `costs` (query golf: the result must hold them) |
+| `goal` | `value` (the first cell), `set` with `key` (exactly those values of that column), `sequence` with `key` (those values in the same order: the Library's ORDER BY puzzles, where the order is the answer), `contains` with `key` and `costs` (query golf: the result must hold them), `after` with `check` (a write puzzle, below) |
 | `template` | cloze only: the carved query with one `____`; the player writes only the blank |
 | `draft` | what the editor starts with |
 | `speaker`, `hints`, `reveal_after`, `reward` | who asks; how many hint keys; after how many wrong answers the reference is shown; coins and items paid on the first solve |
@@ -29,6 +29,15 @@ next hint; nothing ever blocks the way (after `reveal_after` wrong answers the a
 **Query golf** scores the rows returned and the MP they would cost (every row naming a spell of
 the `costs` table pays its `mp_cost`); the companion's `reference` is par, and it is shown
 afterwards and recorded in the Codex. It never measures time or keystrokes.
+
+**Write puzzles** (`goal.type` `after`, the Act 2 regions): the answer may write (INSERT,
+UPDATE, DELETE, one transaction block, a view). It runs through the guard on a fresh copy of the
+tables, then `goal.check` (a SELECT) reads the world it left; the `reference` runs on another
+copy, and the two worlds must read the same, rows in any order. So any write that leaves the
+right world is right, a write that touches one row too many is not, and the desk shows the
+player what `check` reads afterwards. Every other goal still refuses writes ("practice is for
+reading"). The guard's limits stay: one statement (or one transaction block), no ATTACH, no
+VACUUM.
 
 **Quests** are the Hearth's notice board: three per region, with rewards.
 
@@ -42,8 +51,13 @@ row in `data/foes.csv` and spells in `data/foe_spells.csv`; `pattern` is the SQL
 by turn; `rounds` is how long before it scatters; `rules` are its lesson (`overflow_heals`,
 `overflow_hurts`: what spills off the page feeds it or hurts the witch; `disorder_shield` and
 `whim`, the Library's order; `twin_ward`, the Archives' join; `banner_shield` and `quorum`,
-the Barracks' count; `lich_ward`, the Crypt's rule); `tables` are its own small tables
-(the Archives' ledgers, the Barracks' muster, the Crypt's `lich_rule`), created for that fight; `reward` is paid on a win. Text:
+the Barracks' count; `lich_ward`, the Crypt's rule; `relevance_ward`, the Keep's: the foe starts behind a Ward of
+Relevance, so only a super-effective page lands, and its pattern casts the ward again;
+`shield_per_minion`, `minions_strike` and `allies_fight`, Gravesend's, the Gravedigger's own:
+rows in `minions` shield the foe and strike the witch, and allies she copies from `villagers`
+with INSERT send them home); `tables` are its own small tables
+(the Archives' ledgers, the Barracks' muster, the Crypt's `lich_rule`, Gravesend's
+`minions`, `villagers` and `allies`; a foe's `pattern` may write to them too), created for that fight; `reward` is paid on a win. Text:
 `encounter.<id>.name`, `.intro` and `.fled`. Each visit has its own seed.
 
 ## The concept map (`data/concepts.json`)

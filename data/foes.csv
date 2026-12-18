@@ -18,6 +18,11 @@ id,name,hp,max_hp,mp,max_mp,element,weakness,speed
 17,Muster Ghost,130,130,10,10,Shadow,Light,2
 18,Nesting Doll,120,120,10,10,Earth,Fire,2
 19,Echo Bat,100,100,10,10,Shadow,Light,3
+# Minor encounters of the Keep and Acts 2-3 (ids 30 and up).
+30,Gate Mimic,170,170,10,10,Earth,Nature,2
+31,Refugee Ghosts,150,150,10,10,Shadow,Light,3
+32,Cradle Wraith,300,300,10,10,Shadow,Light,2
+33,Ledger Ghoul,300,300,12,12,Earth,Nature,2
 # Act 2 guardians (data/guardians/*.json).
 20,The Gravedigger,330,330,40,40,Shadow,Light,3
 21,The Cursed Scribe,320,320,40,40,Arcane,Shadow,4

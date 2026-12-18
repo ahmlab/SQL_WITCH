@@ -58,7 +58,7 @@ def test_the_road_encounter_is_seeded_per_visit():
     assert worldmap.encounter_on_road(5, "asteria", 2) == worldmap.encounter_on_road(5, "asteria", 2)
     met = {worldmap.encounter_on_road(5, "asteria", v) for v in range(30)}
     assert {"ink_mites", "grain_weevil"} <= met and None in met
-    assert worldmap.encounter_on_road(5, "keep", 0) is None        # no table on that road
+    assert worldmap.encounter_on_road(5, "crossroads", 0) is None  # no table on that road
 
 
 # ------------------------------------------------------------------ on screen

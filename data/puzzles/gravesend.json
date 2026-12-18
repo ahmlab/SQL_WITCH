@@ -1,0 +1,38 @@
+{
+  "_comment": "Practice in Gravesend (INSERT). Same rules as asteria.json; the write puzzles use the goal 'after' (magic/practice.py): the answer may INSERT, and goal.check reads the world it left. register: the town's living and dead (status: living or dead); stones: every grave in the yard (died: the year on the stone); choir: who sings at tomorrow's burial (empty). There are more stones than names in the register. Text: practice.<id>.title/.prompt/.hint.N/.done in data/i18n/en.json.",
+  "region": "gravesend",
+  "tables": {
+    "register": {"columns": ["name", "born", "status"],
+                 "rows": [["Maud Fenn", 1270, "living"], ["Percy Lark", 1282, "living"],
+                          ["Old Abel", 1240, "dead"], ["Rook", 1301, "living"],
+                          ["Sexton Ivo", 1265, "living"], ["Widow Lane", 1279, "living"],
+                          ["Bertha Wick", 1251, "dead"], ["Tam the Smith", 1288, "living"]]},
+    "stones": {"columns": ["name", "plot", "died"],
+               "rows": [["Old Abel", 1, 1305], ["Bertha Wick", 2, 1299], ["Corporal Finch", 3, 1302],
+                        ["Dorit the Miller", 4, 1300], ["Ezra Hollow", 5, 1307], ["Gilda Moss", 6, 1298]]},
+    "choir": {"columns": ["name"], "rows": []}
+  },
+  "puzzles": [
+    {"id": "grave_unnamed", "kind": "riddle", "concept": "SUBQUERY", "speaker": "Maud Fenn", "tables": ["register", "stones"],
+     "goal": {"type": "value"},
+     "reference": "SELECT COUNT(*) FROM stones WHERE name NOT IN (SELECT name FROM register)",
+     "draft": "SELECT COUNT(*) FROM stones", "reward": {"coins": 4}},
+    {"id": "grave_newborn", "kind": "request", "concept": "INSERT", "speaker": "Nan Hale", "tables": ["register"],
+     "goal": {"type": "after", "check": "SELECT name, born, status FROM register"},
+     "reference": "INSERT INTO register (name, born, status) VALUES ('Wren Hale', 1312, 'living')",
+     "draft": "SELECT * FROM register", "reward": {"items": {"Healing Herb": 1}}},
+    {"id": "grave_cloze", "kind": "cloze", "concept": "INSERT", "tables": ["register"],
+     "goal": {"type": "after", "check": "SELECT name, born, status FROM register"},
+     "template": "____ INTO register (name, born, status) VALUES ('Ivy Moss', 1290, 'living')",
+     "reference": "INSERT INTO register (name, born, status) VALUES ('Ivy Moss', 1290, 'living')",
+     "reward": {"coins": 3}},
+    {"id": "grave_choir", "kind": "quest", "concept": "INSERT", "speaker": "Sexton Ivo", "tables": ["register", "choir"],
+     "goal": {"type": "after", "check": "SELECT name FROM choir"},
+     "reference": "INSERT INTO choir (name) SELECT name FROM register WHERE status = 'living' AND born < 1290",
+     "draft": "SELECT name FROM register WHERE status = 'living' AND born < 1290", "reward": {"coins": 6}},
+    {"id": "raise_record", "kind": "quest", "concept": "INSERT", "speaker": "Maud Fenn", "tables": ["register", "stones"],
+     "goal": {"type": "after", "check": "SELECT name, born, status FROM register"},
+     "reference": "INSERT INTO register (name, status) SELECT name, 'dead' FROM stones WHERE name NOT IN (SELECT name FROM register)",
+     "draft": "SELECT name FROM stones WHERE name NOT IN (SELECT name FROM register)", "reward": {"items": {"Ether": 1}}}
+  ]
+}

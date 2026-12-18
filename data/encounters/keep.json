@@ -1,0 +1,16 @@
+{
+  "_comment": "Minor encounters on the road out of the Filter Keep (WHERE, plan §5.3). Same fields as asteria.json. rules: relevance_ward (the foe starts behind a Ward of Relevance, as Sir Wherewell does: only a super-effective hit lands, and the first one shatters it; its pattern casts it again), overflow_hurts (each castable row past the page hurts the witch by this much). Text: encounter.<id>.name/.intro/.fled in data/i18n/en.json.",
+  "region": "keep",
+  "encounters": [
+    {"id": "gate_mimic", "concept": "WHERE", "foe_id": 30, "level": 2, "rounds": 2,
+     "rules": {"relevance_ward": true},
+     "pattern": ["SELECT name FROM foe_spells WHERE foe_id = {foe_id} AND kind = 'relevance'",
+                 "SELECT name FROM foe_spells WHERE foe_id = {foe_id} AND kind = 'attack' AND power > 10"],
+     "reward": {"coins": 4}},
+    {"id": "refugee_ghosts", "concept": "WHERE", "foe_id": 31, "level": 2, "rounds": 2,
+     "rules": {"relevance_ward": true, "overflow_hurts": 4},
+     "pattern": ["SELECT name FROM foe_spells WHERE foe_id = {foe_id} AND kind = 'relevance'",
+                 "SELECT name FROM foe_spells WHERE foe_id = {foe_id} AND kind = 'attack' AND power > 10"],
+     "reward": {"items": {"Healing Herb": 1}}}
+  ]
+}

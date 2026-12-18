@@ -1,0 +1,36 @@
+{
+  "_comment": "Minor encounters on the road out of Gravesend (INSERT, plan §5.3). Same fields as asteria.json, with the Gravedigger's tables and rules (data/guardians/gravedigger.json): minions shield the foe (shield_per_minion) and strike the witch every round (minions_strike); allies she copies from villagers with INSERT (any form, as long as each row is a real villager's) banish one minion each at the end of the round, or strike the foe when none are left (allies_fight). Text: encounter.<id>.name/.intro/.fled in data/i18n/en.json.",
+  "region": "gravesend",
+  "encounters": [
+    {"id": "empty_cradle", "concept": "INSERT", "foe_id": 32, "level": 4, "rounds": 3,
+     "rules": {"shield_per_minion": 0.6, "minions_strike": true, "allies_fight": true},
+     "tables": {
+       "minions": {"columns": ["name", "power", "element"],
+                   "rows": [["Hush", 4, "Shadow"], ["Lull", 4, "Shadow"], ["Sigh", 5, "Shadow"]]},
+       "villagers": {"columns": ["name", "job", "power", "element"],
+                     "rows": [["Nan Hale", "midwife", 10, "Light"], ["Old Tobin", "carter", 8, "Fire"],
+                              ["Mira", "lamplighter", 9, "Light"], ["Pip", "orphan", 6, "Wind"]]},
+       "allies": {"columns": ["name", "power", "element"], "rows": []}},
+     "pattern": ["SELECT name FROM foe_spells WHERE foe_id = {foe_id} AND power < 10",
+                 "SELECT name FROM foe_spells WHERE foe_id = {foe_id} AND power >= 10",
+                 "SELECT name FROM foe_spells WHERE foe_id = {foe_id} AND power < 10"],
+     "reward": {"coins": 8}},
+    {"id": "missing_ledger", "concept": "INSERT", "foe_id": 33, "level": 4, "rounds": 3,
+     "rules": {"shield_per_minion": 0.6, "minions_strike": true, "allies_fight": true},
+     "tables": {
+       "graves": {"columns": ["name", "power", "element"],
+                  "rows": [["Unnamed I", 5, "Earth"], ["Unnamed II", 5, "Earth"],
+                           ["Unnamed III", 6, "Earth"], ["Unnamed IV", 6, "Earth"],
+                           ["Unnamed V", 7, "Earth"], ["Unnamed VI", 7, "Earth"]]},
+       "minions": {"columns": ["name", "power", "element"],
+                   "rows": [["Unnamed I", 5, "Earth"], ["Unnamed II", 5, "Earth"]]},
+       "villagers": {"columns": ["name", "job", "power", "element"],
+                     "rows": [["Clerk Ansel", "registrar", 9, "Nature"], ["Wynn", "gardener", 11, "Nature"],
+                              ["Hollis", "ice-cutter", 10, "Frost"], ["Bea", "rat-catcher", 7, "Shadow"]]},
+       "allies": {"columns": ["name", "power", "element"], "rows": []}},
+     "pattern": ["INSERT INTO minions (name, power, element) SELECT name, power, element FROM graves WHERE name NOT IN (SELECT name FROM minions) LIMIT 1",
+                 "SELECT name FROM foe_spells WHERE foe_id = {foe_id} AND power > 10",
+                 "INSERT INTO minions (name, power, element) SELECT name, power, element FROM graves WHERE name NOT IN (SELECT name FROM minions) LIMIT 1"],
+     "reward": {"items": {"Ether": 1}}}
+  ]
+}

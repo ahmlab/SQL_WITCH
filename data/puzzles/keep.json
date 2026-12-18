@@ -1,0 +1,36 @@
+{
+  "_comment": "Practice at the Filter Keep (WHERE). Same rules as asteria.json. travellers: one row per traveller queuing at the Keep's gate (papers: 1 if they carry travel papers; purpose: trade, family, study or refuge). The gate used to let in only those with papers; after Sir Wherewell's defeat, Warden Ilse and the knight rewrite the rule. Text: practice.<id>.title/.prompt/.hint.N/.done in data/i18n/en.json.",
+  "region": "keep",
+  "tables": {
+    "travellers": {"columns": ["name", "home", "purpose", "papers"],
+                   "rows": [["Abel Fenn", "Asteria", "trade", 1], ["Bryn Tolle", "Glade", "family", 1],
+                            ["Cass Weir", "Crypt", "refuge", 0], ["Dov Marsh", "Asteria", "trade", 0],
+                            ["Edda Quill", "Library", "study", 1], ["Finn Rook", "Barracks", "refuge", 0],
+                            ["Greta Lowe", "Asteria", "family", 0], ["Hob Ash", "Glade", "trade", 1],
+                            ["Iris Penn", "Crypt", "refuge", 0], ["Jem Hart", "Archives", "study", 0],
+                            ["Kay Moss", "Barracks", "refuge", 1], ["Lark Dunn", "Glade", "family", 0]]}
+  },
+  "puzzles": [
+    {"id": "keep_count", "kind": "riddle", "concept": "WHERE", "speaker": "Warden Ilse", "tables": ["travellers"],
+     "goal": {"type": "value"},
+     "reference": "SELECT COUNT(*) FROM travellers WHERE papers = 1",
+     "draft": "SELECT COUNT(*) FROM travellers", "reward": {"coins": 3}},
+    {"id": "keep_trade", "kind": "request", "concept": "WHERE", "speaker": "Warden Ilse", "tables": ["travellers"],
+     "goal": {"type": "set", "key": "name"},
+     "reference": "SELECT name FROM travellers WHERE purpose = 'trade' AND papers = 1",
+     "draft": "SELECT name, purpose, papers FROM travellers WHERE purpose = 'trade'", "reward": {"items": {"Healing Herb": 1}}},
+    {"id": "keep_cloze", "kind": "cloze", "concept": "WHERE", "tables": ["travellers"],
+     "goal": {"type": "set", "key": "name"},
+     "template": "SELECT name FROM travellers ____ home = 'Crypt'",
+     "reference": "SELECT name FROM travellers WHERE home = 'Crypt'",
+     "reward": {"coins": 3}},
+    {"id": "keep_refuge", "kind": "quest", "concept": "WHERE", "speaker": "Sir Wherewell", "tables": ["travellers"],
+     "goal": {"type": "set", "key": "name"},
+     "reference": "SELECT name FROM travellers WHERE papers = 1 OR purpose = 'refuge'",
+     "draft": "SELECT name FROM travellers WHERE papers = 1", "reward": {"coins": 5}},
+    {"id": "keep_outside", "kind": "quest", "concept": "WHERE", "speaker": "Warden Ilse", "tables": ["travellers"],
+     "goal": {"type": "set", "key": "name"},
+     "reference": "SELECT name FROM travellers WHERE papers = 0 AND purpose <> 'refuge'",
+     "draft": "SELECT name FROM travellers WHERE papers = 0", "reward": {"items": {"Ether": 1}}}
+  ]
+}

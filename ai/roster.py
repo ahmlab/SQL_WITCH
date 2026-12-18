@@ -82,7 +82,8 @@ GUARDIANS = {key: _pressured(g) for key, g in GUARDIANS.items()}
 
 
 FIGHT_RULES = ("disorder_shield", "whim", "twin_ward", "banner_shield", "quorum",
-               "lich_ward")    # encounter rules the battle reads as fight rules
+               "lich_ward", "relevance_ward", "shield_per_minion", "minions_strike",
+               "allies_fight")    # encounter rules the battle reads as fight rules
 
 
 def _encounter(e: dict) -> Guardian:
