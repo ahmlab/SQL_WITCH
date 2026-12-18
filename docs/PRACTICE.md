@@ -39,6 +39,10 @@ player what `check` reads afterwards. Every other goal still refuses writes ("pr
 reading"). The guard's limits stay: one statement (or one transaction block), no ATTACH, no
 VACUUM.
 
+In the Foundry the `draft` of every puzzle is one the Automaton wrote, with exactly one slip of
+the kinds it makes (a wrong value, `>` for `>=`, the wrong column, a missing `ON`, a `LIMIT` one
+row short): the puzzle is to read it against the request and fix it.
+
 **Quests** are the Hearth's notice board: three per region, with rewards.
 
 **The Dummy's board** (`data/puzzles/dummy_board.json`): every day a seeded table of crates and
@@ -63,11 +67,15 @@ Drafting Halls': every row the named view shows shields the foe, so a better vie
 or a UNIQUE index that makes its rebuild fail, opens the way; `time_lock`, `paradox_damage`
 and `paradox_mp`, the Clocktower's: while `clock` disagrees with the encounter's `truth` (created
 as `almanac`, or `hearth_backup` when she has one) spells do nothing, and the cast that sets the
-whole clock right strikes the foe); `tables` are its own small tables
+whole clock right strikes the foe; `trial`, `corrections_to_win`, `by_hand_to_win` and
+`doubt_drift`, the Foundry's and the Null Sea's: the foe cannot be hurt, and the encounter's
+`tasks` (requests, as in `data/guardians/automaton.json`) are won by catching a slip in a draft
+or by answering by hand); `tables` are its own small tables
 (the Archives' ledgers, the Barracks' muster, the Crypt's `lich_rule`, Gravesend's
 `minions`, `villagers` and `allies`, the Scriptorium's `decrees`, `archive` and
 `scribe_notes`, Hoardmoor's `clutter` and `heap`, the Drafting Halls' `bricks` and `quarry`;
-`views` are its own views, name -> SELECT, the same way; a foe's `pattern` may write to them too), created for that fight; `reward` is paid on a win. Text:
+`views` are its own views, name -> SELECT, the same way, and `truth` and `tasks` are the
+Clocktower's almanac and the trials' requests; a foe's `pattern` may write to them too), created for that fight; `reward` is paid on a win. Text:
 `encounter.<id>.name`, `.intro` and `.fled`. Each visit has its own seed.
 
 ## The concept map (`data/concepts.json`)

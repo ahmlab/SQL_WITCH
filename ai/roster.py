@@ -86,7 +86,8 @@ FIGHT_RULES = ("disorder_shield", "whim", "twin_ward", "banner_shield", "quorum"
                "allies_fight", "decree_buff", "clutter_shield", "keepsake_penalty",
                "clutter_power", "fortress_shield", "fortress_view", "time_lock",
                "paradox_damage", "paradox_mp", "rewrite_rows", "backup_table",
-               "fallback_table")    # encounter rules the battle reads as fight rules
+               "fallback_table", "trial", "corrections_to_win", "by_hand_to_win",
+               "doubt_drift")    # encounter rules the battle reads as fight rules
 
 
 def _encounter(e: dict) -> Guardian:
@@ -97,7 +98,7 @@ def _encounter(e: dict) -> Guardian:
     return Guardian(e["id"], e["foe_id"], e.get("level", 1), frozenset(), "", frozenset(),
                     scripted_style(pattern), lambda conn: ScriptBrain(pattern),
                     tables=e.get("tables", {}), rules=fight, views=e.get("views", {}),
-                    truth=e.get("truth"))
+                    truth=e.get("truth"), tasks=e.get("tasks", []))
 
 
 def _act2() -> dict[str, Guardian]:

@@ -1,0 +1,36 @@
+{
+  "_comment": "Minor encounters on the shore of the Null Sea (IS NULL, plan §5.3). Same fields as foundry.json: these foes cannot be hurt, and their trial is won by revealing what NULL erased (a reveal task: the row's value, or its echo where the value is NULL: COALESCE), by a corrected draft or by hand. tables: sea (id, name, value, echo). rules: trial, corrections_to_win, by_hand_to_win, doubt_drift. Text: encounter.<id>.name/.intro/.fled in data/i18n/en.json.",
+  "region": "null_sea",
+  "encounters": [
+    {"id": "blank_wave", "concept": "IS NULL", "foe_id": 44, "level": 6, "rounds": 4,
+     "rules": {"trial": true, "corrections_to_win": 1, "by_hand_to_win": 2, "doubt_drift": 1.0},
+     "tables": {
+       "sea": {"columns": ["id", "name", "value", "echo"],
+               "rows": [[1, "the lighthouse", null, "lit"], [2, "the harbour", "busy", "busy"],
+                        [3, "the ferry", null, "on time"], [4, "the gulls", null, "loud"]]}},
+     "tasks": [
+       {"shape": "reveal", "table": "sea", "column": "value", "fallback": "echo", "value": 1, "select": ["id", "value"]},
+       {"shape": "reveal", "table": "sea", "column": "value", "fallback": "echo", "value": 3, "select": ["id", "value"]},
+       {"shape": "reveal", "table": "sea", "column": "value", "fallback": "echo", "value": 4, "select": ["id", "value"]}],
+     "pattern": ["SELECT name FROM foe_spells WHERE foe_id = {foe_id} AND power < 10",
+                 "SELECT name FROM foe_spells WHERE foe_id = {foe_id} AND power > 10",
+                 "SELECT name FROM foe_spells WHERE foe_id = {foe_id} AND power < 10",
+                 "SELECT name FROM foe_spells WHERE foe_id = {foe_id} AND power > 10"],
+     "reward": {"coins": 10}},
+    {"id": "missing_name", "concept": "IS NULL", "foe_id": 45, "level": 6, "rounds": 4,
+     "rules": {"trial": true, "corrections_to_win": 1, "by_hand_to_win": 2, "doubt_drift": 1.0},
+     "tables": {
+       "sea": {"columns": ["id", "name", "value", "echo"],
+               "rows": [[1, "first name", null, "Mara"], [2, "family name", null, "Quill"],
+                        [3, "home", "the Glade", "the Glade"], [4, "trade", null, "cartographer"]]}},
+     "tasks": [
+       {"shape": "reveal", "table": "sea", "column": "value", "fallback": "echo", "value": 1, "select": ["id", "value"]},
+       {"shape": "reveal", "table": "sea", "column": "value", "fallback": "echo", "value": 2, "select": ["id", "value"]},
+       {"shape": "reveal", "table": "sea", "column": "value", "fallback": "echo", "value": 4, "select": ["id", "value"]}],
+     "pattern": ["SELECT name FROM foe_spells WHERE foe_id = {foe_id} AND power > 10",
+                 "SELECT name FROM foe_spells WHERE foe_id = {foe_id} AND power < 10",
+                 "SELECT name FROM foe_spells WHERE foe_id = {foe_id} AND power > 10",
+                 "SELECT name FROM foe_spells WHERE foe_id = {foe_id} AND power < 10"],
+     "reward": {"items": {"Ether": 1}}}
+  ]
+}

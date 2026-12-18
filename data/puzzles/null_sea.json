@@ -1,0 +1,34 @@
+{
+  "_comment": "Practice on the shore of the Null Sea (IS NULL). Same rules as asteria.json. census: the town roll after NULL's tide (name, town or age NULL where the tide erased them; nickname: what neighbours still call them). Nothing equals NULL, not even NULL: = NULL finds no row, IS NULL does. Text: practice.<id>.title/.prompt/.hint.N/.done in data/i18n/en.json.",
+  "region": "null_sea",
+  "tables": {
+    "census": {"columns": ["id", "name", "nickname", "town", "age"],
+               "rows": [[1, "Wenna", "Wen", "Asteria", 34], [2, null, "Old Tom", "Asteria", null],
+                        [3, "Ilse", null, "Keep", 41], [4, null, "Pip", "Gravesend", 9],
+                        [5, "Oswin", "Oz", null, 70], [6, null, "the Quiet One", "Crypt", null],
+                        [7, "Esme", null, "Clocktower", 52], [8, "Bo", "Bo", "Clocktower", null]]}
+  },
+  "puzzles": [
+    {"id": "null_count", "kind": "riddle", "concept": "IS NULL", "speaker": "Harbourmaster Wren", "tables": ["census"],
+     "goal": {"type": "value"},
+     "reference": "SELECT COUNT(*) FROM census WHERE name IS NULL",
+     "draft": "SELECT COUNT(*) FROM census WHERE name = NULL", "reward": {"coins": 4}},
+    {"id": "null_ages", "kind": "request", "concept": "IS NULL", "speaker": "Harbourmaster Wren", "tables": ["census"],
+     "goal": {"type": "set", "key": "id"},
+     "reference": "SELECT id FROM census WHERE age IS NULL",
+     "draft": "SELECT id FROM census WHERE age = NULL", "reward": {"items": {"Healing Herb": 1}}},
+    {"id": "null_cloze", "kind": "cloze", "concept": "IS NULL", "tables": ["census"],
+     "goal": {"type": "set", "key": "id"},
+     "template": "SELECT id FROM census WHERE town IS ____",
+     "reference": "SELECT id FROM census WHERE town IS NULL",
+     "reward": {"coins": 3}},
+    {"id": "null_known", "kind": "quest", "concept": "IS NULL", "speaker": "Harbourmaster Wren", "tables": ["census"],
+     "goal": {"type": "value"},
+     "reference": "SELECT COUNT(age) FROM census",
+     "draft": "SELECT COUNT(*) FROM census", "reward": {"coins": 6}},
+    {"id": "coalesce_tide", "kind": "quest", "concept": "IS NULL", "speaker": "Harbourmaster Wren", "tables": ["census"],
+     "goal": {"type": "after", "check": "SELECT id, name FROM census"},
+     "reference": "UPDATE census SET name = COALESCE(name, nickname)",
+     "draft": "SELECT id, COALESCE(name, nickname) FROM census", "reward": {"items": {"Ether": 1}}}
+  ]
+}

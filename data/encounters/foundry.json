@@ -1,0 +1,27 @@
+{
+  "_comment": "Minor encounters on the road out of the Foundry (reading the Automaton's drafts, plan §5.3). Same fields as asteria.json, plus tasks (one request a round, as in data/guardians/automaton.json; the witch asks for a draft with F9). These foes cannot be hurt: their trial is won by catching slips (corrections_to_win drafts corrected, cast right) or by answering by_hand_to_win tasks without asking. rules: trial, corrections_to_win, by_hand_to_win, doubt_drift (the least chance that a draft carries one slip: these drafts are hastier than the Automaton's). Text: encounter.<id>.name/.intro/.fled in data/i18n/en.json.",
+  "region": "foundry",
+  "encounters": [
+    {"id": "hasty_golem", "concept": "AUTOMATON", "foe_id": 42, "level": 5, "rounds": 4,
+     "rules": {"trial": true, "corrections_to_win": 1, "by_hand_to_win": 2, "doubt_drift": 1.0},
+     "tasks": [
+       {"shape": "filter", "table": "spells", "column": "element", "value": "Frost", "op": "=", "select": ["name", "mp_cost"], "limit": 3},
+       {"shape": "sort", "table": "spells", "column": "power", "order": "DESC", "limit": 2, "select": ["name", "power"]}],
+     "pattern": ["SELECT name FROM foe_spells WHERE foe_id = {foe_id} AND power < 10",
+                 "SELECT name FROM foe_spells WHERE foe_id = {foe_id} AND power > 10",
+                 "SELECT name FROM foe_spells WHERE foe_id = {foe_id} AND power > 10",
+                 "SELECT name FROM foe_spells WHERE foe_id = {foe_id} AND power < 10"],
+     "reward": {"coins": 10}},
+    {"id": "copy_sprite", "concept": "AUTOMATON", "foe_id": 43, "level": 5, "rounds": 4,
+     "rules": {"trial": true, "corrections_to_win": 1, "by_hand_to_win": 2, "doubt_drift": 1.0},
+     "tasks": [
+       {"shape": "filter", "table": "spells", "column": "power", "value": 30, "op": ">=", "select": ["name", "power"], "limit": 4},
+       {"shape": "join", "table": "spells", "select": ["name"], "limit": 4,
+        "join": {"table": "type_chart", "on": ["element", "attack"], "column": "multiplier", "op": ">", "value": 1}}],
+     "pattern": ["SELECT name FROM foe_spells WHERE foe_id = {foe_id} AND power > 10",
+                 "SELECT name FROM foe_spells WHERE foe_id = {foe_id} AND power < 10",
+                 "SELECT name FROM foe_spells WHERE foe_id = {foe_id} AND power > 10",
+                 "SELECT name FROM foe_spells WHERE foe_id = {foe_id} AND power < 10"],
+     "reward": {"items": {"Ether": 1}}}
+  ]
+}

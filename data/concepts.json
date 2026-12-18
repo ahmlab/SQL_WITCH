@@ -35,11 +35,11 @@
     {"id": "CREATE VIEW", "region": "drafting_halls", "guardian": "architect", "status": "built",
      "encounters": ["brick_golem", "loose_stone"], "puzzle": "better_view",
      "later_guardian": "automaton"},
-    {"id": "AUTOMATON", "region": "foundry", "guardian": "automaton", "status": "partial",
-     "encounters": ["planned:hasty_golem", "planned:copy_sprite"], "puzzle": "planned:read_the_draft",
+    {"id": "AUTOMATON", "region": "foundry", "guardian": "automaton", "status": "built",
+     "encounters": ["hasty_golem", "copy_sprite"], "puzzle": "read_the_draft",
      "later_guardian": "null"},
     {"id": "IS NULL", "region": "null_sea", "guardian": "null", "status": "partial",
-     "encounters": ["planned:blank_wave", "planned:missing_name"], "puzzle": "planned:coalesce_tide",
+     "encounters": ["blank_wave", "missing_name"], "puzzle": "coalesce_tide",
      "later_guardian": "planned:null"}
   ]
 }

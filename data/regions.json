@@ -35,9 +35,9 @@
     {"id": "clocktower", "guardian": "chronomancer", "act": 2, "at": [270, 30], "requires": ["gravesend", "scriptorium", "hoardmoor", "drafting_halls"], "built": true,
      "palette": ["GOLD", "NIGHT"], "encounters": ["clock_gremlin", "half_written"], "signs": ["map.sign.clocktower_1", "map.sign.clocktower_2"]},
     {"id": "foundry", "guardian": "automaton", "act": 3, "at": [296, 46], "requires": ["clocktower"], "built": true,
-     "palette": ["INK", "GOLD"], "signs": ["map.sign.foundry_1", "map.sign.foundry_2"]},
+     "palette": ["INK", "GOLD"], "encounters": ["hasty_golem", "copy_sprite"], "signs": ["map.sign.foundry_1", "map.sign.foundry_2"]},
     {"id": "null_sea", "guardian": "null", "act": 3, "at": [300, 108], "requires": ["foundry"], "built": true,
-     "palette": ["SLATE", "SAND"], "signs": ["map.sign.null_sea_1", "map.sign.null_sea_2"]}
+     "palette": ["SLATE", "SAND"], "encounters": ["blank_wave", "missing_name"], "signs": ["map.sign.null_sea_1", "map.sign.null_sea_2"]}
   ],
   "groups": {"act2": {"pick": 2}}
 }

@@ -7,8 +7,8 @@ Kingdom of Codd, a world that is literally a relational database. Magic is query
 attack is a real SQLite query run against the living tables of the world, and the enemies
 answer with their own real SQL.
 
-This build plays the **whole story road**, Acts 1 to 3 (Act 1 in full; the Act 2 and 3 regions
-do not have their practice puzzles and minor encounters yet): title screen, the intro story, a hands-on **tutorial**
+This build plays the **whole story road**, Acts 1 to 3, and every region has its practice
+puzzles at the Hearth and two minor encounters on its road: title screen, the intro story, a hands-on **tutorial**
 against a Training Dummy, a battle against the **Asterisk Slime** (who teaches `LIMIT`), then the Filter Keep and a battle against
 **Sir Wherewell, Knight of the Filter** (who teaches `WHERE`), then the Scattered Library and
 the **Sorting Sage** (who teaches `ORDER BY`: it feels a page only in the order of its own last

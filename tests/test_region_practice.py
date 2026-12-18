@@ -470,3 +470,145 @@ def test_setting_the_clock_right_strikes_the_gremlin_with_a_paradox():
     assert b.state.summons["wrong"] == 0 and b.state.shield == 1.0
     assert any(ev[0] == "paradox" for ev in report.events)
     assert b.state.foe.hp == b.state.foe.max_hp - 50
+
+
+# ------------------------------------------------------------------ the Foundry (reading drafts)
+
+FOUNDRY_TWO_WAYS = {
+    "foundry_ready": ["SELECT COUNT(*) FROM orders WHERE ready = 1", "SELECT SUM(ready) FROM orders"],
+    "read_the_draft": ["SELECT customer FROM orders WHERE part = 'gear' AND qty >= 10",
+                       "SELECT customer FROM orders WHERE part = 'gear' AND qty > 9"],
+    "foundry_cloze": ["qty", "qty * 1"],
+    "foundry_join": ["SELECT c.name FROM customers c JOIN orders o ON o.customer = c.name "
+                     "WHERE c.town = 'Gravesend' AND o.ready = 0",
+                     "SELECT name FROM customers WHERE town = 'Gravesend' AND name IN "
+                     "(SELECT customer FROM orders WHERE ready = 0)"],
+    "foundry_limit": ["SELECT customer, qty FROM orders ORDER BY qty DESC LIMIT 3",
+                      "SELECT customer FROM orders WHERE qty >= 25 ORDER BY qty DESC"],
+}
+
+
+@pytest.mark.parametrize("pid", sorted(FOUNDRY_TWO_WAYS))
+def test_the_foundry_puzzles_start_from_a_draft_with_one_slip(pid):
+    puzzle = region_puzzles("foundry")[pid]
+    solves(puzzle, FOUNDRY_TWO_WAYS[pid])
+    if puzzle.draft:                     # the Automaton's draft, cast as it is, is wrong
+        assert not practice.Attempt(puzzle).answer(puzzle.draft).correct
+
+
+def test_every_foundry_draft_is_one_slip_away_from_the_answer():
+    import difflib
+    for p in region_puzzles("foundry").values():
+        if p.draft:
+            changed = [d for d in difflib.ndiff(p.draft.split(), p.reference.split())
+                       if d[0] in "+-"]
+            assert 1 <= len(changed) <= 6, (p.id, changed)
+
+
+@pytest.mark.parametrize("eid", ["hasty_golem", "copy_sprite"])
+def test_the_foundry_encounters_are_won_by_reading_drafts(eid):
+    e = ENCOUNTERS[eid]
+    assert e["concept"] == "AUTOMATON" and eid in worldmap.REGIONS["foundry"]["encounters"]
+    kw = dict(foe_opens=False, max_rounds=e["rounds"], rules_of=e["rules"], inventory={})
+    assert sum(play(eid, competent(), s, **kw).winner == "ada" for s in range(10)) >= 9
+    lost = fight(eid, "SELECT name FROM spells WHERE kind = 'attack' LIMIT 4", 1)
+    assert lost.winner in ("fled", "foe") and lost.state.foe.hp == lost.state.foe.max_hp
+
+
+def test_a_corrected_draft_wins_the_golems_trial():
+    e = ENCOUNTERS["hasty_golem"]
+    b = Battle(seed=3, guardian="hasty_golem", foe_opens=False, max_rounds=e["rounds"],
+               rules_of=e["rules"], inventory={})
+    while b.whose_turn != "ada":
+        b.foe_act()
+    draft = b.ask()
+    assert draft.slip                          # its drafts always carry a slip here
+    report = b.ada_cast(draft.intended)
+    assert ("trial_won", "corrections") in report.events and b.winner == "ada"
+
+
+# ------------------------------------------------------------------ the Null Sea (IS NULL)
+
+NULL_TWO_WAYS = {
+    "null_count": ["SELECT COUNT(*) FROM census WHERE name IS NULL",
+                   "SELECT COUNT(*) - COUNT(name) FROM census"],
+    "null_ages": ["SELECT id FROM census WHERE age IS NULL",
+                  "SELECT id FROM census WHERE COALESCE(age, -1) = -1"],
+    "null_cloze": ["NULL", "null"],
+    "null_known": ["SELECT COUNT(age) FROM census", "SELECT COUNT(*) FROM census WHERE age IS NOT NULL"],
+    "coalesce_tide": ["UPDATE census SET name = COALESCE(name, nickname)",
+                      "UPDATE census SET name = nickname WHERE name IS NULL"],
+}
+
+
+@pytest.mark.parametrize("pid", sorted(NULL_TWO_WAYS))
+def test_the_null_sea_puzzles_pass_by_result(pid):
+    puzzle = region_puzzles("null_sea")[pid]
+    solves(puzzle, NULL_TWO_WAYS[pid])
+    if puzzle.draft:
+        assert not practice.Attempt(puzzle).answer(puzzle.draft).correct
+
+
+def test_equals_null_finds_nothing_and_is_null_finds_the_blanks():
+    puzzle = region_puzzles("null_sea")["null_count"]
+    assert practice.Attempt(puzzle).answer("SELECT COUNT(*) FROM census WHERE name = NULL").rows == [(0,)]
+    assert practice.Attempt(puzzle).answer("SELECT COUNT(*) FROM census WHERE name IS NULL").rows == [(3,)]
+
+
+def test_a_coalesce_that_overwrites_known_names_is_wrong():
+    puzzle = region_puzzles("null_sea")["coalesce_tide"]
+    assert not practice.Attempt(puzzle).answer(
+        "UPDATE census SET name = COALESCE(nickname, name)").correct
+
+
+@pytest.mark.parametrize("eid", ["blank_wave", "missing_name"])
+def test_the_null_sea_encounters_are_won_by_revealing(eid):
+    e = ENCOUNTERS[eid]
+    assert e["concept"] == "IS NULL" and eid in worldmap.REGIONS["null_sea"]["encounters"]
+    kw = dict(foe_opens=False, max_rounds=e["rounds"], rules_of=e["rules"], inventory={})
+    assert sum(play(eid, competent(), s, **kw).winner == "ada" for s in range(10)) >= 9
+    b = fight(eid, "SELECT id, COALESCE(value, echo) FROM sea WHERE id = 1", 1)
+    assert b.by_hand >= 1                 # the first reveal, typed by hand, counts
+
+
+def test_every_new_region_has_practice_and_encounters():
+    from magic.worldmap import REGIONS
+    for region in ("keep", "gravesend", "scriptorium", "hoardmoor", "drafting_halls",
+                   "clocktower", "foundry", "null_sea"):
+        assert len(practice.load(region)) == 5, region
+        assert len(REGIONS[region]["encounters"]) == 2, region
+        for eid in REGIONS[region]["encounters"]:
+            assert ENCOUNTERS[eid]
+
+
+NEW_ENCOUNTERS = ["gate_mimic", "refugee_ghosts", "empty_cradle", "missing_ledger", "wrong_sign",
+                  "misnamed_imp", "dust_bunnies", "duplicate_ghost", "brick_golem", "loose_stone",
+                  "clock_gremlin", "half_written", "hasty_golem", "copy_sprite", "blank_wave",
+                  "missing_name"]
+
+
+@pytest.mark.parametrize("eid", NEW_ENCOUNTERS)
+def test_every_new_encounter_plays_on_screen(eid):
+    import pygame
+    from engine import render
+    from engine.audio import Silent
+    from engine.encounter import EncounterScene
+    from engine.scenes import Game
+    pygame.init()
+    g = Game(render.Canvas(), seed=4, audio=Silent())
+    said = []
+    g.switch(EncounterScene(g, eid, said.append))
+    cast = 0
+    for frame in range(60 * 90):
+        g.update(16)
+        if frame % 40 == 0:              # drawing every frame is slow; a few frames prove it
+            g.draw()
+        scene = g.scene
+        if not isinstance(scene, EncounterScene):
+            break
+        if scene.phase == "input":
+            cast += 1
+            for ch in "SELECT name FROM spells WHERE kind = 'attack' LIMIT 2":
+                g.handle(pygame.event.Event(pygame.TEXTINPUT, text=ch))
+            g.handle(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN, mod=pygame.KMOD_LCTRL))
+    assert cast >= 1 and said and g.state.story["encounters"][eid] == 1

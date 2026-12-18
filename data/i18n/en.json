@@ -1256,6 +1256,96 @@
         "2": "BEGIN; UPDATE clock SET event = (SELECT event FROM almanac WHERE almanac.hour = clock.hour); UPDATE accounts SET coins = coins - 4 WHERE name = 'Bo'; UPDATE accounts SET coins = coins + 4 WHERE name = 'tower fund'; COMMIT;"
       },
       "done": "The clock is true, the fund is paid, and Bo grumbles, which means it worked."
+    },
+    "foundry_ready": {
+      "title": "Ready to ship",
+      "prompt": "Forgemaster Ida asked the Automaton how many orders are ready. Its draft is in the editor. Read it against the question before you cast it.",
+      "hint": {
+        "1": "Ready means ready = 1. What value did the draft compare with?",
+        "2": "SELECT COUNT(*) FROM orders WHERE ready = 1."
+      },
+      "done": "Three. The draft would have said five, and five carts would have left half empty."
+    },
+    "read_the_draft": {
+      "title": "Read the draft",
+      "prompt": "Forgemaster Ida: every customer who ordered ten gears or more. The Automaton drafted it. One sign is wrong.",
+      "hint": {
+        "1": "\"Ten or more\" includes ten. Which comparison includes the number itself?",
+        "2": "SELECT customer FROM orders WHERE part = 'gear' AND qty >= 10."
+      },
+      "done": "Four customers. The draft forgot Tam and Nan, who ordered exactly ten."
+    },
+    "foundry_cloze": {
+      "title": "Sort by what?",
+      "prompt": "Who ordered the most gears? The Automaton sorted by the wrong column. Fill in the right one.",
+      "hint": {
+        "1": "\"The most gears\" is about the quantity column.",
+        "2": "qty."
+      },
+      "done": "Esme, fifteen gears. A whole new clock."
+    },
+    "foundry_join": {
+      "title": "The missing condition",
+      "prompt": "Forgemaster Ida: customers from Gravesend with an order that is not ready. The Automaton joined the tables, but not ON anything.",
+      "hint": {
+        "1": "A JOIN without ON pairs every customer with every order. Say how they match: ON o.customer = c.name.",
+        "2": "SELECT c.name FROM customers c JOIN orders o ON o.customer = c.name WHERE c.town = 'Gravesend' AND o.ready = 0."
+      },
+      "done": "Percy, Tam, Nan. The draft listed every Gravesend name, again and again."
+    },
+    "foundry_limit": {
+      "title": "One row short",
+      "prompt": "Forgemaster Ida needs the three biggest orders, biggest first, to plan the furnace. Read the Automaton's draft to the end.",
+      "hint": {
+        "1": "The order is right. Count the rows it keeps.",
+        "2": "SELECT customer, qty FROM orders ORDER BY qty DESC LIMIT 3."
+      },
+      "done": "Rook, Percy, Hollis. The draft cut Hollis off, and the bolts would have been late."
+    },
+    "null_count": {
+      "title": "Equal to nothing",
+      "prompt": "Harbourmaster Wren needs to know how many people on the census lost their names to the tide. The draft says nobody did. Wren does not believe it.",
+      "hint": {
+        "1": "Nothing is equal to NULL, not even NULL, so = NULL finds no row. Ask whether the name IS NULL.",
+        "2": "SELECT COUNT(*) FROM census WHERE name IS NULL."
+      },
+      "done": "Three. Wren writes a question mark on three doors, so the town knows to knock."
+    },
+    "null_ages": {
+      "title": "Ageless",
+      "prompt": "Harbourmaster Wren: the doctor is coming. Which ids on the census have no age?",
+      "hint": {
+        "1": "Not age = NULL: that is never true. age IS NULL.",
+        "2": "SELECT id FROM census WHERE age IS NULL."
+      },
+      "done": "Two, six and eight. The doctor brings a measuring tape and a kind guess."
+    },
+    "null_cloze": {
+      "title": "One word for nothing",
+      "prompt": "Someone's town was washed away. Fill in the word that finds them.",
+      "hint": {
+        "1": "IS what? The word for a value that is not there.",
+        "2": "NULL."
+      },
+      "done": "Oswin, of no town in particular. He says he prefers it."
+    },
+    "null_known": {
+      "title": "Counting what is there",
+      "prompt": "Harbourmaster Wren: how many people have a known age? Not how many people: how many ages.",
+      "hint": {
+        "1": "COUNT(*) counts rows. COUNT(age) counts only the ages that are there: it skips NULL.",
+        "2": "SELECT COUNT(age) FROM census."
+      },
+      "done": "Five ages out of eight people. COUNT(*) would have said eight."
+    },
+    "coalesce_tide": {
+      "title": "Against the tide",
+      "prompt": "Harbourmaster Wren: where the tide took a name, write in what the neighbours call them. Keep every name that is still there.",
+      "hint": {
+        "1": "COALESCE(name, nickname) is the name, or the nickname where the name is NULL. SET the name to it.",
+        "2": "UPDATE census SET name = COALESCE(name, nickname)."
+      },
+      "done": "Old Tom, Pip, the Quiet One. Not their real names, perhaps, but names someone calls them by. That is what a name is for."
     }
   },
   "encounter": {
@@ -1369,6 +1459,26 @@
       "name": "Half-Written Wraith",
       "intro": "A wraith made of crossed-out lines. It unwrites the clock two hours at a time, both in one transaction.",
       "fled": "It fades between two hours. Its transactions were all or nothing; yours can be too. Restore every hour at once, then strike while the clock tells the truth."
+    },
+    "hasty_golem": {
+      "name": "Hasty Golem",
+      "intro": "A little automaton of the Foundry, still warm from the mould. It cannot be hurt. Ask it for a draft (F9): it writes very fast, and never quite right.",
+      "fled": "It clanks back to the furnace. Its drafts always carried one slip. Read each one against what you asked, fix the slip, then cast it."
+    },
+    "copy_sprite": {
+      "name": "Copy Sprite",
+      "intro": "A sprite that copies the Automaton's drafts, slips and all. It cannot be hurt; only a corrected draft, or your own query, impresses it.",
+      "fled": "It flickers into a draft and is gone. Look for the slip: a > that should be >=, a missing ON, a LIMIT that cuts too soon."
+    },
+    "blank_wave": {
+      "name": "Grey Breaker",
+      "intro": "A grey wave rolls up the shore and erases what it touches. It cannot be hurt. Bring back one erased value: where value is NULL, its echo remembers.",
+      "fled": "It slides back into the sea. COALESCE(value, echo) gives the value, or the echo where the value is NULL. Ask for a draft (F9) and check it does."
+    },
+    "missing_name": {
+      "name": "Missing Name",
+      "intro": "A figure with no face walks out of the fog. Its name was erased; only the echo is left. It cannot be hurt.",
+      "fled": "It walks back into the fog, still nameless. Its name was in echo all along: SELECT id, COALESCE(value, echo) FROM sea WHERE id = ..."
     }
   },
   "map": {

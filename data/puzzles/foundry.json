@@ -1,0 +1,36 @@
+{
+  "_comment": "Practice in the Foundry (reading the Automaton's drafts). Same rules as asteria.json. Here every draft (what the editor starts with) is a draft the Automaton wrote for the request, with exactly one slip of the kinds it makes (magic/automaton.py: a wrong value, an off-by-one comparison, the wrong column, a missing join condition, a LIMIT that cuts the row that mattered). The player reads it against the request and fixes it. orders: the Foundry's order book (ready = 1 once the parts are cast); customers: who ordered, and from which town. Text: practice.<id>.title/.prompt/.hint.N/.done in data/i18n/en.json.",
+  "region": "foundry",
+  "tables": {
+    "orders": {"columns": ["id", "customer", "part", "qty", "ready"],
+               "rows": [[1, "Maud", "gear", 12, 1], [2, "Percy", "spring", 30, 0], [3, "Tam", "gear", 10, 0],
+                        [4, "Bo", "gear", 8, 1], [5, "Esme", "gear", 15, 0], [6, "Rook", "bolt", 40, 1],
+                        [7, "Nan", "gear", 10, 0], [8, "Hollis", "bolt", 25, 0]]},
+    "customers": {"columns": ["name", "town"],
+                  "rows": [["Maud", "Gravesend"], ["Percy", "Gravesend"], ["Tam", "Gravesend"], ["Bo", "Clocktower"],
+                           ["Esme", "Clocktower"], ["Rook", "Gravesend"], ["Nan", "Gravesend"], ["Hollis", "Scriptorium"]]}
+  },
+  "puzzles": [
+    {"id": "foundry_ready", "kind": "riddle", "concept": "AUTOMATON", "speaker": "Forgemaster Ida", "tables": ["orders"],
+     "goal": {"type": "value"},
+     "reference": "SELECT COUNT(*) FROM orders WHERE ready = 1",
+     "draft": "SELECT COUNT(*) FROM orders WHERE ready = 0", "reward": {"coins": 3}},
+    {"id": "read_the_draft", "kind": "request", "concept": "AUTOMATON", "speaker": "Forgemaster Ida", "tables": ["orders"],
+     "goal": {"type": "set", "key": "customer"},
+     "reference": "SELECT customer FROM orders WHERE part = 'gear' AND qty >= 10",
+     "draft": "SELECT customer FROM orders WHERE part = 'gear' AND qty > 10", "reward": {"items": {"Healing Herb": 1}}},
+    {"id": "foundry_cloze", "kind": "cloze", "concept": "AUTOMATON", "tables": ["orders"],
+     "goal": {"type": "value"},
+     "template": "SELECT customer, qty FROM orders WHERE part = 'gear' ORDER BY ____ DESC LIMIT 1",
+     "reference": "SELECT customer, qty FROM orders WHERE part = 'gear' ORDER BY qty DESC LIMIT 1",
+     "reward": {"coins": 3}},
+    {"id": "foundry_join", "kind": "quest", "concept": "AUTOMATON", "speaker": "Forgemaster Ida", "tables": ["orders", "customers"],
+     "goal": {"type": "set", "key": "name"},
+     "reference": "SELECT c.name FROM customers c JOIN orders o ON o.customer = c.name WHERE c.town = 'Gravesend' AND o.ready = 0",
+     "draft": "SELECT c.name FROM customers c JOIN orders o WHERE c.town = 'Gravesend' AND o.ready = 0", "reward": {"coins": 6}},
+    {"id": "foundry_limit", "kind": "quest", "concept": "AUTOMATON", "speaker": "Forgemaster Ida", "tables": ["orders"],
+     "goal": {"type": "sequence", "key": "customer"},
+     "reference": "SELECT customer, qty FROM orders ORDER BY qty DESC LIMIT 3",
+     "draft": "SELECT customer, qty FROM orders ORDER BY qty DESC LIMIT 2", "reward": {"items": {"Ether": 1}}}
+  ]
+}

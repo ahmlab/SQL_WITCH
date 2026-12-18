@@ -127,6 +127,20 @@ foe_id,name,element,power,mp_cost,kind
 # Half-Written Wraith: it unwrites two hours of the clock at a time, in one transaction.
 41,Blot,Shadow,9,2,attack
 41,Erasure,Shadow,12,3,attack
+# Hasty Golem: a small automaton of the Foundry that drafts too fast; it cannot be hurt, and
+# its trial is won by catching one slip in its drafts (data/encounters/foundry.json).
+42,Spark Jab,Arcane,9,2,attack
+42,Piston Punch,Arcane,12,3,attack
+# Copy Sprite: it copies the Automaton's drafts, slips and all.
+43,Mimic Flash,Arcane,9,2,attack
+43,Echo Bolt,Arcane,12,3,attack
+# Grey Breaker (encounter blank_wave): a wave of the Null Sea that erases what it touches; it cannot be hurt, and its
+# trial is won by bringing back one erased value (COALESCE(value, echo); data/encounters/null_sea.json).
+44,Grey Surge,Arcane,9,2,attack
+44,Undertow,Arcane,12,3,attack
+# Missing Name: a figure whose name was erased; it remembers only its echo.
+45,Forget,Arcane,9,2,attack
+45,Blank Stare,Arcane,12,3,attack
 # The Gravedigger: his real power is in his minions (INSERT INTO minions ... SELECT ... FROM graves).
 20,Grave Dust,Shadow,10,3,attack
 20,Shovel Swing,Shadow,18,6,attack

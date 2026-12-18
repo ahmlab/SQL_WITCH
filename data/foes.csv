@@ -31,6 +31,10 @@ id,name,hp,max_hp,mp,max_mp,element,weakness,speed
 39,Loose Stone,360,360,12,12,Earth,Frost,3
 40,Clock Gremlin,200,200,10,10,Wind,Tide,4
 41,Half-Written Wraith,240,240,12,12,Shadow,Light,3
+42,Hasty Golem,999,999,10,10,Arcane,,3
+43,Copy Sprite,999,999,10,10,Arcane,,4
+44,Grey Breaker,999,999,10,10,,,3
+45,Missing Name,999,999,10,10,,,4
 # Act 2 guardians (data/guardians/*.json).
 20,The Gravedigger,330,330,40,40,Shadow,Light,3
 21,The Cursed Scribe,320,320,40,40,Arcane,Shadow,4
