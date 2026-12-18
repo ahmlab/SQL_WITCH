@@ -1166,6 +1166,96 @@
         "2": "DELETE FROM attic WHERE id NOT IN (SELECT MIN(id) FROM attic GROUP BY item)."
       },
       "done": "One pot, one pile of news. Jory puts the pot on the stove and makes tea."
+    },
+    "draft_signed": {
+      "title": "Signed and sealed",
+      "prompt": "Draughtsman Ole asks how many rooms of the new town hall the council has approved.",
+      "hint": {
+        "1": "Count only the rows WHERE approved = 1.",
+        "2": "SELECT COUNT(*) FROM plans WHERE approved = 1."
+      },
+      "done": "Five. Ole pins the five plans on the wall, and the other three under the desk."
+    },
+    "draft_approved": {
+      "title": "A view for the builders",
+      "prompt": "Draughtsman Ole: the builders only need the approved rooms, room and floor. Make them a view called approved_rooms, so they never have to write the WHERE again.",
+      "hint": {
+        "1": "Write the SELECT first. Then put CREATE VIEW approved_rooms AS in front of it.",
+        "2": "CREATE VIEW approved_rooms AS SELECT room, floor FROM plans WHERE approved = 1."
+      },
+      "done": "approved_rooms. The builders read it like a table, and when the council signs another plan, it shows up there on its own."
+    },
+    "draft_cloze": {
+      "title": "One word to keep",
+      "prompt": "Fill in the word that turns this query into a saved view of the ground floor.",
+      "hint": {
+        "1": "CREATE what, AS a SELECT? A saved query with a name.",
+        "2": "VIEW."
+      },
+      "done": "ground_floor: the great hall, the kitchen, the pantry."
+    },
+    "draft_big": {
+      "title": "The big rooms",
+      "prompt": "Master Brandt wants a view called big_rooms: every room larger than the average room, by name. If the plans change, the view must still be right.",
+      "hint": {
+        "1": "Inside the view, compare with a subquery, not with a number: area > (SELECT AVG(area) FROM plans).",
+        "2": "CREATE VIEW big_rooms AS SELECT room FROM plans WHERE area > (SELECT AVG(area) FROM plans)."
+      },
+      "done": "The great hall, the library, the observatory. Brandt nods: the view will still be right next year."
+    },
+    "better_view": {
+      "title": "A better view",
+      "prompt": "Master Brandt: the Architect's views showed every brick. Make a better one, floor_area: each floor, then the total area of its rooms.",
+      "hint": {
+        "1": "GROUP BY floor, with SUM(area) next to it. Then save it with CREATE VIEW floor_area AS.",
+        "2": "CREATE VIEW floor_area AS SELECT floor, SUM(area) FROM plans GROUP BY floor."
+      },
+      "done": "Three floors, three numbers. Brandt frames it. It is the first view in the Halls that nobody has to rebuild."
+    },
+    "clock_wrong": {
+      "title": "Wrong hours",
+      "prompt": "Esme wants to know how many hours of the tower's clock disagree with her almanac.",
+      "hint": {
+        "1": "JOIN the clock and the almanac ON the hour, and count the rows WHERE the two events differ.",
+        "2": "SELECT COUNT(*) FROM clock c JOIN almanac a ON a.hour = c.hour WHERE c.event <> a.event."
+      },
+      "done": "Three. Esme circles them in red, and her clocks stop arguing for a moment."
+    },
+    "clock_transfer": {
+      "title": "Both or neither",
+      "prompt": "Bo pays Esme 5 coins for the gear he dropped. His coins go down, hers go up: both, or neither. A coin must never vanish halfway.",
+      "hint": {
+        "1": "Two UPDATEs inside one block: BEGIN; ...; ...; COMMIT;. If one fails, neither happens.",
+        "2": "BEGIN; UPDATE accounts SET coins = coins - 5 WHERE name = 'Bo'; UPDATE accounts SET coins = coins + 5 WHERE name = 'Esme'; COMMIT;"
+      },
+      "done": "Bo 15, Esme 17. Twenty coins before, twenty coins after."
+    },
+    "clock_cloze": {
+      "title": "One word to begin",
+      "prompt": "Esme gives 3 coins to the tower fund. Fill in the word that opens the block.",
+      "hint": {
+        "1": "The word that starts a transaction. COMMIT ends it.",
+        "2": "BEGIN."
+      },
+      "done": "The tower fund has six coins. Enough for a spring."
+    },
+    "clock_mend": {
+      "title": "Mend the clock",
+      "prompt": "Esme: make the clock say exactly what the almanac says, every hour. Do not leave it empty for a single moment in between.",
+      "hint": {
+        "1": "Emptying the clock and filling it again are two statements. Put them in one block, so nobody ever sees it empty.",
+        "2": "BEGIN; DELETE FROM clock; INSERT INTO clock SELECT hour, event FROM almanac; COMMIT;"
+      },
+      "done": "Eight hours, all true. Somewhere above, the bells ring noon at noon."
+    },
+    "savepoint_lock": {
+      "title": "One turn of the key",
+      "prompt": "Esme: mend the clock from the almanac, and take 4 coins from Bo for the tower fund to pay for it. All in one turn of the key: if anything fails, nothing changes.",
+      "hint": {
+        "1": "One block, three statements: an UPDATE of the clock with a subquery, then the two UPDATEs of accounts. Unsure of a step? SAVEPOINT s; before it, and ROLLBACK TO s; undoes only that step.",
+        "2": "BEGIN; UPDATE clock SET event = (SELECT event FROM almanac WHERE almanac.hour = clock.hour); UPDATE accounts SET coins = coins - 4 WHERE name = 'Bo'; UPDATE accounts SET coins = coins + 4 WHERE name = 'tower fund'; COMMIT;"
+      },
+      "done": "The clock is true, the fund is paid, and Bo grumbles, which means it worked."
     }
   },
   "encounter": {
@@ -1259,6 +1349,26 @@
       "name": "Duplicate Ghost",
       "intro": "A ghost floats among cracked mirrors, and every turn it copies one more from the heap into clutter.",
       "fled": "It fades into a mirror. It wrote INSERT every turn; DELETE FROM clutter WHERE keepsake = 0 undoes it, and Oswin's music box stays."
+    },
+    "brick_golem": {
+      "name": "Brick Golem",
+      "intro": "A golem stands behind a wall. The wall is a view, SELECT name, strength FROM bricks, and every row it shows shields the golem.",
+      "fled": "It lumbers off. A smaller wall of your own would have let you through: BEGIN; DROP VIEW wall; CREATE VIEW wall AS SELECT ... WHERE ...; COMMIT;"
+    },
+    "loose_stone": {
+      "name": "Loose Stone",
+      "intro": "A stone that will not stay put. Every other turn it lays two quarry stones of the same name and rebuilds its fortress view.",
+      "fled": "It rolls away downhill. One rule would have stopped it building: CREATE UNIQUE INDEX on bricks(name). Its pair of twins breaks the rule, and its whole transaction fails."
+    },
+    "clock_gremlin": {
+      "name": "Clock Gremlin",
+      "intro": "A gremlin hides between the hours. While the clock lies, no spell can find it. The almanac remembers what really happened.",
+      "fled": "It slips into another hour. Set the whole clock right in one cast, and time strikes it: BEGIN; DELETE FROM clock; INSERT INTO clock SELECT hour, event FROM almanac; COMMIT;"
+    },
+    "half_written": {
+      "name": "Half-Written Wraith",
+      "intro": "A wraith made of crossed-out lines. It unwrites the clock two hours at a time, both in one transaction.",
+      "fled": "It fades between two hours. Its transactions were all or nothing; yours can be too. Restore every hour at once, then strike while the clock tells the truth."
     }
   },
   "map": {

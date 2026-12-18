@@ -84,7 +84,9 @@ GUARDIANS = {key: _pressured(g) for key, g in GUARDIANS.items()}
 FIGHT_RULES = ("disorder_shield", "whim", "twin_ward", "banner_shield", "quorum",
                "lich_ward", "relevance_ward", "shield_per_minion", "minions_strike",
                "allies_fight", "decree_buff", "clutter_shield", "keepsake_penalty",
-               "clutter_power")    # encounter rules the battle reads as fight rules
+               "clutter_power", "fortress_shield", "fortress_view", "time_lock",
+               "paradox_damage", "paradox_mp", "rewrite_rows", "backup_table",
+               "fallback_table")    # encounter rules the battle reads as fight rules
 
 
 def _encounter(e: dict) -> Guardian:
@@ -94,7 +96,8 @@ def _encounter(e: dict) -> Guardian:
     fight = {k: v for k, v in e.get("rules", {}).items() if k in FIGHT_RULES}
     return Guardian(e["id"], e["foe_id"], e.get("level", 1), frozenset(), "", frozenset(),
                     scripted_style(pattern), lambda conn: ScriptBrain(pattern),
-                    tables=e.get("tables", {}), rules=fight)
+                    tables=e.get("tables", {}), rules=fight, views=e.get("views", {}),
+                    truth=e.get("truth"))
 
 
 def _act2() -> dict[str, Guardian]:

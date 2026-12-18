@@ -1,0 +1,36 @@
+{
+  "_comment": "Minor encounters on the road out of the Clocktower (TRANSACTION, plan §5.3). Same fields as asteria.json, plus truth (what really happened, created for the fight as the backup_table if the witch has a Hearth backup, else as the fallback_table), with the Chronomancer's table and rules (data/guardians/chronomancer.json): clock (hour, event). rules: time_lock (while any hour disagrees with the truth, spells do nothing), paradox_damage (the share of its HP a cast that sets the whole clock right takes), paradox_mp (what that costs the witch). Setting it right is a transaction: BEGIN; DELETE FROM clock; INSERT INTO clock SELECT hour, event FROM almanac; COMMIT; (or one UPDATE with a subquery). Text: encounter.<id>.name/.intro/.fled in data/i18n/en.json.",
+  "region": "clocktower",
+  "encounters": [
+    {"id": "clock_gremlin", "concept": "TRANSACTION", "foe_id": 40, "level": 5, "rounds": 3,
+     "rules": {"time_lock": true, "paradox_damage": 0.25, "paradox_mp": 8,
+               "backup_table": "hearth_backup", "fallback_table": "almanac"},
+     "tables": {
+       "clock": {"columns": ["hour", "event"],
+                 "rows": [[1, "the baker lights the oven"], [2, "it never happened"], [3, "the school bell"],
+                          [4, "the post arrives"], [5, "it never happened"], [6, "supper"]]}},
+     "truth": {"columns": ["hour", "event"],
+               "rows": [[1, "the baker lights the oven"], [2, "the mill starts"], [3, "the school bell"],
+                        [4, "the post arrives"], [5, "the ferry crosses"], [6, "supper"]]},
+     "pattern": ["SELECT name FROM foe_spells WHERE foe_id = {foe_id} AND power < 10",
+                 "UPDATE clock SET event = 'it never happened' WHERE hour = 3",
+                 "SELECT name FROM foe_spells WHERE foe_id = {foe_id} AND power > 10"],
+     "reward": {"coins": 9}},
+    {"id": "half_written", "concept": "TRANSACTION", "foe_id": 41, "level": 5, "rounds": 3,
+     "rules": {"time_lock": true, "paradox_damage": 0.25, "paradox_mp": 8,
+               "backup_table": "hearth_backup", "fallback_table": "almanac"},
+     "tables": {
+       "clock": {"columns": ["hour", "event"],
+                 "rows": [[1, "the bakery opens"], [2, "it never happened"], [3, "the market fills"],
+                          [4, "it never happened"], [5, "the bridge is mended"], [6, "it never happened"],
+                          [7, "it never happened"], [8, "the river floods"]]}},
+     "truth": {"columns": ["hour", "event"],
+               "rows": [[1, "the bakery opens"], [2, "Esme winds the tower"], [3, "the market fills"],
+                        [4, "Bo drops the gear"], [5, "the bridge is mended"], [6, "lessons at the school"],
+                        [7, "the bells ring noon"], [8, "the river floods"]]},
+     "pattern": ["SELECT name FROM foe_spells WHERE foe_id = {foe_id} AND power < 10",
+                 "BEGIN; UPDATE clock SET event = 'it never happened' WHERE hour = 1; UPDATE clock SET event = 'it never happened' WHERE hour = 8; COMMIT;",
+                 "SELECT name FROM foe_spells WHERE foe_id = {foe_id} AND power > 10"],
+     "reward": {"items": {"Ether": 1}}}
+  ]
+}

@@ -341,3 +341,132 @@ def test_the_duplicate_ghost_copies_junk_back():
         else:
             b.foe_act()
     assert b.state.summons["clutter"] == before + 1
+
+
+# ------------------------------------------------------------------ the Drafting Halls (CREATE VIEW)
+
+DRAFT_TWO_WAYS = {
+    "draft_signed": ["SELECT COUNT(*) FROM plans WHERE approved = 1",
+                     "SELECT SUM(approved) FROM plans"],
+    "draft_approved": ["CREATE VIEW approved_rooms AS SELECT room, floor FROM plans WHERE approved = 1",
+                       "CREATE VIEW approved_rooms AS SELECT * FROM plans WHERE approved <> 0"],
+    "draft_cloze": ["VIEW", "view"],
+    "draft_big": ["CREATE VIEW big_rooms AS SELECT room FROM plans WHERE area > (SELECT AVG(area) FROM plans)",
+                  "CREATE VIEW big_rooms AS SELECT room, area FROM plans WHERE area > 44"],
+    "better_view": ["CREATE VIEW floor_area AS SELECT floor, SUM(area) FROM plans GROUP BY floor",
+                    "CREATE VIEW floor_area AS SELECT floor, SUM(area) AS total FROM plans "
+                    "GROUP BY floor ORDER BY floor DESC"],
+}
+
+
+@pytest.mark.parametrize("pid", sorted(DRAFT_TWO_WAYS))
+def test_the_drafting_halls_puzzles_pass_by_the_view_they_leave(pid):
+    puzzle = region_puzzles("drafting_halls")[pid]
+    solves(puzzle, DRAFT_TWO_WAYS[pid])
+    if puzzle.draft:                     # a plain SELECT leaves no view behind
+        assert not practice.Attempt(puzzle).answer(puzzle.draft).correct
+
+
+def test_a_view_with_another_name_is_not_the_view_asked_for():
+    puzzle = region_puzzles("drafting_halls")["draft_approved"]
+    verdict = practice.Attempt(puzzle).answer(
+        "CREATE VIEW signed AS SELECT room, floor FROM plans WHERE approved = 1")
+    assert not verdict.correct and verdict.rows == []
+
+
+@pytest.mark.parametrize("eid", ["brick_golem", "loose_stone"])
+def test_the_drafting_halls_encounters_need_a_better_view(eid):
+    e = ENCOUNTERS[eid]
+    assert e["concept"] == "CREATE VIEW" and eid in worldmap.REGIONS["drafting_halls"]["encounters"]
+    kw = dict(foe_opens=False, max_rounds=e["rounds"], rules_of=e["rules"], inventory={})
+    assert all(play(eid, competent(), s, **kw).winner == "ada" for s in range(10))
+    from sim.bots import attack_only
+    assert sum(play(eid, attack_only(), s, **kw).winner == "ada" for s in range(10)) <= 1
+
+
+def test_her_own_wall_view_lifts_the_golems_shield():
+    e = ENCOUNTERS["brick_golem"]
+    b = Battle(seed=1, guardian="brick_golem", foe_opens=False, max_rounds=e["rounds"],
+               rules_of=e["rules"], inventory={})
+    assert b.state.summons["rows"] == 8
+    b.ada_cast("BEGIN; DROP VIEW wall; CREATE VIEW wall AS SELECT name, strength FROM bricks "
+               "WHERE strength > 10; COMMIT;")
+    assert b.state.summons["rows"] == 2 and b.state.shield > 0.6
+
+
+def test_a_unique_rule_stops_the_loose_stone_building():
+    e = ENCOUNTERS["loose_stone"]
+    kw = dict(seed=1, guardian="loose_stone", foe_opens=False, max_rounds=e["rounds"],
+              rules_of=e["rules"], inventory={})
+    free, ruled = Battle(**kw), Battle(**kw)
+    free.ada_cast("SELECT name FROM spells WHERE kind = 'attack' LIMIT 1")
+    ruled.ada_cast("CREATE UNIQUE INDEX one_stone ON bricks(name)")
+    free.foe_act()
+    turn = ruled.foe_act()
+    assert free.state.summons["rows"] == 8 and free.builds == 1
+    assert ruled.state.summons["rows"] == 6 and ruled.builds == 0
+    assert ("tripped", ruled.state.foe.name) in turn.report.events
+
+
+# ------------------------------------------------------------------ the Clocktower (TRANSACTION)
+
+TRANSFER = ("BEGIN; UPDATE accounts SET coins = coins - 5 WHERE name = 'Bo'; "
+            "UPDATE accounts SET coins = coins + 5 WHERE name = 'Esme'; COMMIT;")
+CLOCK_TWO_WAYS = {
+    "clock_wrong": ["SELECT COUNT(*) FROM clock c JOIN almanac a ON a.hour = c.hour WHERE c.event <> a.event",
+                    "SELECT COUNT(*) FROM clock WHERE event = 'it never happened'"],
+    "clock_transfer": [TRANSFER,
+                       "UPDATE accounts SET coins = coins + CASE name WHEN 'Bo' THEN -5 "
+                       "WHEN 'Esme' THEN 5 ELSE 0 END"],
+    "clock_cloze": ["BEGIN", "begin transaction"],
+    "clock_mend": ["BEGIN; DELETE FROM clock; INSERT INTO clock SELECT hour, event FROM almanac; COMMIT;",
+                   "UPDATE clock SET event = (SELECT event FROM almanac WHERE almanac.hour = clock.hour)"],
+    "savepoint_lock": [
+        "BEGIN; UPDATE clock SET event = (SELECT event FROM almanac WHERE almanac.hour = clock.hour); "
+        "UPDATE accounts SET coins = coins - 4 WHERE name = 'Bo'; "
+        "UPDATE accounts SET coins = coins + 4 WHERE name = 'tower fund'; COMMIT;",
+        "BEGIN; DELETE FROM clock; INSERT INTO clock SELECT * FROM almanac; SAVEPOINT pay; "
+        "UPDATE accounts SET coins = coins - 40 WHERE name = 'Bo'; ROLLBACK TO pay; "
+        "UPDATE accounts SET coins = coins - 4 WHERE name = 'Bo'; "
+        "UPDATE accounts SET coins = coins + 4 WHERE name = 'tower fund'; COMMIT;"],
+}
+
+
+@pytest.mark.parametrize("pid", sorted(CLOCK_TWO_WAYS))
+def test_the_clocktower_puzzles_pass_by_the_world_they_leave(pid):
+    puzzle = region_puzzles("clocktower")[pid]
+    solves(puzzle, CLOCK_TWO_WAYS[pid])
+    if puzzle.draft:
+        assert not practice.Attempt(puzzle).answer(puzzle.draft).correct
+
+
+def test_a_transfer_that_fails_halfway_changes_nothing():
+    puzzle = region_puzzles("clocktower")["clock_transfer"]
+    with pytest.raises(Miscast):              # the block fails, so it is rolled back: free
+        practice.Attempt(puzzle).answer(
+            "BEGIN; UPDATE accounts SET coins = coins - 5 WHERE name = 'Bo'; "
+            "UPDATE accounts SET purse = coins + 5 WHERE name = 'Esme'; COMMIT;")
+    half = practice.Attempt(puzzle).answer("UPDATE accounts SET coins = coins - 5 WHERE name = 'Bo'")
+    assert not half.correct and sum(coins for _, coins in half.rows) == 30   # 5 coins vanished
+
+
+@pytest.mark.parametrize("eid", ["clock_gremlin", "half_written"])
+def test_the_clocktower_encounters_are_out_of_reach_until_the_clock_is_true(eid):
+    e = ENCOUNTERS[eid]
+    assert e["concept"] == "TRANSACTION" and eid in worldmap.REGIONS["clocktower"]["encounters"]
+    kw = dict(foe_opens=False, max_rounds=e["rounds"], rules_of=e["rules"], inventory={})
+    assert all(play(eid, competent(), s, **kw).winner == "ada" for s in range(10))
+    lost = fight(eid, "SELECT name FROM spells WHERE kind = 'attack' LIMIT 4", 1)
+    assert lost.winner in ("fled", "foe") and lost.state.foe.hp == lost.state.foe.max_hp
+
+
+def test_setting_the_clock_right_strikes_the_gremlin_with_a_paradox():
+    e = ENCOUNTERS["clock_gremlin"]
+    b = Battle(seed=1, guardian="clock_gremlin", foe_opens=False, max_rounds=e["rounds"],
+               rules_of=e["rules"], inventory={})
+    assert b.truth_table == "almanac" and b.state.summons["wrong"] == 2 and b.state.shield == 0.0
+    report = b.ada_cast("BEGIN; DELETE FROM clock; INSERT INTO clock SELECT hour, event FROM "
+                        "almanac; COMMIT;")
+    assert b.state.summons["wrong"] == 0 and b.state.shield == 1.0
+    assert any(ev[0] == "paradox" for ev in report.events)
+    assert b.state.foe.hp == b.state.foe.max_hp - 50

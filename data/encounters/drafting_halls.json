@@ -1,0 +1,31 @@
+{
+  "_comment": "Minor encounters on the road out of the Drafting Halls (CREATE VIEW, plan §5.3). Same fields as asteria.json, plus views (name -> SELECT, created for the fight), with the Architect's tables and rules (data/guardians/architect.json): bricks (name, strength), quarry (the stones a foe lays, in pairs of the same name). rules: fortress_shield (every row the view fortress_view shows divides the damage the foe takes by 1 + this x rows). A better view of her own (DROP VIEW and CREATE VIEW, in one transaction) shows fewer rows; a UNIQUE index on bricks(name) makes a foe's paired INSERT, and with it its whole rebuild, fail. Text: encounter.<id>.name/.intro/.fled in data/i18n/en.json.",
+  "region": "drafting_halls",
+  "encounters": [
+    {"id": "brick_golem", "concept": "CREATE VIEW", "foe_id": 38, "level": 5, "rounds": 3,
+     "rules": {"fortress_shield": 0.3, "fortress_view": "wall"},
+     "tables": {
+       "bricks": {"columns": ["name", "strength"],
+                  "rows": [["red brick", 4], ["clay brick", 3], ["granite block", 12], ["old brick", 2],
+                           ["fire brick", 6], ["marble slab", 11], ["mud brick", 1], ["slate", 5]]}},
+     "views": {"wall": "SELECT name, strength FROM bricks"},
+     "pattern": ["SELECT name FROM foe_spells WHERE foe_id = {foe_id} AND power < 10",
+                 "SELECT name FROM foe_spells WHERE foe_id = {foe_id} AND power > 10",
+                 "SELECT name FROM foe_spells WHERE foe_id = {foe_id} AND power > 10"],
+     "reward": {"coins": 9}},
+    {"id": "loose_stone", "concept": "CREATE VIEW", "foe_id": 39, "level": 5, "rounds": 3,
+     "rules": {"fortress_shield": 0.3, "fortress_view": "fortress"},
+     "tables": {
+       "bricks": {"columns": ["name", "strength"],
+                  "rows": [["corner stone", 9], ["lintel", 6], ["keystone", 12], ["gate post", 5],
+                           ["sill", 4], ["cornice", 7]]},
+       "quarry": {"columns": ["name", "strength"],
+                  "rows": [["buttress", 8], ["buttress", 8], ["arch", 7], ["arch", 7],
+                           ["plinth", 10], ["plinth", 10]]}},
+     "views": {"fortress": "SELECT name, strength FROM bricks"},
+     "pattern": ["BEGIN; INSERT INTO bricks (name, strength) SELECT name, strength FROM quarry LIMIT 2 OFFSET 0; DROP VIEW IF EXISTS fortress; CREATE VIEW fortress AS SELECT name, strength FROM bricks; COMMIT;",
+                 "SELECT name FROM foe_spells WHERE foe_id = {foe_id} AND power > 10",
+                 "BEGIN; INSERT INTO bricks (name, strength) SELECT name, strength FROM quarry LIMIT 2 OFFSET 2; DROP VIEW IF EXISTS fortress; CREATE VIEW fortress AS SELECT name, strength FROM bricks; COMMIT;"],
+     "reward": {"items": {"Ether": 1}}}
+  ]
+}

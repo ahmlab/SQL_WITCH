@@ -58,10 +58,16 @@ rows in `minions` shield the foe and strike the witch, and allies she copies fro
 with INSERT send them home; `decree_buff`, the Scriptorium's: every row of `decrees` that
 disagrees with `archive` makes the foe stronger until an UPDATE corrects it; `clutter_shield`,
 `clutter_power` and `keepsake_penalty`, Hoardmoor's: every row of `clutter` hides the foe until
-a DELETE clears it, and deleting a keepsake hurts); `tables` are its own small tables
+a DELETE clears it, and deleting a keepsake hurts; `fortress_shield` and `fortress_view`, the
+Drafting Halls': every row the named view shows shields the foe, so a better view of her own,
+or a UNIQUE index that makes its rebuild fail, opens the way; `time_lock`, `paradox_damage`
+and `paradox_mp`, the Clocktower's: while `clock` disagrees with the encounter's `truth` (created
+as `almanac`, or `hearth_backup` when she has one) spells do nothing, and the cast that sets the
+whole clock right strikes the foe); `tables` are its own small tables
 (the Archives' ledgers, the Barracks' muster, the Crypt's `lich_rule`, Gravesend's
 `minions`, `villagers` and `allies`, the Scriptorium's `decrees`, `archive` and
-`scribe_notes`, Hoardmoor's `clutter` and `heap`; a foe's `pattern` may write to them too), created for that fight; `reward` is paid on a win. Text:
+`scribe_notes`, Hoardmoor's `clutter` and `heap`, the Drafting Halls' `bricks` and `quarry`;
+`views` are its own views, name -> SELECT, the same way; a foe's `pattern` may write to them too), created for that fight; `reward` is paid on a win. Text:
 `encounter.<id>.name`, `.intro` and `.fled`. Each visit has its own seed.
 
 ## The concept map (`data/concepts.json`)

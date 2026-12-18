@@ -1,0 +1,33 @@
+{
+  "_comment": "Practice in the Drafting Halls (CREATE VIEW). Same rules as asteria.json; write puzzles use the goal 'after' (magic/practice.py): the answer creates a view, and goal.check reads it by name (a view with another name reads as nothing). plans: the rooms of the new town hall (floor 0 is the ground floor; area in square paces; approved = 1 once the council signed it). Text: practice.<id>.title/.prompt/.hint.N/.done in data/i18n/en.json.",
+  "region": "drafting_halls",
+  "tables": {
+    "plans": {"columns": ["room", "floor", "area", "approved"],
+              "rows": [["great hall", 0, 120, 1], ["kitchen", 0, 40, 1], ["pantry", 0, 12, 0],
+                       ["library", 1, 60, 1], ["study", 1, 20, 0], ["bedroom", 1, 30, 1],
+                       ["tower room", 2, 25, 0], ["observatory", 2, 45, 1]]}
+  },
+  "puzzles": [
+    {"id": "draft_signed", "kind": "riddle", "concept": "WHERE", "speaker": "Draughtsman Ole", "tables": ["plans"],
+     "goal": {"type": "value"},
+     "reference": "SELECT COUNT(*) FROM plans WHERE approved = 1",
+     "draft": "SELECT COUNT(*) FROM plans", "reward": {"coins": 3}},
+    {"id": "draft_approved", "kind": "request", "concept": "CREATE VIEW", "speaker": "Draughtsman Ole", "tables": ["plans"],
+     "goal": {"type": "after", "check": "SELECT room, floor FROM approved_rooms"},
+     "reference": "CREATE VIEW approved_rooms AS SELECT room, floor FROM plans WHERE approved = 1",
+     "draft": "SELECT room, floor FROM plans WHERE approved = 1", "reward": {"items": {"Healing Herb": 1}}},
+    {"id": "draft_cloze", "kind": "cloze", "concept": "CREATE VIEW", "tables": ["plans"],
+     "goal": {"type": "after", "check": "SELECT room FROM ground_floor"},
+     "template": "CREATE ____ ground_floor AS SELECT room FROM plans WHERE floor = 0",
+     "reference": "CREATE VIEW ground_floor AS SELECT room FROM plans WHERE floor = 0",
+     "reward": {"coins": 3}},
+    {"id": "draft_big", "kind": "quest", "concept": "CREATE VIEW", "speaker": "Master Brandt", "tables": ["plans"],
+     "goal": {"type": "after", "check": "SELECT room FROM big_rooms"},
+     "reference": "CREATE VIEW big_rooms AS SELECT room FROM plans WHERE area > (SELECT AVG(area) FROM plans)",
+     "draft": "SELECT room, area FROM plans WHERE area > (SELECT AVG(area) FROM plans)", "reward": {"coins": 6}},
+    {"id": "better_view", "kind": "quest", "concept": "CREATE VIEW", "speaker": "Master Brandt", "tables": ["plans"],
+     "goal": {"type": "after", "check": "SELECT * FROM floor_area"},
+     "reference": "CREATE VIEW floor_area AS SELECT floor, SUM(area) FROM plans GROUP BY floor",
+     "draft": "SELECT floor, SUM(area) FROM plans GROUP BY floor", "reward": {"items": {"Ether": 1}}}
+  ]
+}

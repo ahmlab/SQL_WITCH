@@ -1,0 +1,39 @@
+{
+  "_comment": "Practice in the Clocktower (TRANSACTION). Same rules as asteria.json; write puzzles use the goal 'after' (magic/practice.py), and every answer starts from a fresh copy, so two changes that must happen together have to be one transaction block (BEGIN ... COMMIT). clock: the tower's day as the Chronomancer left it; almanac: Esme's record of what really happened; accounts: coins (the tower fund pays for repairs). Text: practice.<id>.title/.prompt/.hint.N/.done in data/i18n/en.json.",
+  "region": "clocktower",
+  "tables": {
+    "clock": {"columns": ["hour", "event"],
+              "rows": [[1, "the bakery opens"], [2, "it never happened"], [3, "the market fills"],
+                       [4, "it never happened"], [5, "the bridge is mended"], [6, "lessons at the school"],
+                       [7, "it never happened"], [8, "the river floods"]]},
+    "almanac": {"columns": ["hour", "event"],
+                "rows": [[1, "the bakery opens"], [2, "Esme winds the tower"], [3, "the market fills"],
+                         [4, "Bo drops the gear"], [5, "the bridge is mended"], [6, "lessons at the school"],
+                         [7, "the bells ring noon"], [8, "the river floods"]]},
+    "accounts": {"columns": ["name", "coins"],
+                 "rows": [["Bo", 20], ["Esme", 12], ["tower fund", 3]]}
+  },
+  "puzzles": [
+    {"id": "clock_wrong", "kind": "riddle", "concept": "JOIN", "speaker": "Esme", "tables": ["clock", "almanac"],
+     "goal": {"type": "value"},
+     "reference": "SELECT COUNT(*) FROM clock c JOIN almanac a ON a.hour = c.hour WHERE c.event <> a.event",
+     "draft": "SELECT c.hour, c.event, a.event FROM clock c JOIN almanac a ON a.hour = c.hour", "reward": {"coins": 3}},
+    {"id": "clock_transfer", "kind": "request", "concept": "TRANSACTION", "speaker": "Bo", "tables": ["accounts"],
+     "goal": {"type": "after", "check": "SELECT name, coins FROM accounts"},
+     "reference": "BEGIN; UPDATE accounts SET coins = coins - 5 WHERE name = 'Bo'; UPDATE accounts SET coins = coins + 5 WHERE name = 'Esme'; COMMIT;",
+     "draft": "UPDATE accounts SET coins = coins - 5 WHERE name = 'Bo'", "reward": {"items": {"Healing Herb": 1}}},
+    {"id": "clock_cloze", "kind": "cloze", "concept": "TRANSACTION", "tables": ["accounts"],
+     "goal": {"type": "after", "check": "SELECT name, coins FROM accounts"},
+     "template": "____; UPDATE accounts SET coins = coins - 3 WHERE name = 'Esme'; UPDATE accounts SET coins = coins + 3 WHERE name = 'tower fund'; COMMIT;",
+     "reference": "BEGIN; UPDATE accounts SET coins = coins - 3 WHERE name = 'Esme'; UPDATE accounts SET coins = coins + 3 WHERE name = 'tower fund'; COMMIT;",
+     "reward": {"coins": 3}},
+    {"id": "clock_mend", "kind": "quest", "concept": "TRANSACTION", "speaker": "Esme", "tables": ["clock", "almanac"],
+     "goal": {"type": "after", "check": "SELECT hour, event FROM clock"},
+     "reference": "BEGIN; DELETE FROM clock; INSERT INTO clock SELECT hour, event FROM almanac; COMMIT;",
+     "draft": "DELETE FROM clock", "reward": {"coins": 6}},
+    {"id": "savepoint_lock", "kind": "quest", "concept": "TRANSACTION", "speaker": "Esme", "tables": ["clock", "almanac", "accounts"],
+     "goal": {"type": "after", "check": "SELECT hour, event, NULL FROM clock UNION ALL SELECT NULL, name, coins FROM accounts"},
+     "reference": "BEGIN; UPDATE clock SET event = (SELECT event FROM almanac WHERE almanac.hour = clock.hour); UPDATE accounts SET coins = coins - 4 WHERE name = 'Bo'; UPDATE accounts SET coins = coins + 4 WHERE name = 'tower fund'; COMMIT;",
+     "draft": "UPDATE clock SET event = (SELECT event FROM almanac WHERE almanac.hour = clock.hour)", "reward": {"items": {"Ether": 1}}}
+  ]
+}
