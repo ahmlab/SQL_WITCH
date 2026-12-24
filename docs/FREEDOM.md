@@ -20,6 +20,24 @@ Only what would hurt the program, never the world (`magic/guard.py`):
 A transaction left open at the end of a cast is rolled back, and the Grimoire says so: a
 snapshot cannot be taken while one is open.
 
+## Slips the Grimoire can name (`magic/diagnose.py`)
+
+A refused or empty query is a lesson only if the player can see what to change. For the
+slips every beginner makes, the Grimoire names the spot and keeps the query on the page, cursor
+there; a miscast never costs the turn or mana:
+
+| The player wrote | What SQLite did | What the Grimoire says |
+|---|---|---|
+| `element = 'Tide` | could not read it (open quote) | the quote after Tide is never closed (cursor at the end) |
+| `element = Tide` | looked for a column called Tide | do you mean the text 'Tide'? (cursor on Tide) |
+| `element = 'storm'` | returned nothing | no row has 'storm', but one has 'Storm' (or the values that exist) |
+| `SELECT name weakness` | renamed name to weakness | a comma is missing: `name, weakness` |
+
+The words are `miscast.unclosed_quote`, `miscast.bare_text`, `miscast.no_column` and
+`grimoire.note.*` in `data/i18n/en.json`. The tutorial uses the same diagnosis: it names the
+columns a lesson still misses and praises a page that fit instead of calling it an overflow
+(`cast_success_fit`, `coach_missing`, `coach_comma` in `data/story/tutorial.script`).
+
 ## What the world does about it
 
 After every query, `magic/world.py` compares the database with what it was and with what a fight

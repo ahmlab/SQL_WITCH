@@ -17,7 +17,10 @@
     "refused_constraint": "Grimoire: The world refused it: {error}.",
     "duplicate_name": "Grimoire: There is already something called {name} in this world. Names are unique here, or spells would not know whom to hit.",
     "witch_row": "Grimoire: You are not a row I will let you delete.",
-    "transaction_left_open": "Grimoire: You opened a transaction and never closed it. I tore that page out (ROLLBACK)."
+    "transaction_left_open": "Grimoire: You opened a transaction and never closed it. I tore that page out (ROLLBACK).",
+    "unclosed_quote": "Grimoire: The quote after {after} is never closed. Add a ' at the end of the text; your query is still on the page.",
+    "bare_text": "Grimoire: Do you mean the text '{word}'? Without quotes SQLite looks for a column called {word}. Put it between single quotes: '{word}'.",
+    "no_column": "Grimoire: There is no column called {word} here. F4 shows the columns of each table."
   },
   "world": {
     "summary": {
@@ -405,7 +408,12 @@
     "foe_title": "{foe} CAST:",
     "foe_waiting": "(waiting)",
     "foe_nothing": "{rows, plural, one {# row} other {# rows}} - nothing castable.",
-    "foe_summary": "{rows, plural, one {# row} other {# rows}}{lost, plural, =0 {} other { - # fell off its page}}. MP {mp}{mp, plural, =0 {!} other {.}}"
+    "foe_summary": "{rows, plural, one {# row} other {# rows}}{lost, plural, =0 {} other { - # fell off its page}}. MP {mp}{mp, plural, =0 {!} other {.}}",
+    "note": {
+      "case": "Grimoire: No row has '{value}' in {column}, but one has '{right}'. Text must match letter for letter, capitals included.",
+      "no_value": "Grimoire: No row has '{value}' in {column}. The values there are: {values}.",
+      "comma": "Grimoire: Did you forget a comma? SQLite read {alias} as a new name for {column}, so you got one column, not two. Columns are separated by commas: {column}, {alias}."
+    }
   },
   "title": {
     "subtitle": "a turn-based RPG where your queries are spells",

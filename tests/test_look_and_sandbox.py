@@ -147,3 +147,30 @@ def test_both_sides_bars_use_the_colour_of_their_hp():
     ada, foe = scene.ADA_PANEL, scene.FOE_PANEL
     assert canvas.get_at((ada.x + 16, ada.y + 13))[:3] == render.RED
     assert canvas.get_at((foe.x + 16, foe.y + 13))[:3] == render.GOLD
+
+
+# ------------------------------------------------------------------ audit: repairable slips
+
+def test_the_first_errors_are_repairable_and_point_at_the_spot():
+    import sqlite3
+    from magic import diagnose, guard
+    conn = sqlite3.connect(":memory:", isolation_level=None)
+    conn.execute("CREATE TABLE spells (name TEXT, element TEXT, power INT)")
+    conn.execute("INSERT INTO spells VALUES ('Riptide','Tide',36), ('Gale','Storm',20)")
+    sql = "SELECT element, power FROM spells WHERE element = 'Tide"
+    with pytest.raises(guard.Miscast) as caught:
+        guard.inspect(sql)
+    assert caught.value.key == "miscast.unclosed_quote" and caught.value.at == len(sql)
+    assert caught.value.params["after"] == "Tide"
+    sql = "SELECT name FROM spells WHERE element = Tide"
+    with pytest.raises(guard.Miscast) as caught:
+        guard.run_query(conn, sql)
+    assert caught.value.key == "miscast.bare_text" and sql[caught.value.at:] == "Tide"
+    assert diagnose.notes("SELECT name FROM spells WHERE element = 'storm'", conn, []) == \
+        [("note.case", {"value": "storm", "right": "Storm", "column": "element"})]
+    key, params = diagnose.notes("SELECT name FROM spells WHERE element = 'Fire'", conn, [])[0]
+    assert key == "note.no_value" and "'Storm'" in params["values"]
+    assert diagnose.notes("SELECT name element FROM spells", conn, [("x",)]) == \
+        [("note.comma", {"column": "name", "alias": "element"})]
+    assert diagnose.notes("SELECT name AS element FROM spells", conn, [("x",)]) == []
+    assert diagnose.open_quote("SELECT 'it''s' FROM x -- don't") is None

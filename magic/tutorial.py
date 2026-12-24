@@ -33,6 +33,7 @@ from magic.battle import Battle
 from magic.cast import PAGE_ROWS, CastReport, sync_state
 from magic.db import DATA_DIR
 from i18n.width import wrap as wrap_cells
+from magic import diagnose
 from magic.guard import Miscast
 
 # How much text each box of the tutorial screen holds (characters per line, lines). The scene
@@ -51,7 +52,8 @@ POINTS = {"row", "cell", "column", "header", "right_edge", "cast_rows", "cut_row
 TALK_PHASES = ("opening", "intro", "after", "success", "ending")
 GHOST_KEYWORDS = {"SELECT", "FROM"}
 SAMPLE = {"rows": 12, "cast": 4, "lost": 8, "page": PAGE_ROWS, "mp_before": 30, "mp_after": 0,
-          "rune": "ORDER BY"}             # typical values, to measure lines with placeholders
+          "rune": "ORDER BY", "missing": "power, mp_cost", "column": "name",
+          "alias": "weakness"}             # typical values, to measure lines with placeholders
 
 
 def wrap(text: str, width: int) -> list[str]:
@@ -217,7 +219,7 @@ def with_words(script: dict, words=None) -> dict:
     script["ending"] = _merge(script.get("ending", []), _steps("ending", words))
     for lesson in script["lessons"]:
         name = lesson["id"]
-        for part in ("intro", "demo_after", "success"):
+        for part in ("intro", "demo_after", "success", "success_fit"):
             if f"{name}_{part}" in nodes:
                 lesson[part] = _merge(lesson.get(part, []), _steps(f"{name}_{part}", words))
         lesson["task"] = _merge([lesson.get("task", {})], _steps(f"{name}_task", words))[0]
@@ -296,6 +298,13 @@ def spells_cast(report: CastReport) -> int:
     return sum(1 for cast in report.casts if cast.kind != "item" and not cast.deflected)
 
 
+def missing_columns(goal: dict, report: CastReport) -> list[str]:
+    """The goal's columns this query did not put on the page (or did not really ask for)."""
+    readable = {report.columns[i].lower() for i in report.visible_columns}
+    return [c for c in goal.get("visible", ())
+            if c.lower() not in readable or not report.rows or not _asks_for(report.sql, c.lower())]
+
+
 def goal_met(goal: dict, report: CastReport) -> bool:
     """Judge a goal on the result of a query. See the vocabulary in data/tutorial.json."""
     if goal.get("look") and not report.scry:
@@ -362,6 +371,10 @@ def ghost_text(example: str, typed: str, mode: str) -> tuple[str, bool]:
 
 # ------------------------------------------------------------------ the tutorial
 
+# Miscasts whose message already says exactly what to change.
+REPAIRABLE = {"miscast.unclosed_quote", "miscast.bare_text", "miscast.no_column"}
+
+
 @dataclass
 class Outcome:
     """What one of the player's queries led to. The scene shows it; nothing is decided there."""
@@ -371,6 +384,8 @@ class Outcome:
     dummy: str = ""                   # what the dummy says about it
     restuffed: bool = False           # the dummy was hit and put its straw back
     quest: str = ""                   # the quest this query completed
+    at: int | None = None             # a miscast's spot in the text (the cursor goes there)
+    repairable: bool = False          # the miscast names its fix: keep the player's text
 
 
 class Tutorial:
@@ -586,7 +601,7 @@ class Tutorial:
             report = self.battle.ada_cast(sql)
         except Miscast as miscast:
             self.battle.world.discard(world)
-            return self._miscast(sql, str(miscast))
+            return self._miscast(sql, str(miscast), miscast)
         if report.kind != "read":
             # Freedom reaches the tutorial too, but with no stakes: whatever the query changed
             # in the world is put back, and the Grimoire says so. Guardians will not be so kind.
@@ -607,21 +622,31 @@ class Tutorial:
             outcome.dummy = self._reaction(report)
         return outcome
 
-    def _miscast(self, sql: str, message: str) -> Outcome:
+    def _miscast(self, sql: str, message: str, miscast: Miscast | None = None) -> Outcome:
         self._miscasts += 1
         coach = self.script["coach"]
+        repairable = miscast is not None and miscast.key in REPAIRABLE
         if self.practising:
             self.coach = Step(say=coach["practice_miscast"])
+        elif repairable:
+            # A slip the Grimoire can name (an open quote, a bare word): the player's own text
+            # stays in the editor, cursor on the spot; the example waits underneath.
+            self.coach = Step(say=coach["repair"], write=self.lesson["example"])
         else:
             self._fail()
             self.coach = Step(say=coach["miscast"], write=self.lesson["example"])
-        return Outcome("miscast", message=message, dummy=self._quip("miscast"))
+        return Outcome("miscast", message=message, dummy=self._quip("miscast"),
+                       at=getattr(miscast, "at", None), repairable=repairable)
 
     def _judge(self, report: CastReport) -> Outcome:
         lesson, coach = self.lesson, self.script["coach"]
         if goal_met(lesson["goal"], report):
             self.phase, self.coach = "success", None
-            self._say([_step(s, report) for s in lesson["success"]])
+            # Say what really happened: a page that fit is praised, not called an overflow.
+            steps = lesson["success"]
+            if lesson.get("success_fit") and not report.overflow:
+                steps = lesson["success_fit"]
+            self._say([_step(s, report) for s in steps])
             return Outcome("pass", report, dummy=self.step.dummy if self.step else "")
         self._off_goal += 1
         self._fail()
@@ -630,7 +655,15 @@ class Tutorial:
             self._refill()
             self.coach = Step(say=coach["cast_too_early"], write=lesson["example"], refill=True)
             return Outcome("early_cast", report)
-        self.coach = Step(say=lesson["off_goal"], write=lesson["example"])
+        comma = diagnose.forgotten_comma(report.sql, self.battle.conn)
+        missing = missing_columns(lesson["goal"], report)
+        if comma:                           # SELECT name weakness: one column, renamed
+            say = coach["comma"].format(column=comma[0], alias=comma[1])
+        elif missing and len(missing) < len(lesson["goal"].get("visible", ())):
+            say = coach["missing"].format(missing=", ".join(missing))  # name exactly what is left
+        else:
+            say = lesson["off_goal"]
+        self.coach = Step(say=say, write=lesson["example"])
         return Outcome("off_goal", report)
 
     def _practice(self, report: CastReport) -> Outcome:

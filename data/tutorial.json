@@ -137,7 +137,9 @@
         "look": true,
         "from": "spells",
         "visible": [
-          "element"
+          "element",
+          "power",
+          "mp_cost"
         ]
       },
       "success": [
@@ -181,6 +183,15 @@
       "success": [
         {
           "point": "cut_row"
+        },
+        {
+          "point": "mp_bar",
+          "refill": true
+        }
+      ],
+      "success_fit": [
+        {
+          "point": "cast_rows"
         },
         {
           "point": "mp_bar",

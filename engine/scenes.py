@@ -44,6 +44,7 @@ from magic.cast import SCRY_PER_TURN, CastReport, effect_word
 from magic.db import DATA_DIR
 from magic.fatigue import Fatigue
 from magic.battle import _summary
+from magic import diagnose
 from magic.guard import Miscast
 from i18n import CATALOG, locale as i18n_locale, set_locale, t
 from i18n.width import cells
@@ -1353,6 +1354,18 @@ class BattleScene(Scene):
             self.say(t("battle.round_end", turn=end.turn, mp=end.mp_gained["ada"]), 700, self._sync_shown,
                      *(("mp_up",) if end.mp_gained["ada"] else ()))
 
+    def _grimoire_notes(self, sql: str, report) -> None:
+        """A forgotten comma, a value with the wrong capitals: said once the result is out."""
+        if report.kind != "read":
+            return
+        try:
+            found = diagnose.notes(sql, self.battle.conn, report.rows)
+        except Exception:                       # a note is a courtesy, never a crash
+            found = []
+        for key, params in found:
+            self.say(t("grimoire.note." + key.split(".", 1)[1], **params), 2600, None,
+                     speaker="Grimoire")
+
     def _sync_shown(self) -> None:
         state = self.battle.state
         self.shown = {"ada": [state.ada.hp, state.ada.mp], "foe": [state.foe.hp, state.foe.mp]}
@@ -1374,6 +1387,7 @@ class BattleScene(Scene):
         except Miscast as miscast:
             self._sync_fatigue()
             self.grimoire.show_miscast(str(miscast), self.time)
+            self.editor.restore(sql, miscast.at)    # the query stays: fix the spot, cast again
             self.game.audio.play("miscast")
             if self.hints is not None:
                 self.hints.miscast()
@@ -1409,6 +1423,7 @@ class BattleScene(Scene):
             self.grimoire.show_result(report, self.time, looks)
         self._codex_pulse(report)
         self.narrate(report)
+        self._grimoire_notes(sql, report)
         self._tell_world(report)
         self._fatigue_news(tired_before)
         if self.battle.spellbook.can_save(sql):

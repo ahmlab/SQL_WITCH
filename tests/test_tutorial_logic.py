@@ -158,8 +158,8 @@ def test_lessons_reveal_the_screen_little_by_little():
     ("columns", "SELECT weakness FROM enemies"),
     ("columns", "select element, weakness from enemies"),
     ("read", "SELECT element, power, mp_cost FROM spells"),
-    ("read", "SELECT element FROM spells"),
-    ("read", "SELECT kind, element FROM spells"),
+    ("read", "SELECT mp_cost, element, power FROM spells"),     # any order
+    ("read", "SELECT kind, element, power, mp_cost FROM spells"),
     ("cast", "SELECT name FROM spells"),
     ("cast", "SELECT name, element FROM spells"),
     ("cast", "SELECT * FROM spells"),
@@ -187,6 +187,39 @@ def test_an_off_goal_query_is_shown_and_coached_not_passed(lesson, sql, kind):
     assert t.strip().write == t.lesson["example"]             # always: what to type next
     if kind != "miscast":
         assert outcome.report is not None                    # the result is still shown
+
+
+@pytest.mark.parametrize("sql, missing", [
+    ("SELECT element FROM spells", "power, mp_cost"),         # audit: this used to pass
+    ("SELECT element, mp_cost FROM spells", "power"),
+])
+def test_the_read_lesson_wants_three_columns_and_names_the_missing_ones(sql, missing):
+    t = tutorial("read")
+    assert t.cast(sql).kind == "off_goal"
+    assert missing in t.strip().say and t.strip().write == t.lesson["example"]
+
+
+def test_a_forgotten_comma_is_named_not_just_refused():
+    t = tutorial("columns")
+    assert t.cast("SELECT name weakness FROM enemies").kind == "off_goal"
+    assert "name, weakness" in t.strip().say
+
+
+def test_a_page_that_fits_is_praised_not_called_an_overflow():
+    t = tutorial("cast")
+    assert t.cast("SELECT name FROM spells LIMIT 1").kind == "pass"
+    assert "overflow" not in t.step.say.lower()
+    t2 = tutorial("cast")
+    t2.cast("SELECT name FROM spells")
+    assert "overflow" in t2.step.say.lower()
+
+
+def test_an_open_quote_keeps_the_text_and_points_at_the_end():
+    t = tutorial("columns")
+    outcome = t.cast("SELECT name, weakness FROM enemies WHERE name = 'Training")
+    assert outcome.kind == "miscast" and outcome.repairable
+    assert outcome.at == len("SELECT name, weakness FROM enemies WHERE name = 'Training")
+    assert "Training" in outcome.message
 
 
 def test_nothing_is_locked_any_more_and_the_codex_remembers():

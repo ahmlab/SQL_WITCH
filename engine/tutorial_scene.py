@@ -195,8 +195,11 @@ class TutorialScene(BattleScene):
         if outcome.report is None:
             self.grimoire.show_miscast(outcome.message, self.time)
             self.game.audio.play("miscast")
+            if outcome.repairable or self.tutorial.practising:
+                self.editor.restore(sql, outcome.at)     # fix the spot, do not start over
         else:
             self._show(outcome.report)
+            self._grimoire_notes(sql, outcome.report)
         if outcome.dummy:
             self._say_dummy(outcome.dummy)
         if outcome.restuffed:                    # after the hits, the straw goes back in

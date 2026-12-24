@@ -139,6 +139,17 @@ def test_a_miscast_shows_on_the_page_and_keeps_the_turn():
     assert scene.phase == "input" and scene.battle.state.ada.mp == 30
 
 
+def test_an_open_quote_keeps_the_query_and_the_turn_with_the_cursor_at_the_end():
+    game = to_battle()
+    sql = "SELECT name FROM spells WHERE element = 'Fire"
+    cast(game, sql)
+    scene = game.scene
+    assert "Fire" in scene.grimoire.miscast and "never closed" in scene.grimoire.miscast
+    assert scene.editor.text == sql and scene.phase == "input"
+    assert (scene.editor.row, scene.editor.col) == (0, len(sql))
+    assert scene.battle.state.ada.mp == 30
+
+
 def test_a_scry_keeps_the_turn():
     game = to_battle()
     cast(game, "SELECT * FROM enemies")

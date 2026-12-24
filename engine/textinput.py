@@ -252,6 +252,18 @@ class QueryEditor:
         self.row = len(self.lines) - 1
         self.col = len(self.lines[self.row])
 
+    def place(self, offset: int) -> None:
+        """Put the cursor at a character offset of the text (where an error was found)."""
+        offset = max(0, min(offset, len(self.text)))
+        before = self.text[:offset].split("\n")
+        self.row, self.col = len(before) - 1, len(before[-1])
+
+    def restore(self, text: str, at: int | None = None) -> None:
+        """After a miscast the query comes back to the page, cursor on the problem."""
+        self.set_text(text)
+        if at is not None:
+            self.place(at)
+
     def insert(self, chars: str) -> None:
         for char in chars:
             if char == "\n":

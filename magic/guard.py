@@ -47,6 +47,7 @@ from sqlglot import exp
 from sqlglot.errors import ParseError, TokenError
 
 from i18n import t
+from magic import diagnose
 
 # sqlglot logs a warning for syntax it does not understand; keep the game console clean.
 logging.getLogger("sqlglot").setLevel(logging.ERROR)
@@ -94,8 +95,9 @@ KIND_ORDER = ("read", "transaction", "write", "schema")   # a block's kind: its 
 class Miscast(Exception):
     """A query the magic system refuses. Its text, from the catalog, is shown to the player."""
 
-    def __init__(self, key: str, **args):
+    def __init__(self, key: str, at: int | None = None, **args):
         self.key, self.params = key, args
+        self.at = at                     # where in the text the problem is (for the cursor)
         super().__init__(t(key, **args))
 
 
@@ -282,6 +284,10 @@ def _techniques(statement: Statement) -> set[str]:
 def inspect(sql: str, unlocked=None) -> Signature:
     """Read a cast before it runs. Returns its Signature; raises Miscast for what is refused.
     `unlocked` is ignored: since the Codex replaced the rune gate, no technique is locked."""
+    quote = diagnose.open_quote(sql)
+    if quote is not None:                  # the commonest first slip: say exactly where
+        raise Miscast("miscast.unclosed_quote", at=len(sql.rstrip()),
+                      after=diagnose.quoted_word(sql, quote))
     texts = split(sql)
     if not texts:
         raise Miscast("miscast.empty")
@@ -366,8 +372,14 @@ def sandbox(conn, budget_s: float = BUDGET_S):
         conn.set_progress_handler(None, 0)
 
 
-def _miscast_for(error: sqlite3.Error) -> Miscast:
+def _miscast_for(error: sqlite3.Error, sql: str = "") -> Miscast:
     text = str(error)
+    missing = diagnose.missing_column(text)
+    if missing and sql:
+        at = diagnose.bare_text(sql, missing)
+        if at is not None:                 # element = Tide: a word meant as text
+            return Miscast("miscast.bare_text", at=at, word=missing)
+        return Miscast("miscast.no_column", word=missing)
     if "interrupted" in text:
         return Miscast("miscast.too_slow")
     if "full" in text or "too big" in text or "too large" in text:
@@ -416,7 +428,7 @@ def run_query(conn, sql, max_rows: int = 200, outcome: Outcome | None = None):
     except sqlite3.Error as error:
         if conn.in_transaction:
             conn.execute("ROLLBACK")               # all or nothing
-        raise _miscast_for(error)
+        raise _miscast_for(error, sql)
     finally:
         if conn.in_transaction:                    # left open: a snapshot cannot wait for it
             conn.execute("ROLLBACK")

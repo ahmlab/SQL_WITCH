@@ -62,7 +62,7 @@ Grimoire: Your turn. Read three columns of your spells:
 Grimoire: Three columns from the table spells:
 
 == read_off_goal ==
-Grimoire: Nice, but I want to see each spell's element:
+Grimoire: Nice. I want element, power and mp_cost:
 
 == read_success ==
 Grimoire: The first spell is Fire, and the dummy is weak to Fire. Only 3 MP, too.
@@ -91,6 +91,11 @@ Grimoire: Nothing hit the dummy. Ask spells for name:
 Grimoire: Real magic! And you overflowed the page, like every witch on day one.
 Training Dummy: My straw! My only straw!
 Grimoire: {cast} hit, {lost} fizzled, {rows} paid for. I refill your mana once more.
+
+== cast_success_fit ==
+Grimoire: Real magic, and every row fit the page!
+Training Dummy: My straw! My only straw!
+Grimoire: {cast} hit, nothing fizzled. Try it without a limit and compare.
 
 == practice_intro ==
 Grimoire: Free practice. Nothing can go wrong here. TABLES (F4) lists what you can ask.
@@ -154,6 +159,15 @@ Grimoire: I refill your mana. In here it is free.
 
 == coach_practice_miscast ==
 Grimoire: No harm done. Read the red note and try again.
+
+== coach_repair ==
+Grimoire: Your query stays. Fix the red spot.
+
+== coach_missing ==
+Grimoire: Good! Now add {missing}, with commas:
+
+== coach_comma ==
+Grimoire: Missing comma! Write {column}, {alias}:
 
 == coach_looks_spent ==
 Grimoire: A turn has 3 free looks. In here, have more.

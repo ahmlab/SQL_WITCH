@@ -28,6 +28,7 @@ from engine.grimoire import wrap
 from engine.textinput import QueryEditor, schema_tables, schema_words
 from i18n import CATALOG, t
 from magic.cast import cell_text
+from magic import diagnose
 from magic.guard import Miscast
 from magic.hearth import DATA, Hearth
 from magic.shop import Shop
@@ -350,6 +351,8 @@ class QueryDesk:
                                   unlocked={"WHERE", "LIMIT", "ORDER BY", "JOIN", "GROUP BY"},
                                   columns=36, visible_lines=7)
         self.editor.set_text(draft)
+        self.conn = conn                          # read only for the Grimoire's notes
+        self.miscast_at: int | None = None
         self.columns: list[str] = []
         self.rows: list[tuple] = []
         self.line = t(prompt_key)
@@ -376,7 +379,15 @@ class QueryDesk:
                 self.finished = True
         except Miscast as miscast:
             self.columns, self.rows, self.line, self.error = [], [], str(miscast), True
+            self.miscast_at = miscast.at
             self.game.audio.play("miscast")
+            return
+        try:                                       # a forgotten comma, a value's capitals
+            notes = diagnose.notes(sql, self.conn, self.rows) if self.conn else []
+        except Exception:
+            notes = []
+        for key, params in notes:
+            self.line += " " + t("grimoire.note." + key.split(".", 1)[1], **params)
 
     def handle(self, event):
         if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
@@ -388,8 +399,9 @@ class QueryDesk:
             return
         sql = self.editor.handle_event(event)
         if sql:
+            self.miscast_at = None
             self.submit(sql)
-            self.editor.set_text(sql)             # the query stays on the page, to edit
+            self.editor.restore(sql, self.miscast_at)   # the query stays on the page, to edit
 
     def draw(self, canvas):
         f = render.font()
