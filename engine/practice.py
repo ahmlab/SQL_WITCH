@@ -29,17 +29,9 @@ from magic import diagnose, practice
 from magic.guard import Miscast
 from magic.db import DATA_DIR
 
-def _region_guardians() -> dict[str, str]:
-    with open(DATA_DIR / "concepts.json", encoding="utf-8") as f:
-        return {c["region"]: c["guardian"] for c in json.load(f)["concepts"]}
-
-
 def open_puzzles(state) -> list[practice.Puzzle]:
-    """The puzzles of every region whose guardian is beaten (the practice comes after)."""
-    beaten = set(state.beaten)
-    guardians = _region_guardians()
-    return [p for region in practice.regions() if guardians.get(region) in beaten
-            for p in practice.load(region)]
+    """The puzzles the notice board offers now (the rules: magic/practice.available)."""
+    return [p for p, _ in practice.available(state.beaten)]
 
 
 def today() -> int:
@@ -53,20 +45,35 @@ def tricks() -> list[dict]:
 
 
 class BoardScene:
+    """The notice board. Every entry can be reached with the keyboard: the list scrolls with
+    the choice and says where it is; the chosen entry shows its region, concept and state
+    (new, solved, solved with help), and what it still needs when its concept comes later."""
     PLACE = "hearth"
+    ROWS = 8                                     # entries on the board at once
 
     def __init__(self, game, back: Callable, message: str = ""):
         self.game, self.back, self.time, self.choice = game, back, 0, 0
         self.message = message
+        self.top = 0
+
+    def listing(self) -> list[tuple[practice.Puzzle, str | None]]:
+        return practice.available(self.game.state.beaten) + [(practice.daily(today()), None)]
 
     def entries(self) -> list[practice.Puzzle]:
-        return open_puzzles(self.game.state) + [practice.daily(today())]
+        return [p for p, _ in self.listing()]
 
     def enter(self): pass
     def exit(self): pass
 
     def update(self, dt):
         self.time += dt
+
+    def _follow(self, count: int) -> None:
+        self.choice = max(0, min(self.choice, count - 1))
+        if self.choice < self.top:
+            self.top = self.choice
+        elif self.choice >= self.top + self.ROWS:
+            self.top = self.choice - self.ROWS + 1
 
     def handle(self, event):
         if event.type != pygame.KEYDOWN:
@@ -78,13 +85,24 @@ class BoardScene:
             self.choice = (self.choice - 1) % len(entries)
         elif event.key == pygame.K_DOWN:
             self.choice = (self.choice + 1) % len(entries)
+        elif event.key == pygame.K_PAGEUP:
+            self.choice = max(0, self.choice - self.ROWS)
+        elif event.key == pygame.K_PAGEDOWN:
+            self.choice = min(len(entries) - 1, self.choice + self.ROWS)
         elif event.key in (pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_SPACE):
             self.game.audio.play("confirm")
             puzzle = entries[min(self.choice, len(entries) - 1)]
             here = BoardScene(self.game, self.back)
-            here.choice = self.choice
+            here.choice, here.top = self.choice, self.top      # the focus stays on return
             self.game.switch(PuzzleDesk(self.game, puzzle,
                                         lambda line="": self.game.switch(here)))
+        self._follow(len(entries))
+
+    def state_of(self, puzzle: practice.Puzzle) -> str:
+        story = self.game.state.story
+        if puzzle.id in story.get("assisted", []) and puzzle.id not in story.get("autonomous", []):
+            return "assisted"
+        return "solved" if puzzle.id in story.get("solved", []) else "new"
 
     def draw(self, canvas):
         f = render.font()
@@ -92,18 +110,33 @@ class BoardScene:
         box = pygame.Rect(10, 8, 300, 164)
         render.panel(canvas, box)
         f.draw(canvas, t("practice.board_title"), (box.x + 6, box.y + 4), render.VIOLET)
-        solved = set(self.game.state.story.get("solved", []))
+        listing = self.listing()
+        self._follow(len(listing))
+        where = t("practice.board_position", n=self.choice + 1, total=len(listing))
+        f.draw(canvas, where, (box.right - 6 - f.width(where), box.y + 4), render.SLATE)
         golf = self.game.state.story.get("golf", {})
-        for i, p in enumerate(self.entries()[:9]):
+        for i, (p, needs) in enumerate(listing[self.top:self.top + self.ROWS]):
+            n = self.top + i
             y = box.y + 16 + i * 10
-            mark = "*" if p.id in solved else " "
+            mark = {"solved": "*", "assisted": "+", "new": " "}[self.state_of(p)]
             label = f"{mark} [{t('practice.kind.' + p.kind)}] {t(p.title_key)}"
             if p.id in golf:
                 label += f"  ({golf[p.id][0]}/{golf[p.id][1]} MP)"
-            colour = render.INK if i == self.choice else render.SLATE
-            if i == self.choice:
+            if needs:
+                label += "  " + t("practice.needs", concept=needs)
+            colour = render.INK if n == self.choice else (render.GREY if needs else render.SLATE)
+            if n == self.choice:
                 f.draw(canvas, ">", (box.x + 3, y), render.GOLD)
-            f.draw(canvas, label, (box.x + 10, y), colour)
+            f.draw(canvas, label[:70], (box.x + 10, y), colour)
+        if self.top > 0:
+            f.draw(canvas, "^", (box.right - 10, box.y + 16), render.GOLD)
+        if self.top + self.ROWS < len(listing):
+            f.draw(canvas, "v", (box.right - 10, box.y + 16 + (self.ROWS - 1) * 10), render.GOLD)
+        chosen, needs = listing[self.choice]
+        region = t(f"map.region.{chosen.region}") if chosen.region != "any" else "-"
+        detail = t("practice.board_detail", region=region, concept=chosen.concept,
+                   state=t("practice.state." + self.state_of(chosen)))
+        f.draw(canvas, detail[:72], (box.x + 6, box.y + 18 + self.ROWS * 10), render.LEATHER)
         y = box.bottom - 46
         found = set(self.game.state.story.get("tricks_found", []))
         every = tricks()

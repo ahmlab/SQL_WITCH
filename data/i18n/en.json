@@ -236,7 +236,13 @@
     "screen": {
       "title": "CODEX: what you know, in your own queries",
       "empty": "Nothing yet: every technique you use or see is written here.",
-      "close": "Any key: back to the battle"
+      "close": "Any key: back to the battle",
+      "count": "{shown}/{total}",
+      "filter": "word: {word}",
+      "keys": "UP/DOWN choose  LEFT/RIGHT read  type to search  ESC close",
+      "shown": "How it was shown to you:",
+      "yours": "Your first query with it:",
+      "level": "Where you are with it: {level}"
     },
     "counterpart": {
       "SELECT": "Opening a database for the first time: SELECT * to see what is there before anyone asks a question.",
@@ -253,6 +259,12 @@
       "CREATE VIEW": "Views and constraints: the shared report everyone trusts, the rule that keeps bad data out.",
       "IS NULL": "Missing data: the empty field, the unknown value, and deciding what it means before counting it.",
       "AUTOMATON": "Working with an AI that writes queries: ask precisely, read every draft against what you asked, correct it before you trust it."
+    },
+    "level": {
+      "seen": "seen (a foe used it, or you read about it)",
+      "helped": "used with help (a template, a hint, a revealed answer)",
+      "autonomous": "on your own (a blank page, no answer shown)",
+      "applied": "applied (solved again on other data)"
     }
   },
   "hint": {
@@ -299,6 +311,11 @@
     },
     "speech": {
       "continue": "ENTER v"
+    },
+    "editor": {
+      "cast_hint": "CTRL+ENTER casts",
+      "look_hint": "CTRL+ENTER to look",
+      "weakness_hint": "its weakness? find it: SELECT * FROM enemies"
     }
   },
   "battle": {
@@ -412,7 +429,8 @@
     "note": {
       "case": "Grimoire: No row has '{value}' in {column}, but one has '{right}'. Text must match letter for letter, capitals included.",
       "no_value": "Grimoire: No row has '{value}' in {column}. The values there are: {values}.",
-      "comma": "Grimoire: Did you forget a comma? SQLite read {alias} as a new name for {column}, so you got one column, not two. Columns are separated by commas: {column}, {alias}."
+      "comma": "Grimoire: Did you forget a comma? SQLite read {alias} as a new name for {column}, so you got one column, not two. Columns are separated by commas: {column}, {alias}.",
+      "cut": "Grimoire: Some columns are past the right edge of my page. SHIFT+RIGHT slides it (or click >). Or ask only for what you need, for example name, weakness."
     }
   },
   "title": {
@@ -804,7 +822,7 @@
     },
     "tricks": "Trickster goals (hidden until found)",
     "trick_hidden": "??? Break a guardian in a clever way.",
-    "board_keys": "UP/DOWN choose   ENTER try   ESC back",
+    "board_keys": "UP/DOWN choose  PgUp/PgDn page  ENTER try  ESC back",
     "tricks_count": "Trickster goals: {found} of {total} found (hidden until found)",
     "library_shelves": {
       "title": "The oldest deed",
@@ -1377,7 +1395,15 @@
     "more_f3": "F3 more",
     "desk_keys": "F5 try  CTRL+ENTER hand in  F3 full view  F4 tables  ESC back",
     "expanded_keys": "Any key closes.",
-    "rows_shown": "{first}-{last} of {total} PgUp/PgDn"
+    "rows_shown": "{first}-{last} of {total} PgUp/PgDn",
+    "board_position": "{n}/{total}",
+    "board_detail": "{region} · {concept} · {state}",
+    "state": {
+      "new": "new",
+      "solved": "solved",
+      "assisted": "solved with help"
+    },
+    "needs": "(needs {concept})"
   },
   "encounter": {
     "ink_mites": {

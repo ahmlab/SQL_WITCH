@@ -69,6 +69,14 @@ row short): the puzzle is to read it against the request and fix it.
 
 **Quests** are the Hearth's notice board: three per region, with rewards.
 
+**When puzzles open** (`magic/practice.available`): the region of the next guardian opens its
+two warm-ups (puzzles with `"before": true`, a carved stone and a short request), so the player
+meets the idea before the guardian uses it; the rest of a region opens once its guardian is
+beaten. A puzzle whose `concept` comes later in `data/concepts.json` stays on the board,
+optional, marked "(needs WHERE)". The board lists regions in story order, scrolls with the
+choice (UP/DOWN, PAGE UP/DOWN), says where it is, and shows the chosen entry's region, concept
+and state: new, solved, or solved with help.
+
 **The Dummy's board** (`data/puzzles/dummy_board.json`): every day a seeded table of crates and
 one goal from `templates` (the question is `practice.board.<id>`). No stakes, no Fatigue.
 

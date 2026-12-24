@@ -22,6 +22,8 @@ from typing import Callable
 
 import pygame
 
+from i18n import t
+
 from engine import gfx
 import sqlglot
 from sqlglot.errors import TokenError
@@ -162,7 +164,7 @@ def next_step(text: str, unlocked: set[str], weakness: str | None = None) -> tup
         return " ".join(w.lower() if lowercase and w in SQL_KEYWORDS else w
                         for w in piece.split())
 
-    cast_hint = ("", "CTRL+ENTER casts")
+    cast_hint = ("", t("ui.editor.cast_hint"))
     if not words:
         return say("SELECT"), ""
     if "SELECT" not in upper:
@@ -179,7 +181,7 @@ def next_step(text: str, unlocked: set[str], weakness: str | None = None) -> tup
     table = upper[at + 1] if at + 1 < len(upper) else ""
     if len(upper) == at + 2:                            # SELECT ... FROM table
         if table != "SPELLS":
-            return "", "CTRL+ENTER to look"
+            return "", t("ui.editor.look_hint")
         if "WHERE" in unlocked:
             return say("WHERE element ="), ""
         if "LIMIT" in unlocked:
@@ -190,7 +192,7 @@ def next_step(text: str, unlocked: set[str], weakness: str | None = None) -> tup
     if last == "=" and len(upper) >= 2 and upper[-2] == "ELEMENT":
         if weakness:
             return f"'{weakness}'", ""
-        return "", "his weakness? find it: SELECT * FROM enemies"
+        return "", t("ui.editor.weakness_hint")
     if last == "LIMIT":
         return "1", ""
     if words[-1].endswith("'") and "LIMIT" in unlocked and "LIMIT" not in upper:

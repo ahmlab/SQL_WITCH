@@ -923,7 +923,7 @@ class BattleScene(Scene):
     def __init__(self, game, guardian: str = "slime", battle: Battle | None = None):
         super().__init__(game)
         self.battle_id = uuid.uuid4().hex[:8]          # the log's link between casts
-        self.codex_open = False
+        self.codex_page = None                      # the Codex (F8), when it is open
         self.rewinds = self.tricks_found = self.scrolls_made = 0
         if guardian in ORDER:                          # Continue resumes at this battle's start
             game.state.at = guardian
@@ -1365,6 +1365,12 @@ class BattleScene(Scene):
         for key, params in found:
             self.say(t("grimoire.note." + key.split(".", 1)[1], **params), 2600, None,
                      speaker="Grimoire")
+        if self.grimoire.can_scroll(1) and not getattr(self, "cut_told", False):
+            # Columns past the right edge (SELECT * on a wide table): teach the slide there
+            # and then, once a fight, and the narrower query.
+            self.cut_told = True
+            self.say(t("grimoire.note.cut"), 2600, None,
+                     speaker="Grimoire")
 
     def _sync_shown(self) -> None:
         state = self.battle.state
@@ -1792,9 +1798,9 @@ class BattleScene(Scene):
     def handle(self, event):
         if self.speech_key(event):
             return
-        if self.codex_open:                         # the Codex page takes the keyboard
-            if event.type == pygame.KEYDOWN:
-                self.codex_open = False
+        if self.codex_page is not None:             # the Codex page takes the keyboard
+            if not self.codex_page.handle(event):
+                self.codex_page = None
             return
         if self.advice_open:                        # the advice page takes the keyboard
             if event.type == pygame.KEYDOWN:
@@ -1808,7 +1814,10 @@ class BattleScene(Scene):
             self.open_advice()
             return
         if settings_screen.pressed(event, "codex", self.game.settings):
-            self.codex_open = True
+            from engine.codex_page import CodexPage
+            from engine.settings import parse_binding
+            close = parse_binding(self.game.settings.bindings.get("codex", "f8"))[0]
+            self.codex_page = CodexPage(self.battle.codex, (close,))
             return
         if self.automaton_page is not None:          # the Automaton's page takes the keyboard
             if not self.automaton_page.handle(event):
@@ -2085,8 +2094,8 @@ class BattleScene(Scene):
             self._draw_advice(canvas)
         if self.rewind_open:
             self._draw_rewind(canvas)
-        if self.codex_open:
-            self._draw_codex(canvas)
+        if self.codex_page is not None:
+            self.codex_page.draw(canvas)
         if self.game.debug:
             self._draw_debug(canvas)
         self.guide.draw(canvas, self.time)
@@ -2220,27 +2229,6 @@ class BattleScene(Scene):
             width = f.width(p.text) * p.scale
             f.draw(canvas, p.text, (p.pos[0] - width // 2, p.pos[1] - p.age // 60 - 4 * (p.scale - 1)),
                    p.colour, scale=p.scale, shadow=render.INK)
-
-    def _draw_codex(self, canvas):
-        """The Codex (F8): every technique the player has used or seen, in their own words."""
-        f = render.font()
-        box = pygame.Rect(8, 6, 304, 168)
-        render.cover(canvas, box, (*render.INK, 245))
-        f.draw(canvas, t("codex.screen.title"), (box.x + 6, box.y + 5), render.BUTTER)
-        y = box.y + 16
-        pages = self.battle.codex.unlocked()
-        if not pages:
-            f.draw(canvas, t("codex.screen.empty"), (box.x + 6, y), render.GREY)
-        for page in pages:
-            if y > box.bottom - 24:
-                break
-            f.draw(canvas, page.title, (box.x + 6, y), render.GOLD)
-            y += render.LINE_H
-            for line in wrap(page.text, 72)[:2]:
-                f.draw(canvas, line, (box.x + 10, y), render.LILAC)
-                y += render.LINE_H
-            y += 2
-        f.draw(canvas, t("codex.screen.close"), (box.x + 6, box.bottom - 9), render.GREY)
 
     def _draw_speech(self, canvas):
         """Someone speaks (a reaction, a trick, a hint, a plea): the rest of the screen darkens

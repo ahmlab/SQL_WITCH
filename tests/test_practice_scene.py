@@ -42,11 +42,29 @@ def test_the_board_lists_the_cleared_regions_puzzles_and_the_daily_board(board):
     board.draw()
 
 
-def test_the_board_is_empty_of_asteria_before_the_slime():
+def test_before_the_slime_the_board_offers_only_its_two_warm_ups():
+    # Audit: nothing before the first guardian, then eight at once, some needing WHERE and
+    # subqueries. Now two short LIMIT warm-ups come first; the rest after the Slime.
     pygame.init()
     g = Game(render.Canvas(), seed=2, audio=Silent())
     scene = BoardScene(g, lambda line="": None)
-    assert [p.kind for p in scene.entries()] == ["board"]
+    assert [p.id for p in scene.entries()][:-1] == ["asteria_paths", "asteria_cloze"]
+    assert scene.entries()[-1].kind == "board"
+
+
+def test_after_the_slime_later_concepts_are_marked_with_what_they_need(board):
+    listing = dict((p.id, needs) for p, needs in board.scene.listing())
+    assert listing["asteria_wenna"] == "WHERE" and listing["asteria_below"] == "SUBQUERY"
+    assert listing["asteria_tobias"] is None
+    assert "keep_trade" in listing and "keep_count" not in listing      # the next warm-ups
+
+
+def test_the_board_scrolls_to_every_entry_and_keeps_the_focus(board):
+    count = len(board.scene.entries())
+    for _ in range(count - 1):
+        key(board, pygame.K_DOWN)
+    assert board.scene.choice == count - 1 and board.scene.top == count - BoardScene.ROWS
+    board.draw()
 
 
 def test_a_right_answer_pays_and_is_marked(board):

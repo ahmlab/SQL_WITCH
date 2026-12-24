@@ -111,6 +111,7 @@ class Puzzle:
     reward: dict = field(default_factory=dict)
     text_args: dict = field(default_factory=dict)   # the daily board fills its question
     variants: list = field(default_factory=list)    # other copies of the data: SQL patches
+    before: bool = False            # one of the two short warm-ups open before the guardian
 
     @property
     def title_key(self) -> str:
@@ -201,13 +202,45 @@ def load(region: str) -> list[Puzzle]:
         out.append(Puzzle(p["id"], p["kind"], p["concept"], data["region"], tables, p["goal"],
                           p["reference"], p.get("speaker", "Grimoire"), p.get("template"),
                           p.get("draft", ""), p.get("hints", 2), p.get("reveal_after", 3),
-                          p.get("reward", {}), variants=p.get("variants", [])))
+                          p.get("reward", {}), variants=p.get("variants", []),
+                          before=bool(p.get("before"))))
     return out
 
 
 def regions() -> list[str]:
     return sorted(p.stem for p in PUZZLE_DIR.glob("*.json") if not p.stem.startswith("_")
                   and p.stem != "dummy_board")
+
+
+def concepts() -> list[dict]:
+    """The concept map in story order (data/concepts.json): region, guardian, concept."""
+    with open(DATA_DIR / "concepts.json", encoding="utf-8") as f:
+        return json.load(f)["concepts"]
+
+
+def available(beaten) -> list[tuple[Puzzle, str | None]]:
+    """What the notice board offers, in story order, each with the concept it still needs
+    (None when every technique it uses has been taught). Audit: practice came only after a
+    guardian, all at once. Now the region of the next guardian opens its two warm-ups
+    (`before`), and the rest opens once the guardian is beaten; a puzzle whose concept comes
+    later stays on the board, optional, marked with what it needs."""
+    beaten = set(beaten)
+    order = concepts()
+    taught = {"SELECT"}
+    reachable = True                          # the first region is open from the start
+    out = []
+    for c in order:
+        if c["guardian"] in beaten:
+            taught.add(c["id"])
+    for c in order:
+        done = c["guardian"] in beaten
+        if done or reachable:
+            for p in load(c["region"]):
+                if done or p.before:
+                    out.append((p, None if p.concept in taught else p.concept))
+        if c["region"] != "glade":
+            reachable = done                  # the next region opens after this guardian
+    return out
 
 
 def find(puzzle_id: str) -> Puzzle:

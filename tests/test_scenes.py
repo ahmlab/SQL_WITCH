@@ -218,3 +218,27 @@ def test_visual_effects_do_not_change_the_battle():
     until_input(game)
     log = "SELECT turn, caster, sql, rows_cast FROM query_log"
     assert game.scene.battle.conn.execute(log).fetchall() == plain.conn.execute(log).fetchall()
+
+
+def test_the_codex_lists_every_page_opens_on_the_newest_and_filters_by_word():
+    game = to_battle()
+    scene = game.scene
+    codex = scene.battle.codex
+    for technique in ("WHERE", "LIMIT", "ORDER BY", "JOIN", "GROUP BY", "HAVING", "DISTINCT",
+                      "SUBQUERY", "WITH", "UNION", "INSERT", "UPDATE", "DELETE", "IS NULL",
+                      "COALESCE", "TRANSACTION"):
+        codex.record(technique, f"-- {technique}")
+    key(game, pygame.K_F8)
+    page = scene.codex_page
+    assert page is not None and page.chosen().id == "TRANSACTION"      # the newest
+    key(game, pygame.K_UP)                       # a key moves, it does not close
+    assert scene.codex_page is not None
+    for _ in range(20):
+        key(game, pygame.K_UP)
+    assert page.choice == 0
+    run(game, 50)
+    game.handle(pygame.event.Event(pygame.TEXTINPUT, text="join"))
+    found = [p.id for p in page.pages()]
+    assert "JOIN" in found and len(found) < 4                # by title or by its words
+    key(game, pygame.K_ESCAPE)
+    assert scene.codex_page is None

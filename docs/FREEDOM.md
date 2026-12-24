@@ -102,6 +102,11 @@ first query. If the player already used a guardian's technique, the guardian ack
 instead of teaching it. **To add a page:** add its id to `order` in `data/codex.json` and its three
 lines to the catalog.
 
+The Codex page (`engine/codex_page.py`) lists every page; it opens on the newest, UP/DOWN
+choose, LEFT/RIGHT read further down a long page, typing filters by a word, ESC or F8 closes.
+Each page shows what the technique does, the guardian's query that showed it and the player's
+own first query with it.
+
 ## Scrolls (F7, `magic/spellbook.py`, `data/spellbook.json`)
 
 A query that succeeded `threshold` (3) times can be saved with F7. A Scroll is a real view,

@@ -14,7 +14,7 @@
                            ["Fourth", "Hart"], ["Fifth", "Vale"]]}
   },
   "puzzles": [
-    {"id": "barracks_gate", "kind": "riddle", "concept": "GROUP BY", "speaker": "Sergeant Bram", "tables": ["roll"],
+    {"id": "barracks_gate", "before": true, "kind": "riddle", "concept": "GROUP BY", "speaker": "Sergeant Bram", "tables": ["roll"],
      "goal": {"type": "value"}, "variants": [["UPDATE roll SET home = 1 WHERE name = 'Jago'"]],
      "reference": "SELECT COUNT(*) FROM roll WHERE company = 'Third' AND home = 1",
      "draft": "SELECT * FROM roll WHERE company = 'Third'", "reward": {"coins": 4}},
@@ -22,7 +22,7 @@
      "goal": {"type": "sequence", "key": "company", "names": ["came_home"]},
      "reference": "SELECT company, COUNT(*) AS came_home FROM roll WHERE home = 1 GROUP BY company ORDER BY company",
      "draft": "SELECT company, name FROM roll WHERE home = 1 ORDER BY company", "reward": {"items": {"Healing Herb": 1}}},
-    {"id": "barracks_cloze", "kind": "cloze", "concept": "GROUP BY", "tables": ["roll"],
+    {"id": "barracks_cloze", "before": true, "kind": "cloze", "concept": "GROUP BY", "tables": ["roll"],
      "goal": {"type": "set", "key": "company"},
      "template": "SELECT company FROM roll WHERE home = 0 GROUP BY company ____ COUNT(*) >= 2",
      "reference": "SELECT company FROM roll WHERE home = 0 GROUP BY company HAVING COUNT(*) >= 2",
