@@ -249,8 +249,13 @@ def parse_one_select(sql: str):
 
 
 def runes_used(tree) -> set[str]:
-    """The techniques that appear anywhere in a read query, subqueries included."""
-    return {rune for rune, node in RUNES.items() if tree.find(node) is not None}
+    """The techniques that appear anywhere in a query, subqueries included. IS counts as
+    IS NULL only with NULL after it (audit: element IS 'Storm' is an equality, not NULL)."""
+    found = {rune for rune, node in RUNES.items()
+             if rune != "IS NULL" and tree.find(node) is not None}
+    if any(isinstance(node.expression, exp.Null) for node in tree.find_all(exp.Is)):
+        found.add("IS NULL")
+    return found
 
 
 def check_forgery(tree) -> None:
@@ -278,6 +283,14 @@ def _techniques(statement: Statement) -> set[str]:
                 found |= runes_used(tree)
     elif statement.verb in VERB_TECHNIQUES:
         found.add(VERB_TECHNIQUES[statement.verb])
+        if statement.verb in ("insert", "replace", "update", "delete"):
+            # The clauses inside a write count too: INSERT ... SELECT ... WHERE ... LIMIT.
+            try:
+                tree = sqlglot.parse_one(statement.sql, read="sqlite")
+            except (ParseError, TokenError):
+                tree = None
+            if tree is not None:
+                found |= runes_used(tree)
     return found
 
 

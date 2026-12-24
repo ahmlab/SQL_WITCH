@@ -5,7 +5,8 @@ fast their queries run, how their battles went, and their habits (sessions, Fati
 Every function takes plain lists of records (GameState.log: one dict per cast, GameState.battles:
 one per battle), so a fixture log can be checked by hand. A cast record has: t, run, battle,
 guardian, turn, sql, kind, techniques, tables, rows, read, cast, overflow, fizzles, mp_spent,
-mp_wasted, ms, scanned, plan, scry, miscast.
+mp_wasted (the MP paid for rows that fizzled), ms, scanned, plan, scry, free (a look that
+kept the turn), miscast.
 
 The learning metric of the school report is here too: uses of a guardian's technique before its
 battle and after it ("you started using WHERE in the Filter Keep and have used it 41 times").
@@ -37,8 +38,9 @@ def cast_record(report, sql: str, guardian: str, turn: int, ms: float, plan: lis
         "kind": report.kind, "techniques": sorted(report.runes), "tables": sorted(tables or ()),
         "rows": len(report.rows), "read": min(report.visible, len(report.rows)),
         "cast": len(report.casts), "overflow": report.overflow, "fizzles": len(report.fizzles),
-        "mp_spent": report.mp_spent, "mp_wasted": sum(getattr(f, "paid", 0) for f in report.fizzles),
+        "mp_spent": report.mp_spent, "mp_wasted": sum(getattr(f, "mp_paid", 0) for f in report.fizzles),
         "ms": round(ms, 3), "scanned": scanned, "plan": plan, "scry": report.scry,
+        "free": report.scry and not report.ends_turn,      # a free look kept the turn
         "miscast": False,
     }
 
@@ -72,7 +74,9 @@ def casting(log: list[dict]) -> dict:
     trend = [round(r["read"] / r["rows"], 2) if r.get("rows") else 1.0 for r in good[-20:]]
     return {
         "queries": len(good),
-        "free_looks": sum(1 for r in good if r.get("scry")),
+        "looks": sum(1 for r in good if r.get("scry")),
+        # A look is free only if it kept the turn (the fourth look of a turn ends it).
+        "free_looks": sum(1 for r in good if r.get("scry") and r.get("free", True)),
         "miscasts": sum(1 for r in log if r.get("miscast")),
         "overflows": sum(1 for r in good if r.get("overflow", 0) > 0),
         "fizzles": sum(r.get("fizzles", 0) for r in good),

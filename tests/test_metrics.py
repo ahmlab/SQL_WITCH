@@ -25,3 +25,24 @@ def test_every_brain_is_less_predictable_than_a_clock(guardian):
 def test_the_report_has_a_row_per_guardian():
     rows = report(["slime"], fights=4)
     assert set(rows[0]) == {"guardian", "competent", "attack_only", "rounds", "entropy", "mi"}
+
+
+# ------------------------------------------------------------------ audit: honest numbers
+
+def test_wasted_mana_free_looks_and_techniques_are_recorded_honestly():
+    from magic import guard
+    from magic.battle import Battle
+    from save.stats import cast_record, casting
+    battle = Battle(seed=7, foe_opens=False)
+    report = battle.ada_cast("SELECT name FROM spells")       # more rows than the page
+    record = cast_record(report, report.sql, "slime", 1, 1.0, [], 0)
+    assert report.fizzles and record["mp_wasted"] == sum(f.mp_paid for f in report.fizzles) > 0
+    looks = [{"scry": True, "free": True}] * 3 + [{"scry": True, "free": False}]
+    totals = casting(looks)
+    assert totals["looks"] == 4 and totals["free_looks"] == 3
+    assert "IS NULL" not in guard.inspect("SELECT name FROM spells WHERE element IS 'Storm'")
+    assert "IS NULL" in guard.inspect("SELECT name FROM spells WHERE element IS NULL")
+    assert "IS NULL" in guard.inspect("SELECT name FROM spells WHERE element IS NOT NULL")
+    found = guard.inspect("INSERT INTO allies (name) SELECT name FROM villagers WHERE job = 'x'"
+                          " LIMIT 2")
+    assert {"INSERT", "WHERE", "LIMIT"} <= set(found)
