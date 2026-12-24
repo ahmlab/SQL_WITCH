@@ -447,10 +447,10 @@ class Battle:
         self.last_draft.request = request
         return self.last_draft
 
-    def _task_rows(self):
+    def _task_rows(self, ordered: bool = False):
         from magic.automaton import _rows, render
         request = self.current_request()
-        return _rows(self.conn, render(request)) if request else None
+        return _rows(self.conn, render(request), ordered) if request else None
 
     def _automaton_before(self, sql: str) -> dict:
         from magic import automaton
@@ -464,9 +464,11 @@ class Battle:
             except Miscast:
                 pass
         if self.trial:
-            want = self._task_rows()
-            got = automaton._rows(self.conn, sql) if sql.lstrip().upper().startswith("SELECT") \
-                else None
+            request = self.current_request()
+            ordered = request is not None and automaton._ordered(automaton.render(request))
+            want = self._task_rows(ordered)          # an asked order is part of the answer
+            got = automaton._rows(self.conn, sql, ordered) \
+                if sql.lstrip().upper().startswith("SELECT") else None
             info["task_ok"] = want is not None and want == got
         return info
 

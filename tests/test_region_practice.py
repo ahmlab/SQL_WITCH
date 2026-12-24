@@ -82,7 +82,7 @@ KEEP_TWO_WAYS = {
     "keep_count": ["SELECT COUNT(*) FROM travellers WHERE papers = 1",
                    "SELECT SUM(papers) FROM travellers"],
     "keep_trade": ["SELECT name FROM travellers WHERE purpose = 'trade' AND papers = 1",
-                   "SELECT name, home FROM travellers WHERE papers = 1 AND purpose = 'trade'"],
+                   "SELECT name AS merchant FROM travellers WHERE papers = 1 AND purpose = 'trade'"],
     "keep_cloze": ["WHERE", "where"],
     "keep_refuge": ["SELECT name FROM travellers WHERE papers = 1 OR purpose = 'refuge'",
                     "SELECT name FROM travellers WHERE NOT (papers = 0 AND purpose <> 'refuge')"],
@@ -352,7 +352,8 @@ DRAFT_TWO_WAYS = {
                        "CREATE VIEW approved_rooms AS SELECT * FROM plans WHERE approved <> 0"],
     "draft_cloze": ["VIEW", "view"],
     "draft_big": ["CREATE VIEW big_rooms AS SELECT room FROM plans WHERE area > (SELECT AVG(area) FROM plans)",
-                  "CREATE VIEW big_rooms AS SELECT room, area FROM plans WHERE area > 44"],
+                  "CREATE VIEW big_rooms AS SELECT room, area FROM plans"
+                  " WHERE area > (SELECT SUM(area) * 1.0 / COUNT(*) FROM plans)"],
     "better_view": ["CREATE VIEW floor_area AS SELECT floor, SUM(area) FROM plans GROUP BY floor",
                     "CREATE VIEW floor_area AS SELECT floor, SUM(area) AS total FROM plans "
                     "GROUP BY floor ORDER BY floor DESC"],

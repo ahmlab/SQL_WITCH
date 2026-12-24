@@ -82,8 +82,37 @@ def test_golf_shows_the_companions_query_and_the_par(board):
     open_puzzle(board, "asteria_golf")
     board.scene.editor.set_text("SELECT name FROM spells LIMIT 4")
     key(board, pygame.K_RETURN, pygame.KMOD_LCTRL)
-    assert board.scene.finished and "SELECT name FROM spells LIMIT 1" in board.scene.line
+    assert not board.scene.finished and "Par" in board.scene.feedback      # a heavy bag
     assert board.state.story["golf"]["asteria_golf"] == [4, 12]
+    board.scene.editor.set_text("SELECT name FROM spells LIMIT 1")
+    key(board, pygame.K_RETURN, pygame.KMOD_LCTRL)
+    assert board.scene.finished and "SELECT name FROM spells LIMIT 1" in board.scene.feedback
+    assert board.state.story["golf"]["asteria_golf"] == [1, 3]
+
+
+def test_f5_tries_for_free_and_the_prompt_stays(board):
+    open_puzzle(board, "asteria_below")
+    prompt = board.scene.line
+    board.scene.editor.set_text("SELECT AVG(harvest) FROM villagers")
+    key(board, pygame.K_F5)
+    assert board.scene.rows == [(57.5,)] and not board.scene.error
+    assert board.fatigue.value == 0.2 and board.scene.line == prompt
+    assert board.scene.editor.text == "SELECT AVG(harvest) FROM villagers"
+    board.draw()
+    key(board, pygame.K_F3)                       # the full view, then any key closes it
+    assert board.scene.expanded
+    board.draw()
+    key(board, pygame.K_SPACE)
+    assert not board.scene.expanded
+
+
+def test_a_long_result_scrolls_and_says_where_it_is(board):
+    open_puzzle(board, "asteria_wenna")
+    board.scene.editor.set_text("SELECT field FROM ledger LIMIT 20")
+    key(board, pygame.K_F5)
+    key(board, pygame.K_PAGEDOWN)
+    assert board.scene.result_top == 6
+    board.draw()
 
 
 def test_the_hearth_has_a_notice_board():

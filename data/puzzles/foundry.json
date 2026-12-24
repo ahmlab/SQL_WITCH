@@ -12,7 +12,7 @@
   },
   "puzzles": [
     {"id": "foundry_ready", "kind": "riddle", "concept": "AUTOMATON", "speaker": "Forgemaster Ida", "tables": ["orders"],
-     "goal": {"type": "value"},
+     "goal": {"type": "value"}, "variants": [["UPDATE orders SET ready = 1 WHERE id = 3"]],
      "reference": "SELECT COUNT(*) FROM orders WHERE ready = 1",
      "draft": "SELECT COUNT(*) FROM orders WHERE ready = 0", "reward": {"coins": 3}},
     {"id": "read_the_draft", "kind": "request", "concept": "AUTOMATON", "speaker": "Forgemaster Ida", "tables": ["orders"],
@@ -29,7 +29,7 @@
      "reference": "SELECT c.name FROM customers c JOIN orders o ON o.customer = c.name WHERE c.town = 'Gravesend' AND o.ready = 0",
      "draft": "SELECT c.name FROM customers c JOIN orders o WHERE c.town = 'Gravesend' AND o.ready = 0", "reward": {"coins": 6}},
     {"id": "foundry_limit", "kind": "quest", "concept": "AUTOMATON", "speaker": "Forgemaster Ida", "tables": ["orders"],
-     "goal": {"type": "sequence", "key": "customer"},
+     "goal": {"type": "sequence", "key": "customer", "match": "key"},
      "reference": "SELECT customer, qty FROM orders ORDER BY qty DESC LIMIT 3",
      "draft": "SELECT customer, qty FROM orders ORDER BY qty DESC LIMIT 2", "reward": {"items": {"Ether": 1}}}
   ]

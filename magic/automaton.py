@@ -201,11 +201,18 @@ def normal(sql: str) -> str:
     return " ".join(sql.replace(";", " ").split()).lower()
 
 
-def _rows(conn, sql: str):
+def _rows(conn, sql: str, ordered: bool = False):
+    """The rows a query returns, as comparable text. When the request asks for an order, the
+    order is part of the answer (audit: 116, 118, 119 is not "highest first")."""
     try:
-        return sorted(map(repr, conn.execute(sql).fetchall()))
+        rows = list(map(repr, conn.execute(sql).fetchall()))
     except sqlite3.Error:
         return None
+    return rows if ordered else sorted(rows)
+
+
+def _ordered(sql: str) -> bool:
+    return re.search(r"\bORDER\s+BY\b", sql, re.I) is not None
 
 
 def judge(d: Draft | None, cast_sql: str, conn) -> str:
@@ -219,7 +226,8 @@ def judge(d: Draft | None, cast_sql: str, conn) -> str:
     if not d.slip:
         return "edited"
     if cast_sql.lstrip().upper().startswith("SELECT"):
-        want, got = _rows(conn, d.intended), _rows(conn, cast_sql)
+        ordered = _ordered(d.intended)
+        want, got = _rows(conn, d.intended, ordered), _rows(conn, cast_sql, ordered)
         return "correction" if want is not None and want == got else "edited"
     return "correction" if normal(cast_sql) == normal(d.intended) else "edited"
 

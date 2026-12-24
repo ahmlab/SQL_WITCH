@@ -765,7 +765,7 @@
       "title": "Below the average",
       "prompt": "The village shares seed with the families whose harvest is below the average. Who are they? Bring all of them, and nobody else.",
       "hint": {
-        "1": "First find the average: SELECT AVG(harvest) FROM villagers is a free look.",
+        "1": "First find the average: try SELECT AVG(harvest) FROM villagers with F5. Trying is free.",
         "2": "Then keep the rows WHERE harvest is below that number."
       },
       "done": "Wenna, Orla and Lark. The seed goes out tonight. These salts are for your road."
@@ -1354,7 +1354,30 @@
         "2": "UPDATE census SET name = COALESCE(name, nickname)."
       },
       "done": "Old Tom, Pip, the Quiet One. Not their real names, perhaps, but names someone calls them by. That is what a name is for."
-    }
+    },
+    "diff": {
+      "empty": "Your query returned no rows; the answer has some.",
+      "name": "A column must be called {name}: name it with AS {name}.",
+      "columns": "The answer has {want, plural, one {# column} other {# columns}}; yours has {got}.",
+      "rows": "The answer has {want, plural, one {# row} other {# rows}}; yours has {got}.",
+      "extra_row": "This row should not be there: {row}.",
+      "missing_row": "A row is missing: {row}.",
+      "values": "The right number of rows, but not the right values.",
+      "order": "The right rows, in the wrong order. Which comes first?",
+      "by_chance": "It works on this copy only by chance. On another copy of the tables, with slightly different data, the answer is {want} and your query gives {got}. Read it from the table.",
+      "typed": "You typed the answer instead of reading it. The task wants a query that reads the table, so it stays right when the data changes.",
+      "requires": "The result is right, but this task asks for {technique}.",
+      "object": "{name} must be a {kind}. Check with: SELECT type FROM sqlite_master.",
+      "follows": "It reads right today, but when the table changes it does not follow. A copy stays still; a view follows its table."
+    },
+    "tried": "Tried on a fresh copy: {rows, plural, one {# row} other {# rows}}. Nothing was judged or changed. CTRL+ENTER hands it in.",
+    "assisted": "Solved after seeing the answer: it counts as solved with help.",
+    "golf_heavy": "The right spells, a heavy bag: {rows, plural, one {# row} other {# rows}}, {mp} MP. Par: {par_rows, plural, one {# row} other {# rows}}, {par_mp} MP. Carry less.",
+    "variant": "The desk now holds another copy of the tables, with other data. Write it again without copying.",
+    "more_f3": "F3 more",
+    "desk_keys": "F5 try  CTRL+ENTER hand in  F3 full view  F4 tables  ESC back",
+    "expanded_keys": "Any key closes.",
+    "rows_shown": "{first}-{last} of {total} PgUp/PgDn"
   },
   "encounter": {
     "ink_mites": {

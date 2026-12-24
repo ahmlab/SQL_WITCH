@@ -21,10 +21,12 @@ from typing import Callable
 import pygame
 
 from engine import render
+from engine import settings as settings_screen
 from engine.grimoire import wrap
 from engine.hearth import QueryDesk, draw_hearth
 from i18n import t
-from magic import practice
+from magic import diagnose, practice
+from magic.guard import Miscast
 from magic.db import DATA_DIR
 
 def _region_guardians() -> dict[str, str]:
@@ -116,7 +118,12 @@ class BoardScene:
 
 
 class PuzzleDesk(QueryDesk):
-    """A puzzle at the desk: the player's query is judged by its result (magic/practice.py)."""
+    """A puzzle at the desk: the player's query is judged by its result (magic/practice.py).
+
+    Two actions for one table (audit): F5 tries a query on a fresh copy (Probar: free, no
+    judgement); CTRL+ENTER hands it in (Entregar: judged on every copy of the data, with the
+    first concrete difference when wrong). The prompt stays on top; feedback has its own
+    strip (F4 swaps it with the table list) and F3 opens everything at full size."""
 
     def __init__(self, game, puzzle: practice.Puzzle, back: Callable):
         self.puzzle = puzzle
@@ -128,7 +135,31 @@ class PuzzleDesk(QueryDesk):
         super().__init__(game, puzzle.title_key, puzzle.prompt_key, conn, "", self.run, back,
                          speaker=puzzle.speaker)
         self.editor.set_text("" if puzzle.template else draft)
-        self.line = t(puzzle.prompt_key, **puzzle.text_args)
+        self.prompt = t(puzzle.prompt_key, **puzzle.text_args)
+        self.line = self.prompt
+        self.feedback = ""                       # what the last try or answer said
+        self.show_tables = True                  # the strip under the desk: tables or feedback
+        self.expanded = False                    # F3: prompt, template and feedback, full size
+
+    # ------------------------------------------------------------ the two actions
+
+    def try_sql(self, sql: str) -> None:
+        """Probar: the result on a fresh copy, judged by nobody."""
+        self.error = False
+        self.result_top = self.result_col = 0
+        try:
+            self.columns, self.rows = self.attempt.try_(sql)
+            self.feedback = t("practice.tried", rows=len(self.rows))
+            notes = diagnose.notes(sql, self.attempt.puzzle.connect(), self.rows)
+            for key, params in notes:
+                self.feedback += " " + t("grimoire.note." + key.split(".", 1)[1], **params)
+            self.game.audio.play("scry")
+        except Miscast as miscast:
+            self.columns, self.rows, self.error = [], [], True
+            self.feedback = str(miscast)
+            self.miscast_at = miscast.at
+            self.game.audio.play("miscast")
+        self.show_tables = False
 
     def run(self, sql):
         verdict = self.attempt.answer(sql)
@@ -137,31 +168,110 @@ class PuzzleDesk(QueryDesk):
         if verdict.correct:
             paid = practice.solve(self.game.state, p, verdict) if p.kind != "board" else {}
             lines = [t(f"practice.{p.id}.done") if p.kind != "board" else t("practice.board.done")]
-            if verdict.score is not None and not verdict.under_par:
-                lines = []                      # the companion's "done" is for making par
+            if verdict.score is not None:
                 lines.append(t("practice.golf_score", rows=verdict.score[0], mp=verdict.score[1],
                                par_rows=verdict.par[0], par_mp=verdict.par[1]))
-                lines.append(t("practice.golf_par" if verdict.under_par else "practice.golf_over",
-                               sql=p.reference))
+                lines.append(t("practice.golf_par", sql=p.reference))
                 self.game.codex.demonstrate(p.concept, p.reference, p.speaker)
+            if verdict.assisted:
+                lines.append(t("practice.assisted"))
             if paid:
                 found = [f"{n} x{q}" for n, q in paid.get("items", {}).items()]
                 if paid.get("coins"):
                     found.append(t("hearth.coins", coins=paid["coins"]))
                 lines.append(t("practice.reward", reward=", ".join(found)))
             self.game.autosave()
-            return verdict.columns, verdict.rows, " ".join(lines), True
+            self._feedback(" ".join(lines))
+            return verdict.columns, verdict.rows, self.prompt, True
+        if verdict.over_par:                     # golf: the right spells, too heavy a bag
+            practice.keep_score(self.game.state, p, verdict)
+            self.game.autosave()
+            self._feedback(t("practice.golf_heavy", rows=verdict.score[0], mp=verdict.score[1],
+                             par_rows=verdict.par[0], par_mp=verdict.par[1]))
+            self.error = True
+            return verdict.columns, verdict.rows, self.prompt, False
         lines = [t("practice.wrong") if verdict.fatigue else t("practice.wrong_free")]
+        if verdict.difference is not None:
+            lines.append(t(verdict.difference.key, **verdict.difference.params))
         if verdict.hint:
             lines.append(t(verdict.hint))
         if verdict.reveal:
             lines.append(t("practice.reveal", sql=verdict.reveal))
+        if verdict.variant:                      # Reintentar: the same idea on other data
+            self.conn = p.connect(p.dataset(self.attempt.variant))
+            lines.append(t("practice.variant"))
+            self.clear_editor = True             # the answer leaves the page: write it again
         self.error = True
-        return verdict.columns, verdict.rows, " ".join(lines), False
+        self._feedback(" ".join(lines))
+        return verdict.columns, verdict.rows, self.prompt, False
+
+    def _feedback(self, text: str) -> None:
+        self.feedback, self.show_tables = text, False
+
+    # ------------------------------------------------------------ keys
+
+    def handle(self, event):
+        if event.type == pygame.KEYDOWN and self.expanded:
+            self.expanded = False                # any key closes the full view
+            return
+        if settings_screen.pressed(event, "advice", self.game.settings) and not self.finished:
+            sql = self.editor.text.strip()
+            if sql:
+                self.miscast_at = None
+                self.try_sql(sql)
+                self.editor.restore(sql, self.miscast_at)
+            return
+        super().handle(event)
+        if getattr(self, "clear_editor", False):
+            self.editor.clear()
+            self.clear_editor = False
+        if self.line != self.prompt:             # the prompt stays put; the rest is feedback
+            if self.line.startswith(self.prompt):            # the Grimoire's notes
+                self._feedback(self.feedback + self.line[len(self.prompt):])
+            else:                                            # a miscast
+                self._feedback(self.line)
+            self.line = self.prompt
+
+    def toggle_guide(self) -> None:              # F3 (the help key): everything, full size
+        self.expanded = not self.expanded
+
+    def toggle_tables(self) -> None:             # F4: the strip shows tables or feedback
+        self.show_tables = not self.show_tables
+
+    # ------------------------------------------------------------ drawing
 
     def draw(self, canvas):
         super().draw(canvas)
+        f = render.font()
         if self.puzzle.template:                     # the carved query, above the blank
-            f = render.font()
-            for i, line in enumerate(wrap(self.puzzle.template, 36)[:2]):
-                f.draw(canvas, line, (self.EDITOR.x, self.EDITOR.y + 50 + i * 9), render.LEATHER)
+            for i, line in enumerate(wrap(self.puzzle.template, 36)[:3]):
+                f.draw(canvas, line, (self.EDITOR.x, self.EDITOR.y + 46 + i * 8), render.LEATHER)
+        if not self.show_tables and self.feedback:   # the strip: feedback instead of tables
+            strip = pygame.Rect(4, 136, 312, 32)
+            pygame.draw.rect(canvas, render.NIGHT, strip)
+            lines = wrap(self.feedback, 76)
+            for i, line in enumerate(lines[:4]):
+                f.draw(canvas, line, (6, strip.y + i * 8),
+                       render.PEACH if self.error else render.BUTTER, shadow=render.INK)
+            if len(lines) > 4:
+                more = t("practice.more_f3")
+                f.draw(canvas, more, (strip.right - f.width(more), strip.bottom - 8),
+                       render.GOLD, shadow=render.INK)
+        keys = t("hearth.desk_keys_done") if self.finished else t("practice.desk_keys")
+        pygame.draw.rect(canvas, render.NIGHT, pygame.Rect(0, 169, 320, 11))
+        f.draw(canvas, keys, (6, 170), render.BUTTER, shadow=render.INK)
+        if self.expanded:
+            self._draw_expanded(canvas)
+
+    def _draw_expanded(self, canvas):
+        f = render.font()
+        box = pygame.Rect(6, 6, 308, 168)
+        render.panel(canvas, box)
+        lines = wrap(f"{t(self.title_key)}: {self.prompt}", 74)
+        if self.puzzle.template:
+            lines += [""] + wrap(self.puzzle.template, 74)
+        if self.feedback:
+            lines += [""] + wrap(self.feedback, 74)
+        for i, line in enumerate(lines[:19]):
+            f.draw(canvas, line, (box.x + 4, box.y + 4 + i * 8), render.INK)
+        f.draw(canvas, t("practice.expanded_keys"), (box.x + 4, box.bottom - 9), render.SLATE)

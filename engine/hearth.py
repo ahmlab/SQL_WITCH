@@ -353,6 +353,8 @@ class QueryDesk:
         self.editor.set_text(draft)
         self.conn = conn                          # read only for the Grimoire's notes
         self.miscast_at: int | None = None
+        self.result_top = 0                       # the result scrolls: first row shown
+        self.result_col = 0                       # and how many characters it is moved left
         self.columns: list[str] = []
         self.rows: list[tuple] = []
         self.line = t(prompt_key)
@@ -369,8 +371,24 @@ class QueryDesk:
     def update(self, dt):
         self.time += dt
 
+    RESULT_ROWS = 6                               # rows of a result the desk shows at once
+
+    def scroll_result(self, event) -> bool:
+        """PAGE UP/DOWN walk the rows of a long result; with SHIFT, the columns of a wide one.
+        Every row and column can be reached with the keyboard (audit: the desk showed six)."""
+        if event.type != pygame.KEYDOWN or event.key not in (pygame.K_PAGEUP, pygame.K_PAGEDOWN):
+            return False
+        step = -1 if event.key == pygame.K_PAGEUP else 1
+        if event.mod & pygame.KMOD_SHIFT:
+            self.result_col = max(0, self.result_col + step * 8)
+        else:
+            last = max(0, len(self.rows) - self.RESULT_ROWS)
+            self.result_top = max(0, min(last, self.result_top + step * self.RESULT_ROWS))
+        return True
+
     def submit(self, sql: str) -> None:
         self.error = False                        # run() may set it: a wrong answer
+        self.result_top = self.result_col = 0
         try:
             self.columns, self.rows, line, done = self.run(sql)
             self.line = line or t(self.prompt_key)
@@ -396,6 +414,8 @@ class QueryDesk:
         if self.finished and event.type == pygame.KEYDOWN and \
                 event.key in (pygame.K_RETURN, pygame.K_KP_ENTER) and self.done_back:
             self.back(self.line)
+            return
+        if self.scroll_result(event):
             return
         sql = self.editor.handle_event(event)
         if sql:
@@ -438,17 +458,25 @@ class QueryDesk:
             for i, v in enumerate(row):
                 widths[i] = max(widths[i], len(cell_text(v)))
         canvas.set_clip(self.RESULT)
-        x = self.RESULT.x
+        x = self.RESULT.x - self.result_col * render.ADVANCE
         xs = []
         for w in widths:
             xs.append(x)
             x += (w + 1) * render.ADVANCE
         for name, x in zip(self.columns, xs):
             f.draw(canvas, name, (x, self.RESULT.y), render.LEATHER)
-        for r, row in enumerate(self.rows[:6]):
+        top = self.result_top
+        for r, row in enumerate(self.rows[top:top + self.RESULT_ROWS]):
             for value, x in zip(row, xs):
                 f.draw(canvas, cell_text(value), (x, self.RESULT.y + 10 + r * 10), render.INK)
         canvas.set_clip(None)
+        wide = x > self.RESULT.right
+        if len(self.rows) > self.RESULT_ROWS or wide or self.result_col:
+            # Where the page is in a long result, and that PAGE UP/DOWN reach the rest.
+            shown = t("practice.rows_shown", first=top + 1,
+                      last=min(len(self.rows), top + self.RESULT_ROWS), total=len(self.rows))
+            f.draw(canvas, shown, (self.RESULT.right - f.width(shown), self.RESULT.y - 8),
+                   render.GOLD)
 
 
 # ------------------------------------------------------------------ the Scroll shelf

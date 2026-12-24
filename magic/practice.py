@@ -6,11 +6,12 @@ hardened copy of its tables and compares the *result* with the result of the puz
 reference query, never the text. So any query that reaches the answer is right, and a puzzle
 can never be passed by typing the "expected" words.
 
-Goals (goal.type):
-- value: the first cell of the result equals the reference's first cell.
-- set: the values of column goal.key in the result are exactly the reference's (order free).
-- sequence: the values of column goal.key are the reference's, in the same order (ORDER BY:
-  the Scattered Library's puzzles, where the order is the answer).
+Goals (goal.type), judged on the whole shape (compare(): rows, columns, duplicates; aliases
+free unless goal.names asks for one), on the puzzle's tables and on each of its variants:
+- value: one row, one value, the reference's.
+- set: the reference's rows, in any order (goal.match "key": only column goal.key counts).
+- sequence: the same rows, ordered by goal.key as the reference is (ORDER BY: the Scattered
+  Library's puzzles, where the order is the answer).
 - contains (query golf): the result holds every reference value of goal.key; the score is the
   rows returned and the MP those rows would cost (rows naming a spell of the costs table), and
   the companion's own query sets the par. Golf never measures time or keystrokes.
@@ -30,17 +31,23 @@ query is shown, so nothing here ever blocks the way.
 Must not: never import pygame; never read the clock (the daily seed comes from the caller);
 never use a battle's rng; never write to the save except through solve().
 
-STATUS: puzzles by result (value, set, sequence, contains, after), cloze, golf par, hints, reveal, rewards,
+STATUS: puzzles by result (value, set, sequence, contains, after), exact shape, variants, first
+difference, try vs hand in, cloze, golf par, hints, reveal then variant, assisted solves, rewards,
 the Dummy's daily board.
 """
 
 from __future__ import annotations
 
+import itertools
 import json
 import random
 import sqlite3
+from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
+
+import sqlglot
+from sqlglot import exp
 
 from magic import guard
 from magic.db import DATA_DIR, insert_rows, read_csv
@@ -103,6 +110,7 @@ class Puzzle:
     reveal_after: int = 3
     reward: dict = field(default_factory=dict)
     text_args: dict = field(default_factory=dict)   # the daily board fills its question
+    variants: list = field(default_factory=list)    # other copies of the data: SQL patches
 
     @property
     def title_key(self) -> str:
@@ -117,8 +125,19 @@ class Puzzle:
         return f"practice.{self.id}.hint.{n}" if self.kind != "board" else \
             f"practice.board.hint.{n}"
 
-    def connect(self) -> sqlite3.Connection:
-        return guard.harden(build_tables(self.tables))
+    def dataset(self, index: int) -> list[str]:
+        """The SQL that turns the puzzle's tables into copy `index` (0: the tables as given)."""
+        return list(self.variants[index - 1]) if 0 < index <= len(self.variants) else []
+
+    def _tables(self, patches=()) -> sqlite3.Connection:
+        conn = build_tables(self.tables)
+        for sql in patches:                        # the puzzle's own data, not a cast
+            conn.execute(sql)
+        conn.commit()
+        return conn
+
+    def connect(self, patches=()) -> sqlite3.Connection:
+        return guard.harden(self._tables(patches))
 
     def query_for(self, answer: str) -> str:
         """The query an answer stands for: a cloze fills its blank, the rest are queries."""
@@ -126,22 +145,46 @@ class Puzzle:
             return self.template.replace(BLANK, answer.strip())
         return answer
 
-    def expected(self) -> tuple[list[str], list[tuple]]:
-        conn = build_tables(self.tables)
+    def expected(self, patches=()) -> tuple[list[str], list[tuple]]:
+        conn = self._tables(patches)
         if self.goal["type"] == "after":
             return self.world_after(conn, self.reference)
         cursor = conn.execute(self.reference)
         return [d[0] for d in cursor.description], cursor.fetchall()
 
-    def world_after(self, conn: sqlite3.Connection, sql: str) -> tuple[list[str], list[tuple]]:
-        """Run a write (through the guard, as a cast), then read the world with goal.check."""
+    def world_after(self, conn: sqlite3.Connection, sql: str, then=()) -> tuple[list[str], list[tuple]]:
+        """Run a write (through the guard, as a cast), then read the world with goal.check.
+        `then` is the puzzle's own SQL run after the write (a view must follow its table)."""
         conn.isolation_level = None                # the cast decides its own transactions
         guard.run_query(conn, sql)
         try:
+            for step in then:
+                conn.execute(step)
             cursor = conn.execute(self.goal["check"])
         except sqlite3.Error:                      # the answer dropped what the check reads
             return [], []
         return [d[0] for d in cursor.description], cursor.fetchall()
+
+    def after_checks(self, sql: str, patches=()) -> "Difference | None":
+        """What a write puzzle asks beyond the rows: the kind of object made (a view, not a
+        table that only looks like one), and that the world still reads right after the
+        puzzle's own changes (goal.then: a view follows its table, a copy does not)."""
+        goal = self.goal
+        for name, kind in goal.get("objects", {}).items():
+            conn = self.connect(patches)
+            self.world_after(conn, sql)
+            found = conn.execute("SELECT type FROM sqlite_master WHERE lower(name) = lower(?)",
+                                 (name,)).fetchone()
+            if found is None or found[0] != kind:
+                return Difference("practice.diff.object", {"name": name, "kind": kind.upper()})
+        if goal.get("then"):
+            ref_columns, ref_rows = self.world_after(self._tables(patches), self.reference,
+                                                     goal["then"])
+            columns, rows = self.world_after(self.connect(patches), sql, goal["then"])
+            diff = compare({"type": "set"}, ref_columns, ref_rows, columns, rows)
+            if diff is not None:
+                return Difference("practice.diff.follows")
+        return None
 
 
 def load(region: str) -> list[Puzzle]:
@@ -158,7 +201,7 @@ def load(region: str) -> list[Puzzle]:
         out.append(Puzzle(p["id"], p["kind"], p["concept"], data["region"], tables, p["goal"],
                           p["reference"], p.get("speaker", "Grimoire"), p.get("template"),
                           p.get("draft", ""), p.get("hints", 2), p.get("reveal_after", 3),
-                          p.get("reward", {})))
+                          p.get("reward", {}), variants=p.get("variants", [])))
     return out
 
 
@@ -192,6 +235,56 @@ def _column(columns: list[str], rows: list[tuple], key: str) -> list:
     return [row[i] for row in rows]
 
 
+def _cell(value):
+    """A value as the judge compares it: 35 and 35.0 are the same number; text is exact."""
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return ("n", round(float(value), 6))
+    if value is None:
+        return ("z",)
+    return ("s", value)
+
+
+def _uncell(cells) -> list:
+    return [c[1] if len(c) > 1 else None for c in cells]
+
+
+def _bag(rows) -> Counter:
+    return Counter(tuple(_cell(v) for v in row) for row in rows)
+
+
+def _show(row) -> str:
+    """One row, short, for a hint: (Esme, 15)."""
+    cells = ["NULL" if v is None else str(v) for v in row]
+    return cells[0] if len(cells) == 1 else "(" + ", ".join(cells) + ")"
+
+
+@dataclass
+class Difference:
+    """The first concrete difference between an answer and the goal: a key and its params."""
+    key: str
+    params: dict = field(default_factory=dict)
+
+
+def _projection(ref_columns, ref_rows, columns, rows) -> tuple[int, ...] | None:
+    """Which of the answer's columns, in which order, hold the reference's columns. Names do
+    not matter (an alias is free), values do: the rows must match as a bag."""
+    width = len(ref_columns)
+    if len(columns) < width:
+        return None
+    want = _bag(ref_rows)
+    names = [c.lower() for c in columns]
+    first = tuple(names.index(c.lower()) for c in ref_columns if c.lower() in names)
+    tries = itertools.permutations(range(len(columns)), width)
+    if len(first) == width:                               # same names: try that first
+        tries = itertools.chain([first], tries)
+    for n, order in enumerate(tries):
+        if n > 5000:                                      # a very wide answer: give up kindly
+            break
+        if _bag([tuple(row[i] for i in order) for row in rows]) == want:
+            return order
+    return None
+
+
 @dataclass
 class Verdict:
     correct: bool
@@ -204,6 +297,10 @@ class Verdict:
     under_par: bool = False
     fatigue: float = 0.0             # how much this answer tired the witch
     first_solve: bool = False
+    difference: "Difference | None" = None   # the first concrete difference, when wrong
+    over_par: bool = False           # golf: the right spells in too heavy a bag
+    assisted: bool = False           # solved after the reference was shown
+    variant: bool = False            # the desk now holds a copy with other data
 
 
 def golf_score(puzzle: Puzzle, columns: list[str], rows: list[tuple]) -> tuple[int, int]:
@@ -223,64 +320,175 @@ def golf_score(puzzle: Puzzle, columns: list[str], rows: list[tuple]) -> tuple[i
     return len(rows), mp
 
 
+def compare(goal: dict, ref_columns, ref_rows, columns, rows) -> Difference | None:
+    """None when the answer's result is the goal's; else the first difference that matters.
+
+    The whole shape counts (audit: a list of seven names is not "the sender"): the same number
+    of rows and columns, every row the reference has, duplicates included. Column names are
+    free unless goal.names asks for them; the order of rows counts only for sequence goals
+    (and then by goal.key, so rows tied on it may come in any order)."""
+    kind = goal["type"]
+    if kind == "contains":                                # golf: score decides the rest
+        key = goal["key"]
+        want = set(_column(ref_columns, ref_rows, key))
+        got = set(_column(columns, rows, key))
+        if not want <= got:
+            missing = sorted(map(str, want - got))[:1]
+            return Difference("practice.diff.missing_row", {"row": missing[0] if missing else "?"})
+        return None
+    if ref_rows and not rows:
+        return Difference("practice.diff.empty")
+    if goal.get("match") == "key":                        # only goal.key counts (any columns)
+        key = goal["key"]
+        if key.lower() not in [c.lower() for c in columns]:
+            return Difference("practice.diff.name", {"name": key})
+        return compare({"type": kind, "key": key}, [key], [(v,) for v in
+                       _column(ref_columns, ref_rows, key)], [key],
+                       [(v,) for v in _column(columns, rows, key)])
+    for name in goal.get("names", ()):
+        if name.lower() not in [c.lower() for c in columns]:
+            return Difference("practice.diff.name", {"name": name})
+    if len(columns) != len(ref_columns) and not (goal.get("extra_columns") and
+                                                 len(columns) > len(ref_columns)):
+        return Difference("practice.diff.columns", {"want": len(ref_columns), "got": len(columns)})
+    if len(rows) != len(ref_rows):
+        return Difference("practice.diff.rows", {"want": len(ref_rows), "got": len(rows)})
+    order = _projection(ref_columns, ref_rows, columns, rows)
+    if order is None:
+        names = [c.lower() for c in columns]
+        guess = tuple(names.index(c.lower()) if c.lower() in names else i
+                      for i, c in enumerate(ref_columns)) if len(columns) >= len(ref_columns) \
+            else tuple(range(len(columns)))
+        got = _bag([tuple(row[i] for i in guess if i < len(row)) for row in rows])
+        want = _bag(ref_rows)
+        extra = list((got - want).elements())
+        missing = list((want - got).elements())
+        if extra:
+            return Difference("practice.diff.extra_row", {"row": _show(_uncell(extra[0]))})
+        if missing:
+            return Difference("practice.diff.missing_row", {"row": _show(_uncell(missing[0]))})
+        return Difference("practice.diff.values")
+    if kind == "sequence":
+        key = goal.get("key")
+        names = [c.lower() for c in ref_columns]
+        k = names.index(key.lower()) if key and key.lower() in names else None
+        got_rows = [tuple(row[i] for i in order) for row in rows]
+        if k is not None:
+            same = all(_same(a[k], b[k]) for a, b in zip(got_rows, ref_rows))
+        else:
+            same = [tuple(map(_cell, r)) for r in got_rows] == [tuple(map(_cell, r))
+                                                               for r in ref_rows]
+        if not same:
+            return Difference("practice.diff.order")
+    return None
+
+
 def judge(puzzle: Puzzle, columns: list[str], rows: list[tuple]) -> bool:
-    goal = puzzle.goal
+    """The answer's result against the reference's, on the puzzle's own tables."""
     ref_columns, ref_rows = puzzle.expected()
-    if goal["type"] == "after":              # the same world, whatever order the rows come in
-        return len(rows) == len(ref_rows) and sorted(map(repr, rows)) == sorted(map(repr, ref_rows))
-    if goal["type"] == "value":
-        return bool(rows) and bool(ref_rows) and _same(rows[0][0], ref_rows[0][0])
-    key = goal["key"]
-    want = set(_column(ref_columns, ref_rows, key))
-    got = _column(columns, rows, key)
-    if goal["type"] == "set":
-        return bool(got) and set(got) == want and len(got) == len(want)
-    if goal["type"] == "contains":
-        return want <= set(got)
-    if goal["type"] == "sequence":           # the same values, in the same order (ORDER BY)
-        expected = _column(ref_columns, ref_rows, key)
-        return bool(got) and len(got) == len(expected) and \
-            all(_same(a, b) for a, b in zip(got, expected))
-    raise ValueError(f"unknown goal type {goal['type']!r}")
+    return compare(puzzle.goal, ref_columns, ref_rows, columns, rows) is None
+
+
+def reads_a_table(sql: str) -> bool:
+    try:
+        trees = [t for t in sqlglot.parse(sql, read="sqlite") if t is not None]
+    except Exception:
+        return True                                       # not ours to judge: the guard did
+    return any(tree.find(exp.Table) is not None for tree in trees)
 
 
 class Attempt:
-    """One go at a puzzle: answers, wrong answers, hints, the reveal."""
+    """One go at a puzzle: tries (free), answers, wrong answers, hints, the reveal."""
 
     def __init__(self, puzzle: Puzzle, fatigue=None, solved: set[str] | None = None):
         self.puzzle = puzzle
         self.fatigue = fatigue                 # magic.fatigue.Fatigue, or None (no stakes)
         self.wrong = 0
+        self.tries = 0
         self.solved = False
+        self.revealed = False                  # the reference was shown: a success is assisted
+        self.variant = 0                       # after a reveal, a fresh copy with other data
         self.already = bool(solved and puzzle.id in solved)
 
-    def answer(self, text: str) -> Verdict:
-        """Raises Miscast for a query the guard refuses (free: a miscast is not an answer)."""
+    def _run(self, sql: str, runes, patches) -> tuple[list[str], list[tuple]]:
+        if self.puzzle.goal["type"] == "after":    # a write puzzle reads the world it leaves
+            return self.puzzle.world_after(self.puzzle.connect(patches), sql)
+        if runes.kind != "read":
+            raise Miscast("practice.read_only")
+        return guard.run_query(self.puzzle.connect(patches), sql)
+
+    def try_(self, text: str) -> tuple[list[str], list[tuple]]:
+        """Probar: run the query on a fresh copy and show what it returns. No judgement, no
+        Fatigue, no reward: a hypothesis is free to test. Raises Miscast like answer()."""
         sql = self.puzzle.query_for(text)
         runes = guard.inspect(sql)
-        if self.puzzle.goal["type"] == "after":    # a write puzzle reads the world it leaves
-            columns, rows = self.puzzle.world_after(self.puzzle.connect(), sql)
-        elif runes.kind != "read":
+        self.tries += 1
+        return self._run(sql, runes, self.puzzle.dataset(self.variant))
+
+    def check(self, sql: str, runes) -> tuple[list[str], list[tuple], Difference | None]:
+        """The answer on every copy of the data the puzzle has (its own, then its variants):
+        a query that is right only by chance on one copy is not right."""
+        p = self.puzzle
+        shown = None
+        order = [self.variant] + [i for i in range(len(p.variants) + 1) if i != self.variant]
+        for n, index in enumerate(order):
+            patches = p.dataset(index)
+            columns, rows = self._run(sql, runes, patches)
+            if shown is None:
+                shown = (columns, rows)
+            ref_columns, ref_rows = p.expected(patches)
+            diff = compare(p.goal, ref_columns, ref_rows, columns, rows)
+            if diff is None and p.goal["type"] == "after":
+                diff = p.after_checks(sql, patches)
+            if diff is not None:
+                if n > 0:                          # right here, wrong when the data changes
+                    diff = Difference("practice.diff.by_chance", {
+                        "want": _show(ref_rows[0]) if ref_rows else "-",
+                        "got": _show(rows[0]) if rows else "-"})
+                return shown[0], shown[1], diff
+        return shown[0], shown[1], None
+
+    def answer(self, text: str) -> Verdict:
+        """Entregar: judge the answer. Raises Miscast for a query the guard refuses (free: a
+        miscast is not an answer)."""
+        sql = self.puzzle.query_for(text)
+        runes = guard.inspect(sql)
+        p = self.puzzle
+        if p.goal["type"] != "after" and runes.kind != "read":
             raise Miscast("practice.read_only")
-        else:
-            columns, rows = guard.run_query(self.puzzle.connect(), sql)
-        verdict = Verdict(judge(self.puzzle, columns, rows), columns, rows)
-        if self.puzzle.kind == "golf":
-            verdict.score = golf_score(self.puzzle, columns, rows)
-            ref_cols, ref_rows = self.puzzle.expected()
-            verdict.par = golf_score(self.puzzle, ref_cols, ref_rows)
+        columns, rows, diff = self.check(sql, runes)
+        if diff is None and reads_a_table(p.reference) and not reads_a_table(sql):
+            diff = Difference("practice.diff.typed")     # SELECT 35: read it, do not type it
+        for technique in p.goal.get("requires", ()):
+            if diff is None and technique not in runes:
+                diff = Difference("practice.diff.requires", {"technique": technique})
+        verdict = Verdict(diff is None, columns, rows)
+        verdict.difference = diff
+        if p.kind == "golf":
+            verdict.score = golf_score(p, columns, rows)
+            ref_cols, ref_rows = p.expected()
+            verdict.par = golf_score(p, ref_cols, ref_rows)
             verdict.under_par = verdict.correct and verdict.score <= verdict.par
+            if verdict.correct and not verdict.under_par:
+                # The right spells, a heavy bag: golf is about the bag, so it is not done yet.
+                verdict.correct, verdict.over_par = False, True
+                return verdict
         if verdict.correct:
             verdict.first_solve = not self.solved and not self.already
+            verdict.assisted = self.revealed
             self.solved = True
             return verdict
         self.wrong += 1
-        if self.fatigue is not None and self.puzzle.kind != "board":
+        if self.fatigue is not None and p.kind != "board":
             verdict.fatigue = self.fatigue.rise("wrong_answer")
-        if self.wrong <= self.puzzle.hints:
-            verdict.hint = self.puzzle.hint_key(self.wrong)
-        if self.wrong >= self.puzzle.reveal_after:
-            verdict.reveal = self.puzzle.reference
+        if self.wrong <= p.hints:
+            verdict.hint = p.hint_key(self.wrong)
+        if self.wrong >= p.reveal_after and not self.revealed:
+            verdict.reveal = p.reference
+            self.revealed = True
+            if p.variants:                         # Reintentar: the same idea on other data
+                self.variant = 1
+                verdict.variant = True
         return verdict
 
 
@@ -289,6 +497,12 @@ def solve(state, puzzle: Puzzle, verdict: Verdict) -> dict:
     story = state.story
     solved = story.setdefault("solved", [])
     paid: dict = {}
+    if verdict.assisted:                           # solved after the reveal: kept apart
+        assisted = story.setdefault("assisted", [])
+        if puzzle.id not in assisted:
+            assisted.append(puzzle.id)
+    elif puzzle.id in story.get("assisted", []):   # later solved alone: it is the player's now
+        story.setdefault("autonomous", []).append(puzzle.id)
     if puzzle.id not in solved:
         solved.append(puzzle.id)
         reward = puzzle.reward
@@ -305,12 +519,18 @@ def solve(state, puzzle: Puzzle, verdict: Verdict) -> dict:
                 satchel[name] = satchel.get(name, 0) + qty
             state.inventory = satchel
             paid["items"] = dict(reward["items"])
-    if verdict.score is not None:
-        best = story.setdefault("golf", {})
-        old = best.get(puzzle.id)
-        if old is None or tuple(verdict.score) < tuple(old):
-            best[puzzle.id] = list(verdict.score)
+    keep_score(state, puzzle, verdict)
     return paid
+
+
+def keep_score(state, puzzle: Puzzle, verdict: Verdict) -> None:
+    """Golf keeps the best bag the player ever carried, over par or not."""
+    if verdict.score is None:
+        return
+    best = state.story.setdefault("golf", {})
+    old = best.get(puzzle.id)
+    if old is None or tuple(verdict.score) < tuple(old):
+        best[puzzle.id] = list(verdict.score)
 
 
 # ------------------------------------------------------------------ the Dummy's board

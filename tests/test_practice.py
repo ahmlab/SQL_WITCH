@@ -14,17 +14,18 @@ from save.state import GameState
 
 TWO_WAYS = {
     "asteria_paths": ["SELECT name FROM paths LIMIT 1", "SELECT name FROM paths WHERE safe = 1"],
-    "asteria_gate": ["SELECT COUNT(*) FROM ledger", "SELECT MAX(id) FROM ledger"],
+    "asteria_gate": ["SELECT COUNT(*) FROM ledger", "SELECT COUNT(field) FROM ledger"],
     "asteria_cloze": ["LIMIT", "WHERE id <="],
     "asteria_wenna": ["SELECT field FROM ledger WHERE farmer = 'Wenna Barley'",
-                      "SELECT field, farmer FROM ledger LIMIT 1 OFFSET 211"],
+                      "SELECT field FROM ledger WHERE farmer LIKE 'Wenna%'"],
     "asteria_golf": ["SELECT name FROM spells LIMIT 1",
-                     "SELECT name FROM spells WHERE element = 'Fire'"],
+                     "SELECT name FROM spells WHERE name = 'Ember'"],
     "asteria_nell": ["SELECT * FROM orders LIMIT 4", "SELECT id FROM orders WHERE id < 5"],
     "asteria_tobias": ["SELECT field, crop, harvest FROM ledger LIMIT 5",
-                       "SELECT field FROM ledger WHERE id <= 5"],
+                       "SELECT field, crop, harvest FROM ledger WHERE id <= 5"],
     "asteria_below": ["SELECT name FROM villagers WHERE harvest < (SELECT AVG(harvest) FROM villagers)",
-                      "SELECT name FROM villagers WHERE harvest < 57"],
+                      "SELECT name FROM villagers WHERE harvest * (SELECT COUNT(*) FROM villagers)"
+                      " < (SELECT SUM(harvest) FROM villagers)"],
 }
 
 
@@ -78,9 +79,9 @@ def test_query_golf_scores_by_rows_and_mp_never_by_time():
     puzzle = puzzles()["asteria_golf"]
     tight = practice.Attempt(puzzle).answer("SELECT name FROM spells LIMIT 1")
     loose = practice.Attempt(puzzle).answer("SELECT name FROM spells LIMIT 4")
-    assert tight.correct and loose.correct
+    assert tight.correct and not loose.correct and loose.over_par    # golf is about the bag
     assert tight.score == (1, 3) and tight.par == (1, 3) and tight.under_par
-    assert loose.score == (4, 12) and not loose.under_par
+    assert loose.score == (4, 12) and not loose.under_par and loose.fatigue == 0
     import inspect
     assert "time" not in inspect.getsource(practice.golf_score)
 
@@ -89,10 +90,13 @@ def test_solving_pays_once_and_golf_keeps_the_best():
     state = GameState(coins=0, inventory={})
     puzzle = puzzles()["asteria_golf"]
     loose = practice.Attempt(puzzle).answer("SELECT name FROM spells LIMIT 4")
-    assert practice.solve(state, puzzle, loose) == {"coins": 5}
-    tight = practice.Attempt(puzzle, solved=set(state.story["solved"])).answer(
+    practice.keep_score(state, puzzle, loose)                 # over par: kept, not paid
+    assert state.story["golf"]["asteria_golf"] == [4, 12] and state.coins == 0
+    tight = practice.Attempt(puzzle).answer("SELECT name FROM spells LIMIT 1")
+    assert practice.solve(state, puzzle, tight) == {"coins": 5}
+    again = practice.Attempt(puzzle, solved=set(state.story["solved"])).answer(
         "SELECT name FROM spells LIMIT 1")
-    assert practice.solve(state, puzzle, tight) == {}
+    assert practice.solve(state, puzzle, again) == {}
     assert state.coins == 5 and state.story["golf"]["asteria_golf"] == [1, 3]
     quest = puzzles()["asteria_below"]
     practice.solve(state, quest, practice.Attempt(quest).answer(TWO_WAYS["asteria_below"][0]))
@@ -166,3 +170,69 @@ def test_the_concept_check_catches_a_concept_with_no_recurrence():
     broken = copy.deepcopy(data)
     broken["concepts"][1]["later_guardian"] = "planned:someone"
     assert any("only planned" in p for p in validate(broken))
+
+
+# ------------------------------------------------------------------ audit: the judge is exact
+
+@pytest.mark.parametrize("pid, answer, why", [
+    ("archive_sender", "SELECT name FROM people", "practice.diff.rows"),          # seven names
+    ("archive_sender", "SELECT name FROM people LIMIT 1", "practice.diff.by_chance"),
+    ("crypt_line", "SELECT 35", "practice.diff.by_chance"),                       # typed
+    ("crypt_inner", "SELECT name FROM households WHERE income < 35", "practice.diff.by_chance"),
+    ("barracks_memorial", "SELECT COUNT(*) AS came_home FROM roll WHERE home = 1 GROUP BY company"
+     " ORDER BY company", "practice.diff.columns"),                              # no company
+    ("barracks_memorial", "SELECT company, COUNT(*) FROM roll WHERE home = 1 GROUP BY company"
+     " ORDER BY company", "practice.diff.name"),                                 # alias asked
+    ("asteria_tobias", "SELECT field FROM ledger LIMIT 5", "practice.diff.columns"),
+    ("draft_approved", "CREATE TABLE approved_rooms AS SELECT room, floor FROM plans"
+     " WHERE approved = 1", "practice.diff.object"),                             # not a view
+])
+def test_accidental_answers_from_the_audit_are_refused_with_the_first_difference(pid, answer, why):
+    verdict = practice.Attempt(practice.find(pid)).answer(answer)
+    assert not verdict.correct and verdict.difference.key == why
+
+
+@pytest.mark.parametrize("pid, answer", [
+    ("keep_trade", "SELECT name AS merchant FROM travellers WHERE purpose = 'trade' AND papers = 1"),
+    ("crypt_inner", "SELECT name FROM households WHERE income < (SELECT AVG(income) FROM households"
+     " WHERE helped = 1)"),
+    ("barracks_memorial", "SELECT company, COUNT(name) AS came_home FROM roll WHERE home = 1"
+     " GROUP BY company ORDER BY company"),
+])
+def test_equivalent_answers_pass_on_every_copy_of_the_data(pid, answer):
+    assert practice.Attempt(practice.find(pid)).answer(answer).correct
+
+
+def test_no_untouched_draft_solves_its_own_puzzle():
+    for region in practice.regions():
+        for p in practice.load(region):
+            if p.draft:
+                assert not practice.Attempt(p).answer(p.draft).correct, p.id
+
+
+def test_the_order_counts_when_it_is_the_goal():
+    p = practice.find("library_cats")
+    right = "SELECT name FROM cats ORDER BY age DESC"
+    assert practice.Attempt(p).answer(right).correct
+    verdict = practice.Attempt(p).answer("SELECT name FROM cats ORDER BY age")
+    assert verdict.difference.key == "practice.diff.order"
+
+
+def test_trying_is_free_and_judges_nothing():
+    fatigue = Fatigue(0.2)
+    attempt = practice.Attempt(practice.find("asteria_below"), fatigue)
+    columns, rows = attempt.try_("SELECT AVG(harvest) FROM villagers")
+    assert rows == [(57.5,)] and fatigue.value == 0.2 and attempt.wrong == 0
+
+
+def test_after_the_reveal_the_desk_moves_to_other_data_and_a_success_is_assisted():
+    state = GameState(coins=0, inventory={})
+    p = practice.find("crypt_inner")
+    attempt = practice.Attempt(p)
+    for _ in range(p.reveal_after):
+        verdict = attempt.answer("SELECT name FROM households")
+    assert verdict.reveal and verdict.variant and attempt.variant == 1
+    done = attempt.answer(p.reference)
+    assert done.correct and done.assisted
+    practice.solve(state, p, done)
+    assert state.story["assisted"] == ["crypt_inner"]

@@ -20,7 +20,7 @@
   },
   "puzzles": [
     {"id": "archive_sender", "kind": "scrying", "concept": "JOIN", "speaker": "Una", "tables": ["letters", "people"],
-     "goal": {"type": "value"},
+     "goal": {"type": "value"}, "variants": [["UPDATE letters SET sender_id = 4 WHERE subject = 'the flood'"]],
      "reference": "SELECT p.name FROM letters l JOIN people p ON p.id = l.sender_id WHERE l.subject = 'the flood'",
      "draft": "SELECT * FROM letters LIMIT 4", "reward": {"coins": 4}},
     {"id": "archive_teodor", "kind": "request", "concept": "JOIN", "speaker": "Ivo", "tables": ["letters", "people"],

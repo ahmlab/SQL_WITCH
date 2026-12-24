@@ -17,18 +17,42 @@ A region file has shared `tables` (inline `columns` and `rows`, or a `csv` in
 | `concept` | the technique it exercises (an id of `data/concepts.json`) |
 | `tables` | which shared tables it can read |
 | `reference` | the puzzle's own query: its result is the answer |
-| `goal` | `value` (the first cell), `set` with `key` (exactly those values of that column), `sequence` with `key` (those values in the same order: the Library's ORDER BY puzzles, where the order is the answer), `contains` with `key` and `costs` (query golf: the result must hold them), `after` with `check` (a write puzzle, below) |
+| `goal` | `value` (one row, one value), `set` (the reference's rows, in any order), `sequence` with `key` (the same rows, ordered by `key` as the reference is: the Library's ORDER BY puzzles), `contains` with `key` and `costs` (query golf: the result must hold them), `after` with `check` (a write puzzle, below) |
+| `goal.names` | column names the task asks for (`["came_home"]`): the answer must use them (`AS came_home`). Otherwise names are free: `name AS merchant` is as good as `name` |
+| `goal.match` | `"key"`: only the `key` column counts, whatever other columns the answer shows ("show me the four orders") |
+| `goal.requires` | techniques the task asks for by name (`["JOIN"]`); say so in the prompt |
+| `goal.objects`, `goal.then` | write puzzles: the kind of object the answer must create (`{"approved_rooms": "view"}`), and SQL the puzzle runs afterwards to see that the world still reads right (a view follows its table, a copy does not) |
+| `variants` | other copies of the data, each a list of SQL patches (`[["UPDATE households SET income = 74 WHERE name = 'Brand'"]]`): the answer must be right on every copy, so a typed number or a lucky `LIMIT 1` is not |
 | `template` | cloze only: the carved query with one `____`; the player writes only the blank |
 | `draft` | what the editor starts with |
 | `speaker`, `hints`, `reveal_after`, `reward` | who asks; how many hint keys; after how many wrong answers the reference is shown; coins and items paid on the first solve |
 
 Text lives in `data/i18n/en.json`: `practice.<id>.title`, `.prompt`, `.hint.1`, `.hint.2`,
-`.done`. A wrong answer costs `rise.wrong_answer` Fatigue (`data/fatigue.json`) and shows the
-next hint; nothing ever blocks the way (after `reveal_after` wrong answers the answer is shown).
+`.done`.
+
+**How an answer is judged** (the audit of December 2026 found answers passing by accident): the
+whole shape counts, the same number of rows and columns and every row of the reference,
+duplicates included; values decide which of the answer's columns is which, so column order and
+aliases are free unless `goal.names` asks for a name. The answer runs on the puzzle's tables and
+on each of its `variants`; a query that reads no table when the reference does ("SELECT 35") is
+refused. A wrong answer shows the **first concrete difference** (`practice.diff.*`: a row too
+many, a missing column, the wrong order, right only by chance on this copy), then the next hint.
+A test checks that no untouched `draft` solves its own puzzle.
+
+**Two actions at the desk.** F5 **tries** a query on a fresh copy: the result is shown, nothing
+is judged, no Fatigue, no reward, so testing an idea (the average first) is free. CTRL+ENTER
+**hands it in**: a wrong answer costs `rise.wrong_answer` Fatigue (`data/fatigue.json`) and
+shows the difference and the next hint. After `reveal_after` wrong answers the reference is
+shown and, if the puzzle has `variants`, the desk moves to another copy of the data and clears
+the editor: the player writes the idea again on other data. A success after the reveal is
+recorded apart (`story.assisted`). The prompt stays on top; feedback has its own strip (F4 swaps
+it with the table list), F3 shows prompt, carved query and feedback at full size, and PAGE
+UP/DOWN walk a long result (SHIFT for a wide one).
 
 **Query golf** scores the rows returned and the MP they would cost (every row naming a spell of
-the `costs` table pays its `mp_cost`); the companion's `reference` is par, and it is shown
-afterwards and recorded in the Codex. It never measures time or keystrokes.
+the `costs` table pays its `mp_cost`); the companion's `reference` is par. Golf is done (and
+pays) only at or under par: a heavier bag keeps its score and says so. The companion's query is
+shown afterwards and recorded in the Codex. It never measures time or keystrokes.
 
 **Write puzzles** (`goal.type` `after`, the Act 2 regions): the answer may write (INSERT,
 UPDATE, DELETE, one transaction block, a view). It runs through the guard on a fresh copy of the

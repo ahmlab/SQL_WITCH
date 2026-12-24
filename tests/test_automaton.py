@@ -196,3 +196,17 @@ def test_competent_is_in_the_band_and_attack_only_loses():
 def test_the_concept_is_required_and_the_fight_is_winnable():
     assert 0.45 <= win_rate("automaton", "competent", range(40)) <= 0.9
     assert win_rate("automaton", "attack_only", range(20)) < 0.40
+
+
+def test_an_asked_order_is_part_of_the_answer():
+    # Audit: powers 116, 118, 119 were accepted when the request asked for highest first.
+    import sqlite3
+    from magic.automaton import Draft, judge
+    conn = sqlite3.connect(":memory:")
+    conn.execute("CREATE TABLE s (name TEXT, power INT)")
+    conn.executemany("INSERT INTO s VALUES (?, ?)", [("a", 116), ("b", 118), ("c", 119), ("d", 3)])
+    intended = "SELECT power FROM s ORDER BY power DESC LIMIT 3"
+    d = Draft("SELECT power FROM s ORDER BY power DESC LIMIT 2", intended, "limit_cut", {})
+    assert judge(d, "SELECT power FROM s WHERE power > 100 ORDER BY power", conn) == "edited"
+    assert judge(d, "SELECT power FROM s WHERE power > 100 ORDER BY power DESC", conn) == \
+        "correction"

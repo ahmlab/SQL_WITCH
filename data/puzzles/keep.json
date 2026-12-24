@@ -12,11 +12,11 @@
   },
   "puzzles": [
     {"id": "keep_count", "kind": "riddle", "concept": "WHERE", "speaker": "Warden Ilse", "tables": ["travellers"],
-     "goal": {"type": "value"},
+     "goal": {"type": "value"}, "variants": [["UPDATE travellers SET papers = 1 WHERE name = 'Dov Marsh'"]],
      "reference": "SELECT COUNT(*) FROM travellers WHERE papers = 1",
      "draft": "SELECT COUNT(*) FROM travellers", "reward": {"coins": 3}},
     {"id": "keep_trade", "kind": "request", "concept": "WHERE", "speaker": "Warden Ilse", "tables": ["travellers"],
-     "goal": {"type": "set", "key": "name"},
+     "goal": {"type": "set", "key": "name"}, "variants": [["UPDATE travellers SET papers = 1 WHERE name = 'Dov Marsh'"]],
      "reference": "SELECT name FROM travellers WHERE purpose = 'trade' AND papers = 1",
      "draft": "SELECT name, purpose, papers FROM travellers WHERE purpose = 'trade'", "reward": {"items": {"Healing Herb": 1}}},
     {"id": "keep_cloze", "kind": "cloze", "concept": "WHERE", "tables": ["travellers"],
