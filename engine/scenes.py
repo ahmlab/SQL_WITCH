@@ -1390,6 +1390,7 @@ class BattleScene(Scene):
         turn = self.battle.state.turn
         started = time.perf_counter()
         tired_before = self._fatigue_now()
+        self._draft_before = self.battle.last_draft      # was this query the Automaton's?
         try:
             report = self.battle.ada_cast(sql)
         except Miscast as miscast:
@@ -1409,6 +1410,7 @@ class BattleScene(Scene):
             tables = set()
         self.game.record_cast(cast_record(report, sql, self.key, turn, ms, plan, scanned,
                                           tables))
+        self._note_learning(sql, report)
         self.tricks_found += len(report.tricks)
         self.game.audio.play("scry" if report.scry else "cast")
         if juice.build(report) is None:           # with a sequence, her hands glow on release
@@ -1614,6 +1616,27 @@ class BattleScene(Scene):
         return t(key, **dict(a.args, button=self.key_name(a.key) if a.key else "",
                              world=t(f"world.integrity.{integrity}")
                              if integrity in ("damaged", "broken") else ""))
+
+    def _note_learning(self, sql: str, report) -> None:
+        """The learning record (story/learning.py): a query that did something raises its
+        techniques to helped (the Grimoire's or the Automaton's words, unedited) or to
+        autonomous (her own), and a second fight makes it applied: a medal."""
+        from story import learning
+        if self.key == "dummy" or not (report.casts or any(
+                e[0] in ("write_effect", "task_done") for e in report.events)):
+            return
+        same = lambda a, b: " ".join(a.split()).rstrip(";").lower() == \
+            " ".join(b.split()).rstrip(";").lower()
+        advised = self.advice is not None and self.advice.sql and same(sql, self.advice.sql)
+        draft = getattr(self, "_draft_before", None)
+        drafted = draft is not None and same(sql, draft.sql)
+        risen = learning.note_all(self.game.state.story, report.runes,
+                                  "helped" if advised or drafted else "autonomous",
+                                  f"fight:{self.key}")
+        for concept, level in risen:
+            if level == "applied":
+                self.say(t("learning.medal", concept=concept, level=t("codex.level.applied")),
+                         1800, None, "invitation", speaker="Grimoire")
 
     def take_advice(self) -> None:
         """F5 again (or TAB): the query goes into the editor. The witch still casts it."""
@@ -1821,7 +1844,10 @@ class BattleScene(Scene):
             from engine.codex_page import CodexPage
             from engine.settings import parse_binding
             close = parse_binding(self.game.settings.bindings.get("codex", "f8"))[0]
-            self.codex_page = CodexPage(self.battle.codex, (close,))
+            from story import learning
+            story = self.game.state.story
+            self.codex_page = CodexPage(self.battle.codex, (close,),
+                                        level=lambda concept: learning.level(story, concept))
             return
         if self.automaton_page is not None:          # the Automaton's page takes the keyboard
             if not self.automaton_page.handle(event):

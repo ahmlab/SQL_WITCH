@@ -1694,7 +1694,9 @@
   "advice.heal_item_danger": "draft",
   "advice.disband": "draft",
   "advice.disband_one": "draft",
-  "fx.codex_first": "draft"
+  "fx.codex_first": "draft",
+  "learning.rose": "draft",
+  "learning.medal": "draft"
  },
  "story.act1.sorting_sage_intro.1": "WHERE 是你的了，巫师。往东的路通向散乱图书馆。",
  "story.act1.sorting_sage_intro.2": "傍晚。灯光照着上千本书，它们按送来的先后顺序摆在架上。",
@@ -3389,5 +3391,7 @@
  "advice.heal_item_danger": "{foe}最近一击最多可达{danger}点伤害，而你只有{hp_points}点生命。再挨一下就可能倒下：行囊里的{heal_item}可以治疗，读出它的名字就会使用它。",
  "advice.disband": "{banners} 面旗保护着伯爵。正好 {quorum} 人的连队，一个逃兵就倒：送 {edge_rows} 人回家。",
  "advice.disband_one": "{banners} 面旗保护着伯爵。{company} 要 {need_rows} 个逃兵才倒：这是剩下最便宜的一面旗。",
- "fx.codex_first": "法典：{technique}（新）"
+ "fx.codex_first": "法典：{technique}（新）",
+ "learning.rose": "{concept}：{level}。",
+ "learning.medal": "学习勋章：{concept}！你在两个地方独立用过它。"
 }

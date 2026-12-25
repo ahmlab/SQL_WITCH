@@ -208,7 +208,11 @@ class PuzzleDesk(QueryDesk):
                 self.game.codex.demonstrate(p.concept, p.reference, p.speaker)
             if verdict.assisted:
                 lines.append(t("practice.assisted"))
-            if paid:
+            if paid.get("learning"):
+                concept, level = paid["learning"]
+                key = "learning.medal" if level == "applied" else "learning.rose"
+                lines.append(t(key, concept=concept, level=t(f"codex.level.{level}")))
+            if paid.get("items") or paid.get("coins"):
                 found = [f"{n} x{q}" for n, q in paid.get("items", {}).items()]
                 if paid.get("coins"):
                     found.append(t("hearth.coins", coins=paid["coins"]))

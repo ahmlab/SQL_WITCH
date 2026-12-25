@@ -1694,7 +1694,9 @@
   "advice.heal_item_danger": "draft",
   "advice.disband": "draft",
   "advice.disband_one": "draft",
-  "fx.codex_first": "draft"
+  "fx.codex_first": "draft",
+  "learning.rose": "draft",
+  "learning.medal": "draft"
  },
  "story.act1.sorting_sage_intro.1": "WHERE 是你的了，巫師。往東的路通向散亂圖書館。",
  "story.act1.sorting_sage_intro.2": "傍晚。燈光照著上千本書，它們按送來的先後順序擺在架上。",
@@ -3389,5 +3391,7 @@
  "advice.heal_item_danger": "{foe}最近一擊最多可達{danger}點傷害，而你只有{hp_points}點生命。再挨一下就可能倒下：行囊裡的{heal_item}可以治療，讀出它的名字就會使用它。",
  "advice.disband": "{banners} 面旗保護著伯爵。正好 {quorum} 人的連隊，一個逃兵就倒：送 {edge_rows} 人回家。",
  "advice.disband_one": "{banners} 面旗保護著伯爵。{company} 要 {need_rows} 個逃兵才倒：這是剩下最便宜的一面旗。",
- "fx.codex_first": "法典：{technique}（新）"
+ "fx.codex_first": "法典：{technique}（新）",
+ "learning.rose": "{concept}：{level}。",
+ "learning.medal": "學習勳章：{concept}！你在兩個地方獨立用過它。"
 }

@@ -25,8 +25,9 @@ PAGE = pygame.Rect(114, 22, 194, 140)
 
 
 class CodexPage:
-    def __init__(self, codex, close_keys: tuple[int, ...] = (pygame.K_F8,)):
+    def __init__(self, codex, close_keys: tuple[int, ...] = (pygame.K_F8,), level=None):
         self.codex = codex
+        self.level = level                    # concept -> learning level (story/learning.py)
         self.close_keys = close_keys
         self.query = ""                       # the filter word being typed
         pages = codex.unlocked()
@@ -97,7 +98,7 @@ class CodexPage:
         if page.first_query:
             out += [("", render.LILAC), (t("codex.screen.yours"), render.GOLD)]
             out += [(line, render.MINT) for line in wrap(page.first_query, 46)]
-        level = getattr(self.codex, "level", None)
+        level = self.level
         if callable(level):
             out += [("", render.LILAC), (t("codex.screen.level",
                                            level=t(f"codex.level.{level(page.id)}")), render.GOLD)]
@@ -127,6 +128,8 @@ class CodexPage:
                 f.draw(canvas, ">", (LIST.x - 4, y), render.GOLD)
             f.draw(canvas, page.title[:15], (LIST.x + 2, y),
                    render.BUTTER if n == self.choice else render.LILAC)
+            if self.level and self.level(page.id) == "applied":
+                f.draw(canvas, "*", (LIST.x - 9, y), render.GOLD)   # the learning medal
         page = self.chosen()
         if page is not None:
             f.draw(canvas, page.title, (PAGE.x, PAGE.y - 9), render.GOLD)

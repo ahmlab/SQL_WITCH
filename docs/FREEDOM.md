@@ -107,6 +107,14 @@ choose, LEFT/RIGHT read further down a long page, typing filters by a word, ESC 
 Each page shows what the technique does, the guardian's query that showed it and the player's
 own first query with it.
 
+**The learning record** (`story/learning.py`) is shown on each Codex page: *seen* (a guardian
+used it), *used with help* (a carved template, the Grimoire's F5 query or an Automaton draft
+cast unedited, a hint after a wrong answer, an answer shown), *on your own* (a blank page, no
+answer shown, and it did something) and *applied* (on your own in a second place, another puzzle
+or another fight). Applied earns the learning medal, a gold star in the Codex list. It lives in
+the save (`story["learning"]`), never leaves the computer, and only rises. To change how many
+places make "applied", edit `PLACES_TO_APPLY`.
+
 ## Scrolls (F7, `magic/spellbook.py`, `data/spellbook.json`)
 
 A query that succeeded `threshold` (3) times can be saved with F7. A Scroll is a real view,

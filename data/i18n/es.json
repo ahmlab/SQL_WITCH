@@ -1694,7 +1694,9 @@
   "advice.heal_item_danger": "draft",
   "advice.disband": "draft",
   "advice.disband_one": "draft",
-  "fx.codex_first": "draft"
+  "fx.codex_first": "draft",
+  "learning.rose": "draft",
+  "learning.medal": "draft"
  },
  "story.act1.sorting_sage_intro.1": "WHERE es tuyo, {player.gender, select, masculine {brujo} other {bruja}}. El camino del este lleva a la Biblioteca Dispersa.",
  "story.act1.sorting_sage_intro.2": "Anochece. Luz de lámpara sobre mil libros, colocados en el orden en que llegaron.",
@@ -3389,5 +3391,7 @@
  "advice.heal_item_danger": "{foe} te ha golpeado hasta por {danger} últimamente, y tienes {hp_points} PV. Un golpe más podría tumbarte: el {heal_item} de tu morral cura, y leer su nombre lo usa.",
  "advice.disband": "{banners} estandartes protegen al Conde. Cada compañía con exactamente {quorum} cae con un desertor: manda {edge_rows} a casa.",
  "advice.disband_one": "{banners} estandartes protegen al Conde. {company} cae con {need_rows} desertores: el estandarte más barato que queda.",
- "fx.codex_first": "Códex: {technique} (nuevo)"
+ "fx.codex_first": "Códex: {technique} (nuevo)",
+ "learning.rose": "{concept}: {level}.",
+ "learning.medal": "¡Medalla de aprendizaje: {concept}! La usaste por tu cuenta en dos sitios."
 }

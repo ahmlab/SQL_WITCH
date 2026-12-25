@@ -93,10 +93,11 @@ def test_solving_pays_once_and_golf_keeps_the_best():
     practice.keep_score(state, puzzle, loose)                 # over par: kept, not paid
     assert state.story["golf"]["asteria_golf"] == [4, 12] and state.coins == 0
     tight = practice.Attempt(puzzle).answer("SELECT name FROM spells LIMIT 1")
-    assert practice.solve(state, puzzle, tight) == {"coins": 5}
+    paid = practice.solve(state, puzzle, tight)
+    assert paid["coins"] == 5 and paid["learning"] == ("LIMIT", "autonomous")   # its own way
     again = practice.Attempt(puzzle, solved=set(state.story["solved"])).answer(
         "SELECT name FROM spells LIMIT 1")
-    assert practice.solve(state, puzzle, again) == {}
+    assert practice.solve(state, puzzle, again) == {}             # paid once, learnt once
     assert state.coins == 5 and state.story["golf"]["asteria_golf"] == [1, 3]
     quest = puzzles()["asteria_below"]
     practice.solve(state, quest, practice.Attempt(quest).answer(TWO_WAYS["asteria_below"][0]))

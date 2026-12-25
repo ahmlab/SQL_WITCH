@@ -333,6 +333,7 @@ class Verdict:
     difference: "Difference | None" = None   # the first concrete difference, when wrong
     over_par: bool = False           # golf: the right spells in too heavy a bag
     assisted: bool = False           # solved after the reference was shown
+    hinted: bool = False             # solved after a wrong answer (a hint was shown)
     variant: bool = False            # the desk now holds a copy with other data
 
 
@@ -509,6 +510,7 @@ class Attempt:
         if verdict.correct:
             verdict.first_solve = not self.solved and not self.already
             verdict.assisted = self.revealed
+            verdict.hinted = self.wrong > 0        # a hint came after a wrong answer
             self.solved = True
             return verdict
         self.wrong += 1
@@ -530,6 +532,12 @@ def solve(state, puzzle: Puzzle, verdict: Verdict) -> dict:
     story = state.story
     solved = story.setdefault("solved", [])
     paid: dict = {}
+    from story import learning
+    helped = verdict.assisted or puzzle.kind == "cloze" or verdict.hinted
+    risen = learning.note(story, puzzle.concept, "helped" if helped else "autonomous",
+                          f"puzzle:{puzzle.id}")
+    if risen:
+        paid["learning"] = (puzzle.concept, risen)
     if verdict.assisted:                           # solved after the reveal: kept apart
         assisted = story.setdefault("assisted", [])
         if puzzle.id not in assisted:

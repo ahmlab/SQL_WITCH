@@ -1730,5 +1730,9 @@
   },
   "fx": {
     "codex_first": "Codex: {technique} (new)"
+  },
+  "learning": {
+    "rose": "{concept}: {level}.",
+    "medal": "Learning medal: {concept}! You used it on your own in two places."
   }
 }
