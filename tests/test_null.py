@@ -106,7 +106,10 @@ def test_the_brain_survives_a_damaged_world(damage):
 
 def test_filling_the_whole_sea_is_a_trick():
     b = Battle(seed=2, guardian="null", foe_opens=False)
-    b.ada_cast("UPDATE sea SET value = echo")
+    # The sea mixes NULL, '' and a NULL whose echo is NULL too: value = echo would erase
+    # 'read' and leave 'rest' empty. Only a COALESCE with a last word fills every blank.
+    assert b.conn.execute("SELECT COUNT(*) FROM sea WHERE echo IS NULL").fetchone()[0] == 2
+    b.ada_cast("UPDATE sea SET value = COALESCE(value, echo, 'unknown')")
 
     class Waits:
         def decide(self, state, rng):
@@ -138,3 +141,9 @@ def test_competent_is_in_the_band_and_attack_only_loses():
 def test_the_concept_is_required_and_the_fight_is_winnable():
     assert 0.45 <= win_rate("null", "competent", range(40)) <= 0.9
     assert win_rate("null", "attack_only", range(20)) < 0.40
+
+
+def test_the_sea_mixes_null_empty_text_a_value_and_a_double_null():
+    b = Battle(seed=2, guardian="null", foe_opens=False)
+    rows = dict(b.conn.execute("SELECT id, COALESCE(value, echo) FROM sea").fetchall())
+    assert rows[1] == "known" and rows[2] == "" and rows[4] == "read" and rows[5] is None

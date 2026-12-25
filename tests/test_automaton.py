@@ -210,3 +210,17 @@ def test_an_asked_order_is_part_of_the_answer():
     assert judge(d, "SELECT power FROM s WHERE power > 100 ORDER BY power", conn) == "edited"
     assert judge(d, "SELECT power FROM s WHERE power > 100 ORDER BY power DESC", conn) == \
         "correction"
+
+
+def test_an_unedited_draft_whose_slip_changes_nothing_is_trusted_not_blind():
+    from magic.automaton import Draft, judge
+    from magic.battle import Battle
+    b = Battle(seed=2, guardian="null", foe_opens=False)
+    intended = "SELECT id, COALESCE(value, echo) AS value FROM sea WHERE id = 4"
+    slipped = "SELECT id, value FROM sea WHERE id = 4"            # 'read' is not NULL
+    request = b.current_request()
+    draft = Draft(slipped, intended, "no_coalesce", {}, request)
+    assert judge(draft, slipped, b.conn) == "trusted"
+    blank = "SELECT id, value FROM sea WHERE id = 1"              # here the slip shows
+    draft = Draft(blank, intended.replace("= 4", "= 1"), "no_coalesce", {}, request)
+    assert judge(draft, blank, b.conn) == "blind"

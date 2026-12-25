@@ -493,7 +493,7 @@ def test_the_battle_scene_speaks_a_hint_when_ada_is_stuck():
 
 # ------------------------------------------------------------------ overkill: the fallen foe begs
 
-def overkill_battle(guardian="slime"):
+def overkill_battle(guardian="dummy"):
     battle = Battle(seed=1, guardian=guardian, foe_opens=False)
     battle.state.foe.hp = 1                            # the first spell will knock it out
     battle.conn.execute("UPDATE enemies SET hp = 1")

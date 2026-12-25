@@ -52,6 +52,9 @@ class PressureBrain:
         return getattr(self.inner, name)
 
     def _due(self, state: BattleState) -> bool:
+        # A lesson duel keeps its pressure for the tactical rematch (data/duels.json).
+        if self.spec.get("tactical_only") and not state.rules.get("tactical"):
+            return False
         # Never before its lesson: the guardian shows its technique first (the teaching
         # guarantee of its style), then it presses.
         if state.turn < self.spec.get("not_before_turn", 3):

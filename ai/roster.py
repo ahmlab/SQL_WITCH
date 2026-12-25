@@ -81,7 +81,20 @@ GUARDIANS = {
 GUARDIANS = {key: _pressured(g) for key, g in GUARDIANS.items()}
 
 
-FIGHT_RULES = ("disorder_shield", "whim", "twin_ward", "banner_shield", "quorum",
+def _duels() -> dict:
+    """The lesson duels' own rules (data/duels.json): the first two fights' page and shields."""
+    import json
+    from magic.db import DATA_DIR
+    with open(DATA_DIR / "duels.json", encoding="utf-8") as f:
+        return {k: v for k, v in json.load(f).items() if not k.startswith("_")}
+
+
+DUELS = _duels()
+GUARDIANS.update({key: replace(GUARDIANS[key], rules=dict(rules))
+                  for key, rules in DUELS.items()})
+
+
+FIGHT_RULES = ("page_cycle", "fit_shield", "tactical_hp", "disorder_shield", "whim", "twin_ward", "banner_shield", "quorum",
                "lich_ward", "relevance_ward", "shield_per_minion", "minions_strike",
                "allies_fight", "decree_buff", "clutter_shield", "keepsake_penalty",
                "clutter_power", "fortress_shield", "fortress_view", "time_lock",

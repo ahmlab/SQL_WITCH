@@ -50,7 +50,7 @@ def to_battle(start="slime", seed=2):
 # ------------------------------------------------------------------ 1. the spells that cast are shaded
 
 def test_rows_that_cast_are_shaded_and_deflected_ones_differently():
-    battle = Battle(seed=1, foe_opens=False)
+    battle = Battle(seed=1, guardian="dummy", foe_opens=False)
     report = battle.ada_cast("SELECT name FROM spells")
     assert row_shades(report) == {0: SHADE_CAST, 1: SHADE_CAST, 2: SHADE_CAST, 3: SHADE_CAST}
     knight = Battle(seed=1, guardian="knight")

@@ -23,7 +23,7 @@ def effects_on(monkeypatch):
     monkeypatch.setenv("SQL_WITCH_FX", "1")
 
 
-def ada_battle(guardian="slime", seed=1) -> Battle:
+def ada_battle(guardian="dummy", seed=1) -> Battle:
     b = Battle(seed=seed, guardian=guardian, inventory=first_attempt_satchel(guardian))
     while b.whose_turn != "ada":
         b.foe_act()
@@ -95,7 +95,7 @@ def test_no_sequence_when_effects_are_off_or_for_a_free_look(monkeypatch):
 
 # ------------------------------------------------------------------ on screen
 
-def scene(guardian="slime", motion=True):
+def scene(guardian="dummy", motion=True):
     from engine import render
     from engine.audio import Silent
     from engine.scenes import BattleScene, Game

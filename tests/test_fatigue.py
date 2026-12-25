@@ -23,7 +23,7 @@ def test_bands_cover_the_meter_and_shrink_the_page():
 
 @pytest.mark.parametrize("value, rows", [(0.1, 4), (0.5, 3), (0.8, 2)])
 def test_fatigue_bands_change_the_rows_of_a_cast_report(value, rows):
-    battle = Battle(seed=3, foe_opens=False, fatigue=Fatigue(value))
+    battle = Battle(seed=3, guardian="dummy", foe_opens=False, fatigue=Fatigue(value))
     while battle.whose_turn != "ada":
         battle.foe_act()
     report = battle.ada_cast("SELECT name FROM spells")      # more rows than any page

@@ -174,7 +174,8 @@ def test_a_whole_battle_reaches_the_result_screen_and_moves_on():
         if not isinstance(game.scene, BattleScene):
             break
         runes = game.scene.battle.state.ada.runes
-        cast(game, "SELECT name FROM spells LIMIT 1" if "LIMIT" in runes
+        page = game.scene.battle.page_rows()           # the Slime's page changes each turn
+        cast(game, f"SELECT name FROM spells LIMIT {page}" if "LIMIT" in runes
              else "SELECT name FROM spells")
     run(game, 3000)
     assert isinstance(game.scene, ResultScene)
@@ -242,3 +243,34 @@ def test_the_codex_lists_every_page_opens_on_the_newest_and_filters_by_word():
     assert "JOIN" in found and len(found) < 4                # by title or by its words
     key(game, pygame.K_ESCAPE)
     assert scene.codex_page is None
+
+
+def test_the_result_card_stays_until_the_query_is_edited_then_the_forecast_shows():
+    game = to_battle(seed=7)
+    until_input(game)
+    cast(game, "SELECT name FROM spells LIMIT 1")
+    until_input(game)
+    scene = game.scene
+    lines, text = scene.result_card
+    assert lines and lines[0][0] == "result.card.found" and text == scene.editor.text
+    game.handle(pygame.event.Event(pygame.TEXTINPUT, text="S"))
+    assert scene.editor.text != text                  # edited: the card gives way
+    scene.editor.restore("SELECT name FROM spells LIMIT 2", 30)
+    scene.beats.clear()
+    scene.beat = None
+    game.draw()
+    assert scene._forecast[0] == "SELECT name FROM spells LIMIT 2" and scene._forecast[1]["rows"] == 2
+
+
+def test_the_result_card_shows_her_own_decisive_query():
+    game = to_battle(seed=7)
+    for _ in range(40):
+        until_input(game)
+        if not isinstance(game.scene, BattleScene):
+            break
+        page = game.scene.battle.page_rows()
+        cast(game, f"SELECT name FROM spells LIMIT {page}")
+    run(game, 3000)
+    assert isinstance(game.scene, ResultScene)
+    assert game.scene.battle.decisive.startswith("SELECT name FROM spells LIMIT")
+    game.draw()

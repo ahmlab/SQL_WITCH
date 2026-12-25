@@ -16,14 +16,69 @@ TARGET = (0.60, 0.75)
 # ------------------------------------------------------------------ the simulator
 
 @pytest.mark.parametrize("guardian", ["slime", "knight"])
-def test_each_act1_guardian_is_in_the_target_band_for_the_competent_bot(guardian):
-    rate = win_rate(guardian, "competent", range(200))
+def test_each_tactical_rematch_is_in_the_target_band_for_the_competent_bot(guardian):
+    # The pressure fight of prompt 08 is now the rematch (data/duels.json); the first duel
+    # is the lesson below.
+    rate = win_rate(guardian, "competent", range(200), tactical=True)
     assert TARGET[0] <= rate <= TARGET[1], rate
 
 
 @pytest.mark.parametrize("guardian", ["slime", "knight"])
-def test_the_attack_only_bot_loses_to_both_pressure_guardians(guardian):
-    assert win_rate(guardian, "attack_only", range(100)) < 0.40
+def test_the_attack_only_bot_loses_both_tactical_rematches(guardian):
+    assert win_rate(guardian, "attack_only", range(100), tactical=True) < 0.40
+
+
+def _always(sql):
+    return lambda battle: sql
+
+
+def _the_page(where=""):
+    return lambda b: f"SELECT name FROM spells {where} LIMIT {b.page_rows()}".replace("  ", " ")
+
+
+def test_the_slime_duel_is_won_by_reading_the_page_each_turn_not_by_one_fixed_limit():
+    # Audit: LIMIT 1..4 repeated won 0/100. Now the page holds 2, 4, 1 rows in turn; a page
+    # filled exactly drops the shield. Asking for what fits each turn wins; one fixed
+    # answer does not.
+    seeds = range(40)
+    assert sum(play("slime", _the_page(), s).winner == "ada" for s in seeds) >= 34
+    for n in (1, 2, 3, 4):
+        fixed = _always(f"SELECT name FROM spells LIMIT {n}")
+        assert sum(play("slime", fixed, s).winner == "ada" for s in seeds) <= 4
+    assert sum(play("slime", _always("SELECT name FROM spells"), s).winner == "ada"
+               for s in seeds) == 0
+
+
+def test_the_page_cycles_two_four_one_and_a_full_page_hits_without_the_shield():
+    b = Battle(seed=2, guardian="slime", foe_opens=False)
+    pages = []
+    for _ in range(4):
+        while b.whose_turn != "ada":
+            b.foe_act()
+        pages.append(b.page_rows())
+        report = b.ada_cast(f"SELECT name FROM spells LIMIT {b.page_rows()}")
+        assert report.lesson == 1.0
+    assert pages == [2, 4, 1, 2]
+    while b.whose_turn != "ada":
+        b.foe_act()
+    assert b.ada_cast("SELECT name FROM spells LIMIT 1").lesson < 1.0     # 1 of 4: shielded
+
+
+def test_sir_wherewell_is_won_with_where_and_a_limit_that_fits_the_purse():
+    seeds = range(40)
+    storm = "WHERE element = 'Storm'"
+    assert sum(play("knight", _always(f"SELECT name FROM spells {storm} LIMIT 2"), s).winner
+               == "ada" for s in seeds) >= 34
+    assert sum(play("knight", _always(f"SELECT name FROM spells {storm}"), s).winner
+               == "ada" for s in seeds) == 0
+
+
+def test_the_lesson_duels_keep_their_pressure_for_the_rematch():
+    plain = play("slime", attack_only(), 3)
+    telegraph = PRESSURE["slime"]["telegraph_sql"].format(foe_id=1)
+    assert telegraph not in plain.state.foe_book
+    knight = Battle(seed=1, guardian="knight", tactical=True)
+    assert knight.state.foe.max_hp > Battle(seed=1, guardian="knight").state.foe.max_hp
 
 
 def test_bots_are_deterministic_and_never_touch_the_battle_rng():
@@ -37,7 +92,7 @@ def test_bots_are_deterministic_and_never_touch_the_battle_rng():
 
 def test_the_slime_telegraphs_its_big_turn_with_a_readable_query_then_casts_it():
     spec = PRESSURE["slime"]
-    battle = play("slime", attack_only(), 3)
+    battle = play("slime", attack_only(), 3, tactical=True)
     book = battle.state.foe_book
     telegraph = spec["telegraph_sql"].format(foe_id=1)
     assert telegraph in book

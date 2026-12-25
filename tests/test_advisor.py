@@ -19,8 +19,9 @@ from sim.bots import competent, first_attempt_satchel
 NOTHING = "SELECT name FROM spells WHERE name = 'nothing'"
 
 
-def battle(guardian: str, seed: int = 0) -> Battle:
-    return Battle(seed=seed, guardian=guardian, inventory=first_attempt_satchel(guardian))
+def battle(guardian: str, seed: int = 0, tactical: bool = False) -> Battle:
+    return Battle(seed=seed, guardian=guardian, inventory=first_attempt_satchel(guardian),
+                  tactical=tactical)
 
 
 def to_ada(b: Battle) -> Battle:
@@ -110,7 +111,7 @@ def test_the_first_advice_is_a_free_look_at_the_enemy():
 
 
 def test_low_hp_advises_the_strongest_heal_she_can_pay_for():
-    b = to_ada(battle("knight"))
+    b = to_ada(battle("knight", tactical=True))          # heals: the full advice
     b.ada_cast(advise(b).sql)                            # the look
     b.state.ada.hp = 10
     a = advise(b)
@@ -123,7 +124,7 @@ def test_low_hp_advises_the_strongest_heal_she_can_pay_for():
 
 
 def test_a_hit_that_could_knock_her_down_advises_a_heal():
-    b = to_ada(battle("knight"))
+    b = to_ada(battle("knight", tactical=True))          # heals: the full advice
     b.ada_cast(advise(b).sql)
     b.foe_hits = [40]
     b.state.ada.hp = 45                                  # 60% but one hit (up to 47) away
@@ -304,3 +305,35 @@ def test_the_query_on_the_page_wraps_at_spaces_only():
     assert " ".join(lines) == sql
     assert all(len(line) <= 30 for line in lines)
     assert any(line.startswith("c.multiplier") or "c.multiplier" in line for line in lines)
+
+
+def test_the_lesson_duels_advice_speaks_only_the_words_she_has_seen():
+    # Audit: F5 in the first fight offered aliases, two tables, JOIN and ORDER BY.
+    for guardian, allowed in (("slime", {"LIMIT"}), ("knight", {"LIMIT", "WHERE"})):
+        b = to_ada(battle(guardian, 7))
+        for _ in range(8):
+            if b.whose_turn == "over":
+                break
+            a = advise(b)
+            if a is not None and a.sql:
+                assert set(guard.inspect(a.sql)) <= allowed, a.sql
+                b.ada_cast(a.sql)
+            else:
+                b.ada_cast(NOTHING)
+            to_ada(b)
+    full = to_ada(battle("knight", 7, tactical=True))
+    full.ada_cast(advise(full).sql)
+    to_ada(full)
+    assert "ORDER BY" in guard.inspect(advise(full).sql)       # the rematch: every word
+
+
+def test_in_the_slime_duel_the_advice_fills_the_page_exactly():
+    b = to_ada(battle("slime", 3))
+    b.ada_cast(advise(b).sql)                                # the look
+    for _ in range(3):
+        to_ada(b)
+        if b.whose_turn == "over":
+            break
+        a = advise(b)
+        assert a.sql.endswith(f"LIMIT {b.page_rows()}")
+        assert b.ada_cast(a.sql).lesson == 1.0

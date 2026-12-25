@@ -1,0 +1,5 @@
+{
+  "_comment": "The two lesson duels (audit, Dec 2026): the first fights teach one decision per turn and are won by practising the lesson announced. page_cycle: the rows Ada's page holds on her 1st, 2nd, 3rd... turn, round and round (never more than Fatigue allows). fit_shield: the foe takes this share of the damage unless her page is filled exactly, as many rows as it holds, no more, no fewer (the shield falls for that cast). tactical_hp: the foe's HP in the rematch (data/foes.csv holds the lesson duel's). The guardian's pressure move (data/pressure.json, tactical_only) waits for the tactical rematch, a fight against a guardian already beaten. docs/GUARDIANS.md.",
+  "slime": {"page_cycle": [2, 4, 1], "fit_shield": 0.5},
+  "knight": {"tactical_hp": 590}
+}

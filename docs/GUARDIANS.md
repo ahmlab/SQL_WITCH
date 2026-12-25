@@ -22,6 +22,31 @@ guardian of the same branch group (Act 2's four towns, picked in any order), els
 nodes `<key>_intro`, `<key>_victory` and `<key>_defeat` in their act's script
 (`data/story/act1.script`, ...); `null_after` is the ending (home or stay).
 
+## The lesson duels: the Asterisk Slime and Sir Wherewell
+
+The first two fights teach one decision per turn and are won by practising the lesson
+announced (audit, Dec 2026: repeating `LIMIT n` won 0 of 100 Slime fights). Their numbers live
+in `data/duels.json` and `data/foes.csv`:
+
+- **The Slime (250 HP).** `page_cycle: [2, 4, 1]` makes Ada's page hold 2 rows on her first turn,
+  4 on the second, 1 on the third, and round again (never above what Fatigue allows). The panel
+  says `PAGE: n ROWS` and the Grimoire says it at the start of each turn. `fit_shield: 0.5`: the
+  Slime takes half damage unless the page is filled exactly, as many rows as it holds. Asking
+  for what fits each turn wins about 9 fights in 10; any one fixed `LIMIT` loses.
+- **Sir Wherewell (480 HP).** His Ward of Relevance lets only a super-effective hit land, so a
+  `WHERE element = 'Storm'` is needed; a `LIMIT` that fits the purse (two Storm attacks) wins,
+  the whole Storm list runs dry and loses.
+- **The tactical rematch.** A guardian already beaten (`state.beaten`) is fought with
+  `tactical=True`: its pressure move comes back (the Slime's avalanche, the knight's Aegis,
+  `tactical_only` in `data/pressure.json`), `tactical_hp` restores the knight's 590 HP, and the
+  advice speaks every technique. The competent bot wins 60–75% of rematches.
+
+After each cast a **result card** (`magic/explain.py`) answers four questions in plain words:
+how many rows the query found and the page holds, what hit and for how much, what the foe
+blocked or resisted and why, and where to look next (the weakness column). It stays until the
+query is edited; while the player edits, a **forecast** line shows the rows, page, MP and the
+damage the type chart promises, without casting.
+
 ## The Sorting Sage (ORDER BY)
 
 The Sage sorts everything by whatever pleases it that day, and its whim is the ORDER BY of its

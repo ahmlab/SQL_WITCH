@@ -940,7 +940,9 @@ class BattleScene(Scene):
                                        fatigue=game.fatigue, inventory=self._satchel(game),
                                        backups=game.state.backups,
                                        automaton=automaton_record(game.state.story),
-                                       run_log=game.state.log)
+                                       run_log=game.state.log,
+                                       # A guardian already beaten: the tactical rematch.
+                                       tactical=guardian in game.state.beaten)
         # The guardian's body on screen, steered towards whatever its brain orders.
         home = steering.Vec(*HOME.get(guardian, HOME["slime"]))
         self.body = steering.Kinematic(home, max_speed=75 if guardian == "knight" else 55)
@@ -1430,6 +1432,8 @@ class BattleScene(Scene):
         self._codex_pulse(report)
         self.narrate(report)
         self._grimoire_notes(sql, report)
+        from magic.explain import card
+        self.result_card = (card(report, self.battle.state), self.editor.text)
         self._tell_world(report)
         self._fatigue_news(tired_before)
         if self.battle.spellbook.can_save(sql):
@@ -2004,6 +2008,9 @@ class BattleScene(Scene):
             self.foe_turn()
         elif turn == "ada":
             self.phase = "input"
+            if self.battle.fight_rules.get("page_cycle"):
+                self.say(t("battle.page_now", rows=self.battle.page_rows()), 900, None, "rune",
+                         speaker="Grimoire")
             self._hint_turn()
             idle = getattr(self.battle.brain, "idle_movement", None)
             self.order = idle() if idle else steering.Movement("wander", "home")
@@ -2087,6 +2094,7 @@ class BattleScene(Scene):
         self._draw_guide_button(canvas)
         self._draw_tables_button(canvas)
         self._draw_automaton(canvas)
+        self._draw_result_card(canvas)
         self._draw_speech(canvas)                     # over the battle, under the overlays
         if self.tables_open:
             self._draw_tables(canvas)
@@ -2099,6 +2107,42 @@ class BattleScene(Scene):
         if self.game.debug:
             self._draw_debug(canvas)
         self.guide.draw(canvas, self.time)
+
+    def _draw_result_card(self, canvas) -> None:
+        """The last cast explained (magic/explain.card), until the query is edited; while she
+        edits, the forecast of the query on the page instead (rows, page, MP, damage)."""
+        if self.phase != "input" or self.beat is not None or self.beats:
+            return
+        lines, text = getattr(self, "result_card", ([], None))
+        shown = [t(key, **params) for key, params in lines] if self.editor.text == text else []
+        if not shown and self.editor.text.strip():
+            if getattr(self, "_forecast", (None,))[0] != self.editor.text:
+                from magic.explain import forecast
+                self._forecast = (self.editor.text, forecast(self.battle, self.editor.text))
+            seen = self._forecast[1]
+            if seen and seen["rows"]:
+                shown = [t("result.forecast", **seen)]
+        if not shown:
+            return
+        f = render.font()
+        # Small type, over the sky to the right: the foe stays visible below it.
+        width = 176
+        rows: list[str] = []
+        for line in shown:
+            words, current = line.split(" "), ""
+            for word in words:
+                trial = f"{current} {word}".strip()
+                if f.width(trial, small=True) > width - 8 and current:
+                    rows.append(current)
+                    current = word
+                else:
+                    current = trial
+            rows.append(current)
+        rows = rows[:4]
+        box = pygame.Rect(320 - width - 4, 14, width, 5 + 7 * len(rows))
+        render.panel(canvas, box)
+        for i, line in enumerate(rows):
+            f.draw(canvas, line, (box.x + 4, box.y + 3 + i * 7), render.INK, small=True)
 
     def _null_line(self) -> None:
         """NULL speaks one more line built from the run's real statistics."""
@@ -2120,8 +2164,16 @@ class BattleScene(Scene):
         label = drift_label(self.battle)
         f.draw(canvas, label, (LEFT_PAGE.right - f.width(label), LEFT_PAGE.y - 9), render.GOLD,
                shadow=render.INK)
-        if self.automaton_line:                     # what was asked, left of her panel
-            for i, line in enumerate(wrap(self.automaton_line, 46)[:3]):
+        asked = self.automaton_line
+        if not asked and self.battle.trial and self.phase == "input":
+            # The round's request is on screen before F9 (audit): she reads what is wanted
+            # before she asks for a draft, and can answer it by hand.
+            request = self.battle.current_request()
+            if request is not None:
+                from engine.automaton_page import describe
+                asked = t("automaton.task_now", request=describe(request))
+        if asked:                                   # what was asked, left of her panel
+            for i, line in enumerate(wrap(asked, 46)[:3]):
                 f.draw(canvas, line, (6, 58 + i * 8), render.BUTTER, shadow=render.INK)
         if self.automaton_page is not None:
             self.automaton_page.draw(canvas)
@@ -2360,6 +2412,10 @@ class BattleScene(Scene):
         f.draw(canvas, f"{mp}/{ada.max_mp}", (box.x + 88, box.y + 18), render.NAVY)
         runes = t("panel.codex", count=len(self.battle.codex.pages))
         f.draw(canvas, runes, (box.x, box.y - 8), render.GOLD, shadow=render.INK)
+        if self.battle.fight_rules.get("page_cycle"):
+            # The Slime's page changes every turn: say how many rows it holds now, in gold.
+            page = t("panel.page", rows=self.battle.page_rows())
+            f.draw(canvas, page, (box.x + 70, box.y - 8), render.BUTTER, shadow=render.INK)
         self._draw_fatigue(canvas, box)
         if ada.exhausted:
             f.draw(canvas, t("panel.exhausted"), (box.right - f.width(t("panel.exhausted")), box.y - 8),
@@ -2568,13 +2624,16 @@ class ResultScene(Scene):
         for line in stats:
             f.draw(canvas, line, ((320 - f.width(line)) // 2, y), render.LILAC)
             y += 9
-        if self.codex and self.rune in state.ada.runes:
+        decisive = getattr(self.battle, "decisive", None)
+        if decisive:
+            # Her own last useful query, not the guardian's (audit: the card after the Hoarder
+            # showed the foe's INSERT, and NULL's showed nothing).
             y += 6
             box = pygame.Rect(30, y, 260, 30)
             render.panel(canvas, box)
-            f.draw(canvas, t("result.codex", rune=self.rune, foe=state.foe.name),
-                   (box.x + 4, box.y + 3), render.VIOLET)
-            for i, line in enumerate(wrap(self.codex, 62)[:2]):
+            title = t("result.decisive") if self.won else t("result.last_try")
+            f.draw(canvas, title, (box.x + 4, box.y + 3), render.VIOLET)
+            for i, line in enumerate(wrap(decisive, 62)[:2]):
                 f.draw(canvas, line, (box.x + 4, box.y + 12 + i * render.LINE_H), render.INK)
         if self.drops or self.coins:
             found = ", ".join([f"{n} x{q}" for n, q in self.drops.items()] +
@@ -2586,7 +2645,9 @@ class ResultScene(Scene):
             f.draw(canvas, line, ((320 - f.width(line)) // 2, 156), render.PEACH, shadow=render.INK)
             prompt = t("result.continue")
         elif self.won and self.next is None:
-            end = self.game.dialogue.get("end_of_slice", "")
+            # The ending scene comes next (null_after): the build's end waits until after it.
+            end = "" if f"{self.key}_after" in script_named(GUARDIANS[self.key].script).nodes \
+                else self.game.dialogue.get("end_of_slice", "")
             f.draw(canvas, end, ((320 - f.width(end)) // 2, 156), render.BUTTER)
             # The Hearth comes first, then the title (the end of this build).
             prompt = t("result.continue") if self.key in ORDER else t("result.to_title")

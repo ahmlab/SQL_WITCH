@@ -217,6 +217,67 @@ def _attack_sql(kind: str, elements: list, cap: int, order: str, limit: int,
 JOIN_WORTH = 1.1      # the JOIN is offered only when it hits this much harder than a plain query
 
 
+def vocabulary(battle) -> set[str] | None:
+    """The techniques the advice may use, or None for any. In a lesson duel (data/duels.json,
+    not the tactical rematch) the Grimoire speaks only what the witch has seen: the runes she
+    came in with and the guardian's own lesson (audit: F5 in the Slime fight offered aliases,
+    two tables, JOIN and ORDER BY)."""
+    from ai.roster import DUELS
+    key = getattr(getattr(battle, "guardian", None), "key", None)
+    if key not in DUELS or battle.state.rules.get("tactical"):
+        return None
+    return set(getattr(battle, "vocabulary", set()))
+
+
+def _plain_attack(battle, spells: list, words: set[str]) -> dict:
+    """The attack in the words she knows: SELECT name FROM spells, then WHERE element = ...
+    and LIMIT n if she knows them, the most damage whose rows fit her MP and her page (in
+    the Slime's duel, a page filled exactly comes first: it drops the shield)."""
+    state, conn = battle.state, battle.conn
+    chart = _chart(conn)
+    defend = state.foe.element or "Void"
+    page, mp = battle.page_rows(), state.ada.mp
+    mult = lambda e: chart.get((e, defend), 1.0)
+    elements = sorted({s[1] for s in spells if s[4] == "attack"}, key=lambda e: (-mult(e), e))
+    if state.foe.relevance:
+        elements = [e for e in elements if mult(e) >= SUPER_EFFECTIVE] or elements
+    wheres = [f"WHERE element = {sql_text(e)} AND kind = 'attack' " for e in elements] \
+        if "WHERE" in words else [""]
+    limits = range(page, 0, -1) if "LIMIT" in words else [None]
+    fit = "fit_shield" in (getattr(battle, "fight_rules", {}) or {})
+    best = None
+    for where in wheres:
+        for limit in limits:
+            sql = f"SELECT name FROM spells {where}" + (f"LIMIT {limit}" if limit else "")
+            sql = sql.strip()
+            rows = _cast_by(conn, sql)
+            if not rows or None in rows or len(rows) > page or sum(r[3] for r in rows) > mp:
+                continue
+            if limit and len(rows) < limit:    # LIMIT says exactly what comes back
+                sql = f"SELECT name FROM spells {where}LIMIT {len(rows)}"
+            damage = sum(r[2] * mult(r[1]) for r in rows)
+            score = (fit and len(rows) == page, damage)
+            if best is None or score > best[0]:
+                best = (score, sql, rows, damage)
+            break                              # the largest LIMIT that fits, for this filter
+    if best is None:
+        return {"attack_sql": None, "super_effective": False}
+    _, sql, rows, damage = best
+    strong = [e for e in elements if mult(e) >= SUPER_EFFECTIVE]
+    used = sorted({r[1] for r in rows})
+    say = ("advice.attack_weak" if len(used) == 1 else "advice.attack_weak_many") \
+        if strong and all(e in strong for e in used) else "advice.attack"
+    parts = (["advice.why.plain_where"] if "WHERE" in sql else []) + \
+        (["advice.why.plain_fit" if fit else "advice.why.plain_limit"] if "LIMIT" in sql else [])
+    return {"rule": "-", "attack_sql": sql, "attack_say": say,
+            "attack_why": "+".join(parts) or "advice.why.plain_all", "whim": "-", "open": "-",
+            "element": ", ".join(used), "weak_list": ", ".join(strong) or "-",
+            "resisted": ", ".join(e for e in elements if mult(e) < 1.0) or "-",
+            "super_effective": bool(strong), "foe_defend": defend,
+            "spells": ", ".join(r[0] for r in rows), "count": len(rows), "cap": mp,
+            "cost": sum(r[3] for r in rows), "damage": round(damage)}
+
+
 def attack(battle, spells=None) -> dict:
     """The best plain attack query for her MP and her page, verified against the tables."""
     state, conn = battle.state, battle.conn
@@ -225,6 +286,9 @@ def attack(battle, spells=None) -> dict:
     page, mp = battle.page_rows(), ada.mp
     spells = spells if spells is not None else \
         _rows(conn, "SELECT name, element, power, mp_cost, kind FROM spells")
+    words = vocabulary(battle)
+    if words is not None:
+        return _plain_attack(battle, spells, words)
     defend = foe.element or "Void"
     open_ = _open_elements(battle)
     if open_:
@@ -368,6 +432,7 @@ def advise(battle) -> Advice | None:
     if battle.whose_turn != "ada":
         return None
     f = facts(battle)
+    words = vocabulary(battle)
     names = {k: (v if v is not None else False) for k, v in f.items()}
     for rule in rules():
         try:
@@ -378,9 +443,11 @@ def advise(battle) -> Advice | None:
             continue                           # a fact it needs is missing here: next rule
         if sql is not None:
             try:
-                guard.inspect(sql)
+                used = guard.inspect(sql)
             except guard.Miscast:
                 continue                       # never offer a query the guard refuses
+            if words is not None and not set(used) <= words:
+                continue                       # words she has not seen yet: not in this duel
         args = {k: v for k, v in f.items() if isinstance(v, (str, int, float)) and
                 not isinstance(v, bool)}
         # The attack names its own reason and explanation ({attack_say}, {attack_why}).

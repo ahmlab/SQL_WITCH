@@ -173,6 +173,7 @@ class CastReport:
     mp_spent: int = 0
     scry: bool = False
     ends_turn: bool = True
+    lesson: float | None = None        # the lesson duel's shield share on this cast (1.0: full)
     events: list[tuple] = field(default_factory=list)
     kind: str = "read"                 # read | write | schema | transaction (guard.inspect)
     statements: tuple = ()             # the guard's reading of each statement

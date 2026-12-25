@@ -73,7 +73,7 @@ class Battle:
                  fatigue: Fatigue | None = None, inventory: dict[str, int] | None = None,
                  max_rounds: int | None = None, rules_of: dict | None = None,
                  backups: dict | None = None, automaton: dict | None = None,
-                 run_log: list[dict] | None = None):
+                 run_log: list[dict] | None = None, tactical: bool = False):
         self.guardian: Guardian = GUARDIANS[guardian]
         g = self.guardian
         # One random generator for the whole battle: same seed, same battle (design doc 5.10).
@@ -111,10 +111,19 @@ class Battle:
         self.state = load_state(self.conn, foe_id=g.foe_id, seed=seed)
         # The Glade assumes nothing beyond SELECT and FROM; each guardian then adds its rune.
         self.state.ada.runes = set(g.ada_runes if ada_runes is None else ada_runes)
+        # What she has seen before this fight, plus its lesson: the lesson duel's advice
+        # speaks only these words (magic/advisor.vocabulary).
+        self.vocabulary = set(self.state.ada.runes) | ({g.signature} - {""})
         self.state.foe.runes = set(g.runes)
         self.state.weakness_locked = g.weakness_locked
         self.fight_rules = dict(g.rules)
         self.state.rules = dict(g.rules)
+        if tactical:            # the rematch: the lesson duel's pressure comes back
+            self.state.rules["tactical"] = True
+            if "tactical_hp" in self.fight_rules:
+                self.state.foe.hp = self.state.foe.max_hp = int(self.fight_rules["tactical_hp"])
+        self.ada_turns = 0                     # turns Ada has spent (the lesson duel's page)
+        self.decisive: str | None = None       # her last query that did something (result card)
         # The Keep's small foes (data/encounters/keep.json) start behind a Ward of Relevance,
         # as Sir Wherewell does once he has cast his: only a filtered, super-effective hit lands.
         if self.fight_rules.get("relevance_ward"):
@@ -592,8 +601,32 @@ class Battle:
         return events
 
     def page_rows(self) -> int:
-        """The rows Ada's page shows right now (her Fatigue band, plus Focus)."""
-        return self.fatigue.page_rows() if self.fatigue is not None else PAGE_ROWS
+        """The rows Ada's page shows right now (her Fatigue band, plus Focus). In the Slime's
+        lesson duel the page changes every turn (data/duels.json page_cycle), never above
+        what her Fatigue allows."""
+        rows = self.fatigue.page_rows() if self.fatigue is not None else PAGE_ROWS
+        cycle = self.fight_rules.get("page_cycle")
+        if cycle:
+            rows = min(rows, cycle[self.ada_turns % len(cycle)])
+        return rows
+
+    def lesson_shield(self, sql: str) -> float | None:
+        """The Slime's lesson shield for this query, or None outside its duel: full damage
+        when the page is filled exactly, as many rows as it holds (data/duels.json)."""
+        share = self.fight_rules.get("fit_shield")
+        if share is None:
+            return None
+        try:
+            runes = guard.inspect(sql)
+        except Miscast:
+            return None
+        if runes.kind != "read":
+            return float(share)
+        try:
+            count = len(self.conn.execute(sql).fetchall())
+        except Exception:
+            return float(share)
+        return 1.0 if count == self.page_rows() else float(share)
 
     def _over(self) -> None:
         """The fight just ended (any outcome). A spent witch faints now (prompt 08)."""
@@ -672,6 +705,9 @@ class Battle:
         wrong_before = self.state.summons.get("wrong", 0)
         banners_before = list(self.state.summons.get("banner_names", []))
         drafted = self._automaton_before(sql) if (self.trial or self.last_draft) else None
+        lesson = self.lesson_shield(sql)
+        if lesson is not None:
+            self.state.shield = lesson                         # the lesson decides the hit
         sorted_ = None
         if "disorder_shield" in self.fight_rules:
             whim = self.whim()
@@ -695,6 +731,14 @@ class Battle:
                 raise Miscast("miscast.duplicate_name", name=found.duplicate)
             raise Miscast(found.refusal.line_key)
         self._apply(found, report)
+        if report.casts or any(e[0] in ("write_effect", "task_done", "trial_won", "banner_falls",
+                                        "drift_caught") for e in report.events):
+            self.decisive = sql                                # her last query that did something
+        if lesson is not None:
+            report.lesson = lesson
+            self.state.shield = 1.0
+        if report.ends_turn and report.kind != "miscast":
+            self.ada_turns += 1
         if sorted_ is not None:
             self._whim_after(sorted_, whim, report)
         if "twin_ward" in self.fight_rules:

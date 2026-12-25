@@ -222,6 +222,13 @@ def judge(d: Draft | None, cast_sql: str, conn) -> str:
         return "by_hand"
     unedited = normal(cast_sql) == normal(d.sql)
     if unedited:
+        if d.slip and cast_sql.lstrip().upper().startswith("SELECT"):
+            # A slip that changes nothing on these rows (no COALESCE on a row that is not
+            # NULL) is not trusting blindly: the result is what was asked.
+            ordered = _ordered(d.intended)
+            want, got = _rows(conn, d.intended, ordered), _rows(conn, cast_sql, ordered)
+            if want is not None and want == got:
+                return "trusted"
         return "blind" if d.slip else "trusted"
     if not d.slip:
         return "edited"

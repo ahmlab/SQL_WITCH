@@ -94,6 +94,14 @@ Writes are sized the same way: a write pays for every row it changes but only th
 page take effect, so the clutter and decree rules fall back to `..._some` versions that change
 only `clear_rows` / `fix_rows` rows (a subquery with a `LIMIT`).
 
+## Only the words she has seen (lesson duels)
+
+In a lesson duel (`data/duels.json`, not the tactical rematch) the advice uses only the
+techniques the witch came in with plus the guardian's lesson (`Battle.vocabulary`): in the
+Slime's duel `SELECT name FROM spells LIMIT n` with n the page this turn, at Sir Wherewell's
+`... WHERE element = 'Storm' AND kind = 'attack' LIMIT n`. A rule whose query needs other words
+(ORDER BY, JOIN, an alias) is skipped there. The rematch gets the full advice.
+
 ## Changing it
 
 - New advice: add a rule to `data/advice.json` where it belongs in the order, and its `say` (and

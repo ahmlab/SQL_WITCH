@@ -1,6 +1,6 @@
 id,name,hp,max_hp,mp,max_mp,element,weakness,speed
-1,Asterisk Slime,360,360,20,20,Nature,Fire,3
-2,Sir Wherewell,590,590,40,40,Tide,Storm,4
+1,Asterisk Slime,250,250,20,20,Nature,Fire,3
+2,Sir Wherewell,480,480,40,40,Tide,Storm,4
 3,Training Dummy,300,300,0,0,Nature,Fire,0
 # Act 1 guardians after the Keep (data/guardians/*.json).
 4,The Sorting Sage,640,640,45,45,Wind,Frost,4

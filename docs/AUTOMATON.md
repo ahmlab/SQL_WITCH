@@ -48,3 +48,14 @@ most, the favourite query, the overflows, the miscasts, a table never opened, th
 queries typed by hand. Playtime and Fatigue are never used. The last blow is the player's own
 first query from the Codex. Balance (sim): competent about 68%, attack-only 0%. Trick: fill the
 whole sea at once (`UPDATE sea SET value = echo`) and there is nothing left to doubt.
+
+
+## NULL's sea and fair credit (audit, Dec 2026)
+
+The sea (`data/guardians/null.json`) mixes four kinds of row so one habit does not answer
+them all: a NULL with an echo (COALESCE reveals it), an empty text `''` (not NULL: COALESCE
+keeps it), a value already there (`'read'`, its echo NULL) and a NULL whose echo is NULL too
+(COALESCE of two NULLs stays NULL). The round's request is written on screen before F9, so the
+player can answer it by hand or ask for a draft knowing what to check. Credit stays separate:
+corrected drafts and queries by hand count apart, and an unedited draft whose slip changes
+nothing on those rows is judged "trusted", not "blind" (`magic/automaton.judge`).

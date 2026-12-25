@@ -387,7 +387,8 @@
     "banner_rises": "The {company} raise a banner!",
     "kept_rule": "Inside its rule: full power!",
     "broke_rule": "Outside its rule: {share}%.",
-    "rewrite": "The Lich rewrites its rule!"
+    "rewrite": "The Lich rewrites its rule!",
+    "page_now": "Grimoire: This turn my page holds {rows, plural, one {# row} other {# rows}}."
   },
   "panel": {
     "_help": "The battle screen's panels and buttons. Short: they sit in small boxes.",
@@ -408,7 +409,8 @@
       "exhausted": "WEARY: {rows} ROWS",
       "spent": "SPENT: {rows} ROWS"
     },
-    "focus": "FOCUS +1 ROW"
+    "focus": "FOCUS +1 ROW",
+    "page": "PAGE: {rows} ROWS"
   },
   "grimoire": {
     "_help": "The Grimoire's two pages. status: the line under the left page after a cast; foe_*: the summary under the guardian's book.",
@@ -451,7 +453,21 @@
     "continue": "ENTER continue    ESC quit",
     "retry": "ENTER try again    ESC quit",
     "fainted": "{player.name} sways; the ink swims. You wake by the fire.",
-    "drops": "Found: {items}"
+    "drops": "Found: {items}",
+    "card": {
+      "found": "Your query found {rows, plural, one {# row} other {# rows}}; the page holds {page}.",
+      "landed": "{count, plural, one {# spell} other {# spells}} hit for {damage}. {spell} did most: {most}.",
+      "relevance": "Ward of Relevance: {spell} ({element}) is not super effective.",
+      "blocked": "{foe} blocked {spell} ({element}) and took 0 damage.",
+      "resisted": "{foe} resists {element}: {spell} did less than its power.",
+      "shielded": "The shield held: {rows} rows on a page of {page}. Fill it exactly.",
+      "overflow": "{count, plural, one {# row} other {# rows}} fell off the page ({page} fit) and were paid for nothing.",
+      "no_mana": "MP ran out: {count, plural, one {# spell} other {# spells}} fizzled.",
+      "look_weakness": "Look at the weakness column: SELECT name, weakness FROM enemies."
+    },
+    "forecast": "If cast: {rows} rows, page {page}, {fits} fit, {mp} MP, ~{damage} damage.",
+    "decisive": "Your decisive query:",
+    "last_try": "Your last query that did something:"
   },
   "guide": {
     "_help": "The spell guide's frame (F3). Its pages are data/guide.json (keys guide.<path>).",
@@ -1624,7 +1640,8 @@
     "trial_won": {
       "corrections": "Three corrections. You read me. I will work with you.",
       "by_hand": "You wrote everything yourself. Slow. Correct. I respect that."
-    }
+    },
+    "task_now": "Asked this round: {request}  (F9 for a draft, or write it yourself)"
   },
   "null": {
     "line": {
@@ -1693,7 +1710,11 @@
       "twins": "Only the element whose code is in both ledgers passes the twins. This page joins your spells to una_ledger and ivo_ledger, so it follows them even if they renumber.",
       "disband": "GROUP BY company counts each company; HAVING COUNT(*) = {quorum} keeps the ones one soldier from falling. The subquery picks one soldier from each, and DELETE sends them home.",
       "disband_one": "No company stands at exactly {quorum}, so the smallest banner is the cheapest: {need_rows} of its soldiers, picked by the subquery, go home.",
-      "lich": "Only the spells its rule lets through reach the Lich at full power. The rule is a value inside a value, so the page carries it as a subquery: the AVG in brackets is worked out first, then every spell is compared with it."
+      "lich": "Only the spells its rule lets through reach the Lich at full power. The rule is a value inside a value, so the page carries it as a subquery: the AVG in brackets is worked out first, then every spell is compared with it.",
+      "plain_where": "WHERE element = '{element}' keeps only that element; kind = 'attack' only attacks.",
+      "plain_limit": "LIMIT {count} stops at exactly what your MP and your page can hold.",
+      "plain_fit": "Your page holds {rows} rows this turn: LIMIT {count} fills it exactly, and a full page breaks the shield.",
+      "plain_all": "Every row comes back; your page holds {rows}."
     },
     "spoken_written": "The query is on your page: read it, then {button}.",
     "spoken_f5": "Press {button} to see the query.",
