@@ -337,3 +337,33 @@ def test_in_the_slime_duel_the_advice_fills_the_page_exactly():
         a = advise(b)
         assert a.sql.endswith(f"LIMIT {b.page_rows()}")
         assert b.ada_cast(a.sql).lesson == 1.0
+
+
+def test_a_page_cast_three_times_running_is_braced_for_and_the_advice_varies_it():
+    # Audit: 56 of 71 queries against the twins were the same JOIN.
+    b = to_ada(battle("sorting_sage", 1))
+    b.ada_cast(advise(b).sql)                                # the look
+    cast = []
+    for _ in range(6):
+        to_ada(b)
+        if b.whose_turn == "over":
+            break
+        a = advise(b)
+        assert not b.read_before(a.sql)                      # never a page it braced for
+        cast.append(a.sql)
+        b.ada_cast(a.sql)
+    assert len(cast) >= 3
+
+
+def test_the_same_page_three_times_running_hits_softer_and_says_so():
+    from magic.battle import VARIETY
+    b = to_ada(battle("sorting_sage", 1))
+    sql = "SELECT name FROM spells WHERE kind = 'attack' ORDER BY power DESC LIMIT 1"
+    for _ in range(VARIETY["repeat_after"]):
+        b.ada_cast(sql)
+        to_ada(b)
+    report = b.ada_cast(sql)
+    assert ("read_before", VARIETY["repeat_after"]) in report.events
+    to_ada(b)
+    other = b.ada_cast(sql.replace("SELECT name", "SELECT name, power"))
+    assert not [e for e in other.events if e[0] == "read_before"]

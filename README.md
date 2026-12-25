@@ -21,7 +21,7 @@ through Act 2 (Gravesend, the Scriptorium, Hoardmoor and the Drafting Halls in t
 player picks, then the Clocktower) and Act 3 (the Foundry and the Null Sea), to an ending, with
 win/lose screens. Any guardian is playable directly with `--start <key>`.
 
-Both guardians are rule-based AIs (no machine learning): perception, a state machine written
+Every guardian is a rule-based AI (no machine learning): perception, a state machine written
 with `match`/`case`, goal-driven behaviour and steering behaviours. See
 [`docs/AI.md`](docs/AI.md) for how each requirement maps to the code.
 
@@ -29,7 +29,8 @@ with `match`/`case`, goal-driven behaviour and steering behaviours. See
 
 - Write a `SELECT`. Every result row that contains the name of a spell Ada knows **casts it**.
   A combatant's name in the same row picks the target.
-- **The Rule of the Page:** the Grimoire's page shows only **4 rows** and about 36 characters.
+- **The Rule of the Page:** the Grimoire's page shows only **4 rows** and about 36 characters
+  (fewer when Ada is tired; against the Slime it holds 2, then 4, then 1 row, turn by turn).
   You pay MP for every spell your query summons, but only the rows you can read take effect.
   `SELECT * FROM spells` casts four spells and burns the rest of your mana in the margin.
 - A query that returns no spell names is a **free look** (3 per turn): scry before you cast.
@@ -56,8 +57,9 @@ conda env create -f environment.yml
 conda activate sql-witch
 ```
 
-Python 3.12 or newer. The game itself needs only `pygame-ce` and `sqlglot`
-(`pip install -r requirements.txt` works too).
+Python 3.12 or newer. The game itself needs `pygame-ce`, `sqlglot` and `babel` (each
+language's plural rules); the tests need `pytest`. `pip install -r requirements.txt` installs
+all of them, and the optional tools (OpenCC for Traditional Chinese, the evaluation report).
 
 ## Play
 

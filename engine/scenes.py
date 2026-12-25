@@ -1217,6 +1217,9 @@ class BattleScene(Scene):
                 key = "battle.out_of_order_any" if event[1] == "any" else "battle.out_of_order"
                 self.say(t(key, whim=event[1], share=event[2], foe=self.battle.state.foe.name),
                          1100, None, "fizzle", speaker="Grimoire")
+            elif kind == "read_before":
+                self.say(t("battle.read_before", foe=self.battle.state.foe.name, count=event[1]),
+                         1400, None, "fizzle", speaker="Grimoire")
             elif kind == "joined":
                 self.say(t("battle.joined", element=event[1]), 700, None, "rune")
             elif kind == "unjoined":

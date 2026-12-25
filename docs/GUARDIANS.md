@@ -47,6 +47,17 @@ blocked or resisted and why, and where to look next (the weakness column). It st
 query is edited; while the player edits, a **forecast** line shows the rows, page, MP and the
 damage the type chart promises, without casting.
 
+## Variety: a guardian reads a page it has seen (`data/variety.json`)
+
+From the Sorting Sage to the Chronomancer, when the player's last two queries that did
+something were exactly the same query, the guardian has read that page and braces for it: the
+same query a third time running hits for 75% (`share`), and the Grimoire says "Read 2 times:
+braced. Vary the page." Any change counts (another column, order, element or limit); spaces,
+case and a final `;` do not. The advice (F5) and the simulator's bots vary a braced page the
+same way (one more column to read, or one spell fewer: `magic/advisor.vary`). The lesson
+duels, the trials (Automaton, NULL) and the tutorial are left out. Edit `repeat_after`,
+`share` or the `guardians` list to change it.
+
 ## The Sorting Sage (ORDER BY)
 
 The Sage sorts everything by whatever pleases it that day, and its whim is the ORDER BY of its

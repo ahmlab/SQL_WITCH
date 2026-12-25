@@ -217,6 +217,49 @@ def _attack_sql(kind: str, elements: list, cap: int, order: str, limit: int,
 JOIN_WORTH = 1.1      # the JOIN is offered only when it hits this much harder than a plain query
 
 
+def _fresh(battle, sql: str) -> float:
+    """The share of damage a query keeps against a guardian that has read it already
+    (data/variety.json): the advice then prefers another page that hits as hard."""
+    read = getattr(battle, "read_before", None)
+    if read is None or not read(sql):
+        return 1.0
+    from magic.battle import VARIETY
+    return float(VARIETY["share"])
+
+
+EXTRA_COLUMNS = ("power", "element", "mp_cost", "kind")
+
+
+def vary(battle, sql: str) -> str:
+    """A page the guardian has read already (data/variety.json) is changed before it is
+    offered: one more column to read (the same spells cast), or else one spell fewer."""
+    read = getattr(battle, "read_before", None)
+    if read is None or not read(sql):
+        return sql
+    for head in ("SELECT s.name", "SELECT name"):
+        if sql.startswith(head):
+            prefix = "s." if head.endswith("s.name") else ""
+            rest = sql[len(head):]
+            shown = []
+            for column in EXTRA_COLUMNS:
+                if rest.startswith(f", {prefix}{column}"):
+                    shown.append(column)
+                    rest = rest[len(f", {prefix}{column}"):]
+            for column in EXTRA_COLUMNS[len(shown):]:
+                trial = head + "".join(f", {prefix}{c}" for c in shown + [column]) + rest
+                try:
+                    guard.inspect(trial)
+                except guard.Miscast:
+                    break
+                if not read(trial):
+                    return trial
+                shown.append(column)
+    m = re.search(r"LIMIT (\d+)\s*$", sql)
+    if m and int(m.group(1)) > 1:
+        return sql[:m.start()] + f"LIMIT {int(m.group(1)) - 1}"
+    return sql
+
+
 def vocabulary(battle) -> set[str] | None:
     """The techniques the advice may use, or None for any. In a lesson duel (data/duels.json,
     not the tactical rematch) the Grimoire speaks only what the witch has seen: the runes she
@@ -324,7 +367,7 @@ def attack(battle, spells=None) -> dict:
                         continue               # it would run dry or spill: try fewer rows
                     if len(rows) < limit:      # LIMIT says exactly what comes back
                         sql = _attack_sql(kind, chosen, cap, order, len(rows), defend, rule)
-                    damage = sum(r[2] * mult.get(r[1], 1.0) for r in rows)
+                    damage = sum(r[2] * mult.get(r[1], 1.0) for r in rows) * _fresh(battle, sql)
                     if joined not in best or damage > best[joined][0] + 1e-9:
                         best[joined] = (damage, sql, kind, chosen, order, rows, cap)
                     break                      # the largest LIMIT that fits, for this cap
@@ -448,6 +491,7 @@ def advise(battle) -> Advice | None:
                 continue                       # never offer a query the guard refuses
             if words is not None and not set(used) <= words:
                 continue                       # words she has not seen yet: not in this duel
+            sql = vary(battle, sql)
         args = {k: v for k, v in f.items() if isinstance(v, (str, int, float)) and
                 not isinstance(v, bool)}
         # The attack names its own reason and explanation ({attack_say}, {attack_why}).

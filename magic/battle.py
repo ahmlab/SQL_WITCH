@@ -124,6 +124,7 @@ class Battle:
                 self.state.foe.hp = self.state.foe.max_hp = int(self.fight_rules["tactical_hp"])
         self.ada_turns = 0                     # turns Ada has spent (the lesson duel's page)
         self.decisive: str | None = None       # her last query that did something (result card)
+        self.recent: list[str] = []            # her last queries that did something, newest last
         # The Keep's small foes (data/encounters/keep.json) start behind a Ward of Relevance,
         # as Sir Wherewell does once he has cast his: only a filtered, super-effective hit lands.
         if self.fight_rules.get("relevance_ward"):
@@ -610,6 +611,14 @@ class Battle:
             rows = min(rows, cycle[self.ada_turns % len(cycle)])
         return rows
 
+    def read_before(self, sql: str) -> int:
+        """When her last repeat_after useful queries were this exact one, the guardian has
+        read it and braces for it (data/variety.json): how many times; else 0."""
+        n = int(VARIETY["repeat_after"])
+        if self.guardian.key not in VARIETY["guardians"] or len(self.recent) < n:
+            return 0
+        return n if all(page == same_page(sql) for page in self.recent) else 0
+
     def lesson_shield(self, sql: str) -> float | None:
         """The Slime's lesson shield for this query, or None outside its duel: full damage
         when the page is filled exactly, as many rows as it holds (data/duels.json)."""
@@ -708,6 +717,10 @@ class Battle:
         lesson = self.lesson_shield(sql)
         if lesson is not None:
             self.state.shield = lesson                         # the lesson decides the hit
+        shield_before = self.state.shield
+        read_before = self.read_before(sql)
+        if read_before:
+            self.state.shield *= float(VARIETY["share"])       # it has read this page already
         sorted_ = None
         if "disorder_shield" in self.fight_rules:
             whim = self.whim()
@@ -731,9 +744,13 @@ class Battle:
                 raise Miscast("miscast.duplicate_name", name=found.duplicate)
             raise Miscast(found.refusal.line_key)
         self._apply(found, report)
+        if read_before:
+            self.state.shield = shield_before
+            report.events.append(("read_before", read_before))
         if report.casts or any(e[0] in ("write_effect", "task_done", "trial_won", "banner_falls",
                                         "drift_caught") for e in report.events):
             self.decisive = sql                                # her last query that did something
+            self.recent = (self.recent + [same_page(sql)])[-int(VARIETY["repeat_after"]):]
         if lesson is not None:
             report.lesson = lesson
             self.state.shield = 1.0
@@ -998,6 +1015,21 @@ def _exploration() -> dict:
 EXPLORATION = _exploration()
 INSIGHT = EXPLORATION["insight"]
 INSIGHT_TABLES = set(INSIGHT["tables"])
+
+
+def _variety() -> dict:
+    import json
+    from magic.db import DATA_DIR
+    with open(DATA_DIR / "variety.json", encoding="utf-8") as f:
+        return json.load(f)
+
+
+VARIETY = _variety()
+
+
+def same_page(sql: str) -> str:
+    """A query as the guardian remembers it: spaces, case and a final ; do not matter."""
+    return " ".join(sql.split()).rstrip(";").strip().lower()
 
 
 def earned_satchel(guardian: str) -> dict[str, int]:

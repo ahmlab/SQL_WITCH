@@ -281,8 +281,10 @@ def play(guardian: str, bot: Bot, seed: int, max_steps: int = 400, **battle_kwar
         if battle.whose_turn == "over":
             break
         if battle.whose_turn == "ada":
+            from magic.advisor import vary
             try:
-                battle.ada_cast(bot(battle))
+                # A player who hears "braced, vary the page" changes it (data/variety.json).
+                battle.ada_cast(vary(battle, bot(battle)))
             except Miscast:
                 battle.ada_cast("SELECT name FROM spells WHERE name = 'nothing'")
         else:

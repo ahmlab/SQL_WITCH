@@ -388,7 +388,8 @@
     "kept_rule": "Inside its rule: full power!",
     "broke_rule": "Outside its rule: {share}%.",
     "rewrite": "The Lich rewrites its rule!",
-    "page_now": "Grimoire: This turn my page holds {rows, plural, one {# row} other {# rows}}."
+    "page_now": "This turn my page holds {rows, plural, one {# row} other {# rows}}.",
+    "read_before": "Read {count} times: braced. Vary the page."
   },
   "panel": {
     "_help": "The battle screen's panels and buttons. Short: they sit in small boxes.",
