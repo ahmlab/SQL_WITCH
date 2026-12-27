@@ -59,6 +59,43 @@ def test_after_the_slime_later_concepts_are_marked_with_what_they_need(board):
     assert "keep_trade" in listing and "keep_count" not in listing      # the next warm-ups
 
 
+ACT1 = ["slime", "knight", "sorting_sage", "twin_archivists", "count_aggregor", "nested_lich"]
+
+
+def warm_ups(beaten, picks=None):
+    """The warm-ups on the board, by region, for a save that has beaten these guardians."""
+    from magic import practice
+    from save.state import GameState
+    state = GameState()
+    state.beaten, state.at = list(beaten), "hearth"
+    state.story["visited"] = ["glade", "crossroads"]
+    if picks:
+        state.story["picks"] = {"act2": picks}
+    return [(p, needs) for p, needs in practice.board(state) if practice.is_warm_up(p, beaten)]
+
+
+@pytest.mark.parametrize("beaten", [ACT1[:n] for n in range(7)])
+def test_a_warm_up_never_needs_the_idea_it_introduces(beaten):
+    found = warm_ups(beaten)
+    assert found and all(needs is None for _, needs in found)
+
+
+def test_act_2_opens_the_warm_ups_of_every_town_she_can_walk_to():
+    towns = {p.region for p, _ in warm_ups(ACT1)}
+    assert towns == {"gravesend", "scriptorium", "hoardmoor", "drafting_halls"}
+
+
+def test_act_2_opens_only_the_towns_she_picked():
+    found = warm_ups(ACT1 + ["hoarder"], ["hoardmoor", "scriptorium"])
+    assert {p.region for p, _ in found} == {"scriptorium"}
+
+
+def test_the_clocktower_waits_for_the_four_towns():
+    town = ["gravedigger", "scribe", "hoarder", "architect"]
+    assert {p.region for p, _ in warm_ups(ACT1 + town)} == {"clocktower"}
+    assert "clocktower" not in {p.region for p, _ in warm_ups(ACT1 + town[1:])}
+
+
 def test_the_board_scrolls_to_every_entry_and_keeps_the_focus(board):
     count = len(board.scene.entries())
     for _ in range(count - 1):

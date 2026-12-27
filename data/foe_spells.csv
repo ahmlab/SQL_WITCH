@@ -22,10 +22,10 @@ foe_id,name,element,power,mp_cost,kind
 # The Sorting Sage: its whim is the ORDER BY of its last query, and each order picks a different
 # spell (power DESC: Index Storm; power ASC: Paper Cut; mp_cost ASC: Footnote Flurry; name ASC:
 # Bookend Slam). data/guardians/sorting_sage.json.
-4,Paper Cut,Wind,15,3,attack
-4,Footnote Flurry,Wind,20,2,attack
-4,Bookend Slam,Earth,30,6,attack
-4,Index Storm,Wind,42,9,attack
+4,Paper Cut,Wind,17,3,attack
+4,Footnote Flurry,Wind,22,2,attack
+4,Bookend Slam,Earth,33,6,attack
+4,Index Storm,Wind,46,9,attack
 4,Hush,Wind,22,4,ward
 4,Rebinding,Wind,38,7,heal
 # The Twin Archivists: one guardian in two halves; every move is a JOIN of their own book with
@@ -45,9 +45,9 @@ foe_id,name,element,power,mp_cost,kind
 6,Roll Call,Shadow,58,7,heal
 # The Nested Lich: its own queries choose by a value inside a value (power above or below the
 # average of its book). Its rule, in lich_rule, says which of her spells reach it.
-7,Soul Siphon,Frost,41,8,attack
-7,Bone Lattice,Frost,28,5,attack
-7,Grave Whisper,Frost,17,3,attack
+7,Soul Siphon,Frost,40,8,attack
+7,Bone Lattice,Frost,27,5,attack
+7,Grave Whisper,Frost,16,3,attack
 7,Phylactery Mend,Frost,55,8,heal
 7,Nested Veil,Frost,34,5,ward
 # Ink Mites: they drink spilled ink (data/encounters/asteria.json: overflow heals them).
@@ -142,24 +142,24 @@ foe_id,name,element,power,mp_cost,kind
 45,Forget,Arcane,9,2,attack
 45,Blank Stare,Arcane,12,3,attack
 # The Gravedigger: his real power is in his minions (INSERT INTO minions ... SELECT ... FROM graves).
-20,Grave Dust,Shadow,10,3,attack
-20,Shovel Swing,Shadow,18,6,attack
+20,Grave Dust,Shadow,12,3,attack
+20,Shovel Swing,Shadow,22,6,attack
 20,Last Rites,Shadow,30,8,heal
 # The Cursed Scribe: every wrong decree makes these hit harder (data/guardians/scribe.json).
 21,Red Ink,Arcane,15,3,attack
 21,Decree of Pain,Arcane,26,6,attack
 21,Wax Seal,Arcane,24,5,ward
 # The Hoarder: his room absorbs spells; Junk Slide hits harder the more clutter there is.
-22,Dust Cloud,Earth,10,3,attack
-22,Junk Slide,Earth,14,6,attack
+22,Dust Cloud,Earth,11,3,attack
+22,Junk Slide,Earth,15,6,attack
 22,Pile Up,Earth,20,5,ward
 # The Chronomancer: out of time's reach while the clock lies (data/guardians/chronomancer.json).
-23,Tick,Arcane,22,3,attack
-23,Tock,Arcane,39,6,attack
+23,Tick,Arcane,20,3,attack
+23,Tock,Arcane,35,6,attack
 23,Borrowed Hour,Arcane,26,6,heal
 # The Architect: his fortress is a view; these are his tools.
-24,Plumb Line,Earth,23,3,attack
-24,Falling Masonry,Earth,40,6,attack
+24,Plumb Line,Earth,22,3,attack
+24,Falling Masonry,Earth,38,6,attack
 24,Scaffold,Earth,28,5,ward
 # The Automaton: perfect syntax, sometimes the wrong spell.
 25,Piston Strike,Arcane,42,4,attack

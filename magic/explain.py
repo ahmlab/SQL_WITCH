@@ -66,7 +66,8 @@ def forecast(battle, sql: str) -> dict | None:
     try:
         if guard.inspect(sql).kind != "read":
             return None
-        rows = battle.conn.execute(sql).fetchall()
+        with guard.sandbox(battle.conn):
+            rows = battle.conn.execute(sql).fetchall()
     except Exception:
         return None
     state = battle.state

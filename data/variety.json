@@ -1,7 +1,20 @@
 {
-  "_comment": "Variety (audit, Dec 2026: 56 of 71 queries against the twins were the same JOIN). When her last repeat_after queries that did something were all this exact query, the guardian has read that page: it takes share of the damage from it, and the Grimoire asks for a change (another element, order, limit or column). The lesson duels, the trials and the tutorial are left out. magic/battle.py, magic/advisor.py, docs/GUARDIANS.md.",
+  "_comment": "Variety (audit, Dec 2026: 56 of 71 queries against the twins were the same JOIN). A guardian remembers the spells her last pages struck it with: when repeat_after of them running were exactly the same spells, it has read that page and takes only share of the damage (one more column does not make a page new; a heal in between does not either). After repeat_after right answers to the same question the guardian changes it (the twins renumber, the Lich rewrites its rule; the Sage gets bored by itself). idea: an idea understood hits harder: from the repeat_after-th right answer, each one adds step, up to max times the damage, so an understood fight ends. patience: after this many rounds the guardian's spells hit step harder each round, so nobody heals for ever (17 of 25 queries against the Chronomancer were Blessing). solves: what counts as a right answer for each guardian: an event of the battle, a write effect (data/writes.json) or a kind of cast. A page it had read is not a right answer. The lesson duels, the trials and the tutorial are left out. magic/battle.py, magic/advisor.py, docs/GUARDIANS.md.",
   "repeat_after": 2,
-  "share": 0.75,
+  "share": 0.6,
+  "idea": {"step": 0.3, "max": 2.5},
+  "patience": {"rounds": 8, "step": 0.08},
   "guardians": ["sorting_sage", "twin_archivists", "count_aggregor", "nested_lich",
-                "gravedigger", "scribe", "hoarder", "architect", "chronomancer"]
+                "gravedigger", "scribe", "hoarder", "architect", "chronomancer"],
+  "solves": {
+    "sorting_sage": ["in_order"],
+    "twin_archivists": ["joined"],
+    "count_aggregor": ["banner_falls"],
+    "nested_lich": ["kept_rule"],
+    "gravedigger": ["summon"],
+    "scribe": ["correct"],
+    "hoarder": ["clear"],
+    "architect": ["schema", "transaction"],
+    "chronomancer": ["paradox"]
+  }
 }

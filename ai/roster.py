@@ -40,6 +40,8 @@ class Guardian:
     truth: dict | None = None                    # what a time-locked fight's backup holds
     views: dict = field(default_factory=dict)    # its fight's own views (name -> SELECT)
     tasks: list = field(default_factory=list)    # the Automaton's trial: one request a round
+    other_rows: list = field(default_factory=list)   # SQL that makes a copy with other data: a
+                                                 # trial's answer must be right there too
 
 
 def _slime_brain(conn) -> SlimeBrain:
@@ -111,7 +113,7 @@ def _encounter(e: dict) -> Guardian:
     return Guardian(e["id"], e["foe_id"], e.get("level", 1), frozenset(), "", frozenset(),
                     scripted_style(pattern), lambda conn: ScriptBrain(pattern),
                     tables=e.get("tables", {}), rules=fight, views=e.get("views", {}),
-                    truth=e.get("truth"), tasks=e.get("tasks", []))
+                    truth=e.get("truth"), tasks=e.get("tasks", []), other_rows=e.get("other_rows", []))
 
 
 def _act2() -> dict[str, Guardian]:
@@ -157,7 +159,8 @@ def _act2() -> dict[str, Guardian]:
                                  frozenset(d.get("ada_runes", [])), style, make,
                                  d.get("script", "intro"), d.get("tables", {}), d.get("rules", {}),
                                  d.get("weakness_locked", False), d.get("concept", ""),
-                                 d.get("truth"), d.get("views", {}), d.get("tasks", []))
+                                 d.get("truth"), d.get("views", {}), d.get("tasks", []),
+                                 d.get("other_rows", []))
     return out
 
 

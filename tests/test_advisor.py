@@ -132,6 +132,14 @@ def test_a_hit_that_could_knock_her_down_advises_a_heal():
     assert advise(b).rule == "heal_danger"
 
 
+def test_a_heal_that_would_not_survive_the_next_hit_is_not_advised():
+    b = to_ada(battle("knight", tactical=True))
+    b.ada_cast(advise(b).sql)
+    b.foe_hits = [200]
+    b.state.ada.hp = 45
+    assert not facts(b)["heal_saves"] and advise(b).rule != "heal_danger"
+
+
 def test_a_volley_that_surely_finishes_the_foe_beats_any_heal():
     b = to_ada(battle("knight"))
     b.ada_cast(advise(b).sql)
@@ -186,7 +194,7 @@ def test_the_attack_casts_exactly_the_promised_spells_with_no_overflow_or_empty_
         assert report.mp_spent == promised["cost"]
         checked.append(report.sql)
 
-    for seed in range(3):
+    for seed in range(6):                                # fights are short: variety.json
         follow(battle(guardian, seed), check=check)
     assert len(checked) >= 6
 
@@ -231,7 +239,7 @@ def test_mechanic_advice_fixes_the_mechanic():
                                             ("scribe", 0.7),
                                             ("hoarder", 0.7)])
 def test_following_the_advice_wins_most_fights(guardian, band):
-    seeds = range(12)
+    seeds = range(24)
     wins = sum(follow(battle(guardian, s)).winner == "ada" for s in seeds)
     assert wins / len(seeds) >= band
 
@@ -365,5 +373,5 @@ def test_the_same_page_three_times_running_hits_softer_and_says_so():
     report = b.ada_cast(sql)
     assert ("read_before", VARIETY["repeat_after"]) in report.events
     to_ada(b)
-    other = b.ada_cast(sql.replace("SELECT name", "SELECT name, power"))
+    other = b.ada_cast(sql.replace("LIMIT 1", "LIMIT 2"))
     assert not [e for e in other.events if e[0] == "read_before"]

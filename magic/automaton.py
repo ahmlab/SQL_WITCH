@@ -16,7 +16,7 @@ counts live in the save (state.story["automaton"]).
 Must not: never import pygame; never call a network or a model; never produce SQL the guard
 refuses (every template is checked by guard.inspect in the tests); never use a clock.
 
-STATUS: requests, templates for five shapes, five slips, specificity, judge, the saved rate.
+STATUS: requests, templates for seven shapes, ten slips, specificity, judge, the saved rate.
 """
 
 from __future__ import annotations
@@ -29,9 +29,10 @@ from dataclasses import dataclass, field
 
 from magic.db import DATA_DIR
 
-SHAPES = ("filter", "sort", "join", "aggregate", "write", "reveal")
+SHAPES = ("filter", "sort", "join", "aggregate", "write", "reveal", "missing")
+MENU = ("filter", "sort", "join", "aggregate", "write", "missing")   # what the ally page offers
 SLIPS = ("wrong_column", "wrong_table", "off_by_one", "missing_join", "limit_cut", "no_coalesce",
-         "wrong_key")
+         "wrong_key", "swapped", "equals_null", "null_for_empty")
 
 
 def tuning() -> dict:
@@ -102,8 +103,10 @@ def render(r: Request) -> str:
                 f"WHERE b.{j['column']} {j.get('op', '=')} {_lit(j['value'])}") + \
             (f" LIMIT {r.limit}" if r.limit else "")
     if r.shape == "reveal":
-        return (f"SELECT id, COALESCE({r.column}, {r.fallback}) AS {r.column} FROM {r.table} "
-                f"WHERE id = {_lit(r.value)}")
+        return (f"SELECT id, COALESCE({r.column}, {r.fallback}) AS {r.column} FROM {r.table}"
+                + (f" WHERE id = {_lit(r.value)}" if r.value is not None else ""))
+    if r.shape == "missing":
+        return f"SELECT {cols} FROM {r.table} WHERE {r.column} IS NULL"
     if r.shape == "write":
         return (f"INSERT INTO {r.table} ({cols}) SELECT {cols} FROM {r.source} "
                 f"WHERE {r.column} {r.op} {_lit(r.value)}") + (f" LIMIT {r.limit}" if r.limit else "")
@@ -123,8 +126,13 @@ def _tables(conn) -> list[str]:
 
 
 def applicable(r: Request, conn) -> list[str]:
-    if r.shape == "reveal":                    # NULL's sea: forget COALESCE, the wrong row
-        return ["no_coalesce", "wrong_key", "wrong_column"]
+    if r.shape == "reveal":                    # NULL's sea: forget COALESCE, turn it round
+        return ["no_coalesce", "swapped", "wrong_column"] + \
+            (["wrong_key"] if r.value is not None else [])
+    if r.shape == "missing":                   # = NULL is never true: the oldest slip of all
+        return ["equals_null", "wrong_column"]
+    if r.shape == "filter" and r.value == "":  # an empty text is a value; NULL is none
+        return ["null_for_empty", "wrong_column"]
     out = []
     cols = _columns(conn, r.table)
     if r.column and len([c for c in cols if c != r.column and c not in r.select]) >= 1:
@@ -154,6 +162,12 @@ def slip(r: Request, kind: str, conn, rng: random.Random) -> tuple[Request, dict
         others = [c for c in _columns(conn, r.table) if c not in (r.column, r.fallback, "id")]
         s.fallback = rng.choice(others)
         return s, {"asked": r.fallback, "wrote": s.fallback}
+    if kind == "swapped":
+        s.column, s.fallback = r.fallback, r.column
+        return s, {"asked": f"{r.column}, {r.fallback}", "wrote": f"{r.fallback}, {r.column}"}
+    if kind == "null_for_empty":
+        s.shape = "missing"
+        return s, {"asked": "= ''", "wrote": "IS NULL"}
     if kind == "wrong_key":
         s.value = r.value + 1
         return s, {"asked": f"id = {r.value}", "wrote": f"id = {s.value}"}
@@ -188,8 +202,11 @@ def draft(r: Request, conn, rng: random.Random, drift_rate: float) -> Draft:
         return Draft(intended, intended)
     kind = rng.choice(kinds)
     if kind == "no_coalesce":
-        sql = f"SELECT id, {r.column} FROM {r.table} WHERE id = {_lit(r.value)}"
+        sql = re.sub(r"COALESCE\((\w+), \w+\) AS \w+", r"\1", intended)
         return Draft(sql, intended, kind, {"asked": "COALESCE", "wrote": "(nothing)"})
+    if kind == "equals_null":
+        return Draft(intended.replace("IS NULL", "= NULL"), intended, kind,
+                     {"asked": "IS NULL", "wrote": "= NULL"})
     if kind == "missing_join":
         sql = re.sub(r" ON b\.\w+ = a\.\w+", "", intended)
         return Draft(sql, intended, kind, {"asked": "ON ...", "wrote": "(nothing)"})
@@ -204,9 +221,11 @@ def normal(sql: str) -> str:
 def _rows(conn, sql: str, ordered: bool = False):
     """The rows a query returns, as comparable text. When the request asks for an order, the
     order is part of the answer (audit: 116, 118, 119 is not "highest first")."""
+    from magic.guard import sandbox
     try:
-        rows = list(map(repr, conn.execute(sql).fetchall()))
-    except sqlite3.Error:
+        with sandbox(conn):                    # her query: the guard's limits hold here too
+            rows = list(map(repr, conn.execute(sql).fetchall()))
+    except (sqlite3.Error, sqlite3.Warning):
         return None
     return rows if ordered else sorted(rows)
 

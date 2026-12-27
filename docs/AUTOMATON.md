@@ -34,28 +34,34 @@ casts every draft unread loses more often; attacking alone never wins.
 
 ## NULL, the Voice of Doubt
 
-The finale (`data/guardians/null.json`, `ai/null.py`). NULL has erased the truth in `sea`: its
-`value` column is NULL, its `echo` column still remembers. Each round asks to reveal one row
-(`SELECT id, COALESCE(value, echo) AS value FROM sea WHERE id = ...`). The Automaton drafts it,
-with its drift raised by NULL's doubt (`doubt_drift`): it may forget COALESCE, take the wrong
-row, or fall back on the wrong column. Three revealed rows win, by corrected drafts or by hand;
-but NULL's N-gram (`ai/ngram.py`), trained on the run's whole log, predicts the technique
-signature the witch will type next, and a hand-typed query it predicted is reflected
-(`reflect_damage`, no progress). It cannot predict a well-directed request.
+The finale (`data/guardians/null.json`, `ai/null.py`). NULL has erased part of the truth in
+`sea`: its `value` column has gaps, its `echo` column still remembers some of them. Each round
+asks about the **whole** sea (`tasks`): which rows are NULL (`value IS NULL`), what every row
+really says (`COALESCE`, `IFNULL` or `CASE`: any query with the right result), which rows hold
+an empty text and not a NULL (`value = ''`). The Automaton drafts it with its drift raised by
+NULL's doubt (`doubt_drift`): it may write `= NULL`, forget COALESCE, swap its two columns or
+take an empty text for a NULL. Three answers win, by corrected drafts or by hand; but NULL's
+N-gram (`ai/ngram.py`), trained on the run's whole log, predicts the technique signature the
+witch will type next, and a hand-typed query it predicted is reflected (`reflect_damage`, no
+progress). It cannot predict a well-directed request.
+
+**An answer must be right on other rows too.** `other_rows` is a list of UPDATEs that make a
+copy of the data where other rows went blank; the battle runs her query and the task's own on
+that copy as well. `SELECT id FROM sea WHERE id IN (1, 3, 5, 6)` is right today and wrong there,
+and the Grimoire says it was luck. The Automaton's trial has its own `other_rows`.
 
 Its lines are built from the player's real run (`story/null_lines.py`): the technique written
 most, the favourite query, the overflows, the miscasts, a table never opened, the number of
 queries typed by hand. Playtime and Fatigue are never used. The last blow is the player's own
-first query from the Codex. Balance (sim): competent about 68%, attack-only 0%. Trick: fill the
+first query from the Codex. Balance (sim): competent about 67%, attack-only 0%. Trick: fill the
 whole sea at once (`UPDATE sea SET value = echo`) and there is nothing left to doubt.
 
 
 ## NULL's sea and fair credit (audit, Dec 2026)
 
-The sea (`data/guardians/null.json`) mixes four kinds of row so one habit does not answer
-them all: a NULL with an echo (COALESCE reveals it), an empty text `''` (not NULL: COALESCE
-keeps it), a value already there (`'read'`, its echo NULL) and a NULL whose echo is NULL too
-(COALESCE of two NULLs stays NULL). The round's request is written on screen before F9, so the
-player can answer it by hand or ask for a draft knowing what to check. Credit stays separate:
+The sea mixes four kinds of row so one habit does not answer them all: a NULL with an echo, an
+empty text `''` (not NULL: COALESCE keeps it), a value already there (`'read'`, its echo NULL)
+and a NULL whose echo is NULL too (COALESCE of two NULLs stays NULL). The round's request is
+written on screen before F9. Credit stays separate:
 corrected drafts and queries by hand count apart, and an unedited draft whose slip changes
 nothing on those rows is judged "trusted", not "blind" (`magic/automaton.judge`).

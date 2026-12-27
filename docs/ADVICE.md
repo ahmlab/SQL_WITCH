@@ -48,9 +48,12 @@ The order matters, and it is the advice's judgement:
    tables (they read the fight's rules, not its name); the UNIQUE rule is suggested only
    against a foe that rebuilds from a `quarry`, so a wall that never rebuilds gets the better
    view straight away (`rebuilds`, `fortress_open`).
-8. The next hit could knock her down (`hp_points <= danger`): heal.
+8. The next hit could knock her down (`hp_points <= danger`): heal, if the heal leaves her
+   above that hit (`heal_saves`); a heal that only delays the fall is a wasted turn.
 9. The foe is out of reach (an Aegis, a full shield of minions): a look, and wait.
-10. The attack the advisor found (below), and the last rule, which always holds.
+10. The attack the advisor found (below), and the last rule, which always holds. When the
+    guardian has read a page (`data/variety.json`), the attack leaves out one spell or takes one
+    fewer, whichever hits harder.
 
 Mechanics come before the danger heal on purpose: against the Scribe, healing while the decrees
 stay wrong loses; fixing them takes the strength out of its hits. The simulation showed it

@@ -74,7 +74,7 @@ def test_a_typed_habit_it_predicted_is_reflected():
 def test_an_unpredicted_hand_answer_counts():
     b = Battle(seed=4, guardian="null", foe_opens=False, run_log=FIXTURE)
     b.brain.prediction = "LIMIT+WHERE"
-    b.ada_cast("SELECT id, COALESCE(value, echo) AS value FROM sea WHERE id = 1")
+    b.ada_cast("SELECT id FROM sea WHERE value IS NULL")
     assert b.by_hand == 1
 
 
@@ -147,3 +147,61 @@ def test_the_sea_mixes_null_empty_text_a_value_and_a_double_null():
     b = Battle(seed=2, guardian="null", foe_opens=False)
     rows = dict(b.conn.execute("SELECT id, COALESCE(value, echo) FROM sea").fetchall())
     assert rows[1] == "known" and rows[2] == "" and rows[4] == "read" and rows[5] is None
+
+
+# ------------------------------------------------- the audit: NULL beaten without treating a NULL
+
+ECHO_ONLY = ("SELECT id, echo FROM sea WHERE id = 1",
+             "SELECT id, echo FROM sea WHERE id = 3 LIMIT 1",
+             "SELECT id, value FROM sea WHERE id = 4 ORDER BY id",
+             "SELECT id, echo FROM sea", "SELECT id, value FROM sea",
+             "SELECT id FROM sea WHERE id IN (1, 3, 5, 6)", "SELECT id FROM sea WHERE id = 2")
+
+
+def by_hand(b, sql):
+    """One hand-typed answer NULL did not predict; True when it solved the round's task."""
+    while b.whose_turn == "foe":
+        b.foe_act()
+    b.state.ada.hp = b.state.ada.max_hp
+    b.brain.prediction = None
+    before = b.task_index
+    b.ada_cast(sql)
+    return b.task_index > before
+
+
+@pytest.mark.parametrize("seed", [7, 15, 20])
+def test_no_answer_without_a_null_test_solves_a_task(seed):
+    for task in range(len(Battle(seed=seed, guardian="null").guardian.tasks)):
+        for sql in ECHO_ONLY:
+            b = Battle(seed=seed, guardian="null", foe_opens=False)
+            b.task_index = task
+            assert not by_hand(b, sql), (task, sql)
+
+
+def test_the_tasks_need_absent_empty_and_both_absent():
+    b = Battle(seed=2, guardian="null", foe_opens=False)
+    answers = ["SELECT id FROM sea WHERE value IS NULL",
+               "SELECT id, IFNULL(value, echo) FROM sea",
+               "SELECT id FROM sea WHERE value = ''"]
+    assert [by_hand(b, sql) for sql in answers] == [True] * 3
+    assert b.winner == "ada"
+
+
+def test_a_case_expression_is_as_good_as_coalesce():
+    b = Battle(seed=2, guardian="null", foe_opens=False)
+    b.task_index = 1
+    assert by_hand(b, "SELECT id, CASE WHEN value IS NULL THEN echo ELSE value END FROM sea")
+
+
+def test_an_answer_right_only_on_todays_rows_says_so():
+    b = Battle(seed=2, guardian="null", foe_opens=False)
+    b.brain.prediction = None
+    report = b.ada_cast("SELECT id FROM sea WHERE id IN (1, 3, 5, 6)")
+    assert ("by_chance",) in report.events
+
+
+def test_equals_null_is_one_of_the_slips():
+    from magic.automaton import draft
+    b = Battle(seed=1, guardian="null")
+    seen = {draft(b.current_request(), b.conn, random.Random(s), 1.0).sql for s in range(60)}
+    assert "SELECT id FROM sea WHERE value = NULL" in seen

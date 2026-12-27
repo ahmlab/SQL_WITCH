@@ -124,7 +124,11 @@ class Battle:
                 self.state.foe.hp = self.state.foe.max_hp = int(self.fight_rules["tactical_hp"])
         self.ada_turns = 0                     # turns Ada has spent (the lesson duel's page)
         self.decisive: str | None = None       # her last query that did something (result card)
-        self.recent: list[str] = []            # her last queries that did something, newest last
+        self.recent: list[frozenset] = []      # the spells of her last pages that struck the foe
+        self.impatient = False                 # has the guardian lost its patience (said once)?
+        self.solved = 0                        # right answers to the guardian's lesson so far
+        self.asked: tuple = ()                 # what the guardian asks now (twins, Lich)
+        self.asked_solved = 0                  # right answers since it last changed that
         # The Keep's small foes (data/encounters/keep.json) start behind a Ward of Relevance,
         # as Sir Wherewell does once he has cast his: only a filtered, super-effective hit lands.
         if self.fight_rules.get("relevance_ward"):
@@ -248,12 +252,14 @@ class Battle:
             return
         if "twin_ward" in self.fight_rules:
             self._perceive_ledgers()
+            self._perceive_asked()
             return
         if "banner_shield" in self.fight_rules:
             self._perceive_banners()
             return
         if "lich_ward" in self.fight_rules:
             self._perceive_rule()
+            self._perceive_asked()
             return
         if "decree_buff" in self.fight_rules:
             total = self._count("SELECT COUNT(*) FROM decrees")
@@ -457,15 +463,37 @@ class Battle:
         self.last_draft.request = request
         return self.last_draft
 
-    def _task_rows(self, ordered: bool = False):
-        from magic.automaton import _rows, render
+    def _answers(self, sql: str, conn) -> bool:
+        """Does this query return what the round's task asks, on these rows?"""
+        from magic.automaton import _ordered, _rows, render
         request = self.current_request()
-        return _rows(self.conn, render(request), ordered) if request else None
+        if request is None or not sql.lstrip().upper().startswith("SELECT"):
+            return False
+        asked = render(request)
+        ordered = _ordered(asked)                # an asked order is part of the answer
+        want = _rows(conn, asked, ordered)
+        return want is not None and want == _rows(conn, sql, ordered)
+
+    def _other_rows(self):
+        """A copy of the world with other rows in it (the guardian's other_rows): an answer
+        that only names today's rows is right by chance, and fails here. None if it has none."""
+        import sqlite3
+        if not self.guardian.other_rows:
+            return None
+        copy = sqlite3.connect(":memory:")
+        self.conn.backup(copy)
+        for sql in self.guardian.other_rows:
+            try:
+                copy.execute(sql)
+            except sqlite3.Error:
+                pass                             # she dropped that table: nothing to change
+        copy.commit()
+        return guard.harden(copy)
 
     def _automaton_before(self, sql: str) -> dict:
         from magic import automaton
         info = {"verdict": automaton.judge(self.last_draft, sql, self.conn), "task_ok": False,
-                "reflected": False}
+                "reflected": False, "by_chance": False}
         predicted = getattr(self.brain, "prediction", None)
         if info["verdict"] == "by_hand" and predicted and self.fight_rules.get("reflect_damage"):
             from ai.ngram import signature
@@ -474,12 +502,11 @@ class Battle:
             except Miscast:
                 pass
         if self.trial:
-            request = self.current_request()
-            ordered = request is not None and automaton._ordered(automaton.render(request))
-            want = self._task_rows(ordered)          # an asked order is part of the answer
-            got = automaton._rows(self.conn, sql, ordered) \
-                if sql.lstrip().upper().startswith("SELECT") else None
-            info["task_ok"] = want is not None and want == got
+            info["task_ok"] = self._answers(sql, self.conn)
+            if info["task_ok"]:
+                other = self._other_rows()
+                if other is not None and not self._answers(sql, other):
+                    info["task_ok"], info["by_chance"] = False, True
         return info
 
     def _automaton_after(self, info: dict, report: CastReport) -> None:
@@ -496,6 +523,8 @@ class Battle:
         self.last_draft = None
         if not self.trial:
             return
+        if info["by_chance"]:
+            report.events.append(("by_chance",))
         if verdict != "by_hand" or info["task_ok"] or info["reflected"]:
             report.ends_turn = True              # an answer to the task is an action, not a look
         r = self.fight_rules
@@ -545,7 +574,7 @@ class Battle:
         self.state.summons = {"wrong": wrong, "hours": max(hours, 8), "watched": watched}
         self.state.shield = 0.0 if wrong else 1.0     # out of time's reach while the clock lies
 
-    def _paradox(self, before_wrong: int, report: CastReport) -> None:
+    def _paradox(self, before_wrong: int, report: CastReport, power: float = 1.0) -> None:
         """Her cast left the clock exactly as the backup says: the paradox strikes him."""
         r = self.fight_rules
         if not r.get("time_lock") or before_wrong == 0 or self.state.summons.get("wrong", 1):
@@ -555,7 +584,7 @@ class Battle:
             report.events.append(("paradox_weak",))
             return
         ada.mp -= r.get("paradox_mp", 0)
-        damage = min(foe.hp, round(foe.max_hp * r.get("paradox_damage", 0.25)))
+        damage = min(foe.hp, round(foe.max_hp * r.get("paradox_damage", 0.25) * power))
         foe.hp -= damage
         report.events.append(("paradox", foe.name, damage))
         if not foe.alive:
@@ -611,13 +640,70 @@ class Battle:
             rows = min(rows, cycle[self.ada_turns % len(cycle)])
         return rows
 
+    def page_spells(self, sql: str) -> frozenset:
+        """The spells a read query would put on the page (nothing is cast)."""
+        try:
+            if guard.inspect(sql).kind != "read":
+                return frozenset()
+            with guard.sandbox(self.conn):
+                rows = self.conn.execute(sql).fetchmany(self.page_rows())
+            known = {r[0] for r in self.conn.execute(
+                "SELECT name FROM spells WHERE kind IN ('attack', 'area')")}
+        except Exception:
+            return frozenset()
+        return frozenset(v for row in rows for v in row if isinstance(v, str) and v in known)
+
+    def read_page(self, spells) -> bool:
+        """Did her last repeat_after pages that struck it cast exactly these spells?"""
+        n, spells = int(VARIETY["repeat_after"]), frozenset(spells)
+        return bool(spells) and self.guardian.key in VARIETY["guardians"] and \
+            len(self.recent) >= n and all(page == spells for page in self.recent)
+
     def read_before(self, sql: str) -> int:
-        """When her last repeat_after useful queries were this exact one, the guardian has
-        read it and braces for it (data/variety.json): how many times; else 0."""
-        n = int(VARIETY["repeat_after"])
-        if self.guardian.key not in VARIETY["guardians"] or len(self.recent) < n:
-            return 0
-        return n if all(page == same_page(sql) for page in self.recent) else 0
+        """When her last repeat_after pages cast these same spells, the guardian has read the
+        page and braces for it (data/variety.json): how many times; else 0. What the page
+        casts counts, not how it is written: one more column does not make it new."""
+        return int(VARIETY["repeat_after"]) if self.read_page(self.page_spells(sql)) else 0
+
+    def idea_power(self) -> float:
+        """How much harder an idea understood hits (data/variety.json, idea): after
+        repeat_after right answers each one more adds a step, so a fight she has understood
+        ends instead of asking for the same query again and again."""
+        idea = VARIETY["idea"]
+        if self.guardian.key not in VARIETY["guardians"]:
+            return 1.0
+        extra = max(0, self.solved - int(VARIETY["repeat_after"]) + 1)
+        return min(float(idea["max"]), 1.0 + float(idea["step"]) * extra)
+
+    def impatience(self) -> float:
+        """A guardian loses patience: after patience.rounds rounds its spells hit a step harder
+        each round (data/variety.json), so a fight is decided by ideas, not by healing on."""
+        if self.guardian.key not in VARIETY["guardians"]:
+            return 1.0
+        late = max(0, self.state.turn - int(VARIETY["patience"]["rounds"]))
+        return 1.0 + float(VARIETY["patience"]["step"]) * late
+
+    def _idea_after(self, report: CastReport, braced: int, power: float) -> None:
+        """Was this cast a right answer to the lesson? A page the guardian had read is not."""
+        kinds = VARIETY["solves"].get(self.guardian.key, ())
+        right = any(e[0] in kinds or (e[0] == "write_effect" and e[2] in kinds)
+                    for e in report.events) or (report.ends_turn and report.kind in kinds)
+        if not right or braced:
+            return
+        self.solved += 1
+        self.asked_solved += 1
+        after = self.idea_power()
+        if after > power:
+            report.events.append(("idea", round((after - 1) * 100)))
+
+    def _perceive_asked(self) -> None:
+        """What the guardian asks now; after repeat_after right answers its question is stale
+        and the brain changes it (the twins renumber, the Lich rewrites its rule)."""
+        s = self.state
+        asked = (s.open_elements, s.open_spells)
+        if asked != self.asked:
+            self.asked, self.asked_solved = asked, 0
+        s.summons["stale"] = self.asked_solved >= int(VARIETY["repeat_after"])
 
     def lesson_shield(self, sql: str) -> float | None:
         """The Slime's lesson shield for this query, or None outside its duel: full damage
@@ -632,7 +718,8 @@ class Battle:
         if runes.kind != "read":
             return float(share)
         try:
-            count = len(self.conn.execute(sql).fetchall())
+            with guard.sandbox(self.conn):
+                count = len(self.conn.execute(sql).fetchall())
         except Exception:
             return float(share)
         return 1.0 if count == self.page_rows() else float(share)
@@ -718,19 +805,22 @@ class Battle:
         if lesson is not None:
             self.state.shield = lesson                         # the lesson decides the hit
         shield_before = self.state.shield
-        read_before = self.read_before(sql)
-        if read_before:
-            self.state.shield *= float(VARIETY["share"])       # it has read this page already
         sorted_ = None
         if "disorder_shield" in self.fight_rules:
             whim = self.whim()
             sorted_ = self.in_order(sql)
             if sorted_:
                 self.state.shield = 1.0                        # read in its order: full power
+        power = self.idea_power()
+        self.state.shield *= power                             # an idea understood hits harder
+        read_before = self.read_before(sql)
+        if read_before:
+            self.state.shield *= float(VARIETY["share"])       # it has read this page already
         try:
             report = resolve(self.conn, self.state, sql, "ada", self.rng, self.chart,
                              page_rows=self.page_rows())
         except Miscast:
+            self.state.shield = shield_before
             self.world.discard(snap)                           # nothing happened
             if self.fatigue is not None:
                 self.fatigue.note(None)                        # a miscast breaks Focus
@@ -744,13 +834,12 @@ class Battle:
                 raise Miscast("miscast.duplicate_name", name=found.duplicate)
             raise Miscast(found.refusal.line_key)
         self._apply(found, report)
+        self.state.shield = shield_before
         if read_before:
-            self.state.shield = shield_before
             report.events.append(("read_before", read_before))
         if report.casts or any(e[0] in ("write_effect", "task_done", "trial_won", "banner_falls",
                                         "drift_caught") for e in report.events):
             self.decisive = sql                                # her last query that did something
-            self.recent = (self.recent + [same_page(sql)])[-int(VARIETY["repeat_after"]):]
         if lesson is not None:
             report.lesson = lesson
             self.state.shield = 1.0
@@ -767,11 +856,15 @@ class Battle:
                 report.codex.append(technique)
             self.state.ada.runes.add(technique)
         self.spellbook.note(sql, bool(report.casts))
+        struck = frozenset(c.spell for c in report.casts if c.kind in ("attack", "area")
+                           and c.target == self.state.foe.name)
+        if struck:
+            self.recent = (self.recent + [struck])[-int(VARIETY["repeat_after"]):]
         if drafted is not None:
             self._automaton_after(drafted, report)
         if self.fight_rules.get("time_lock"):
             self.perceive_summons()
-            self._paradox(wrong_before, report)
+            self._paradox(wrong_before, report, power)
         if "fortress_shield" in self.fight_rules and report.kind in ("schema", "transaction"):
             self.reshaped = True
         if "clutter_shield" in self.fight_rules:
@@ -785,6 +878,7 @@ class Battle:
                                  if e[0] == "write_effect" and e[2] == "desert")
             self.state.summons["deserted"] = self.deserted
             self._banners_changed(banners_before, report)
+        self._idea_after(report, read_before, power)
         if report.overflow and self.encounter_rules:
             self._overflow_rules(report)
         if report.scry:
@@ -958,6 +1052,8 @@ class Battle:
             sql = self.guardian.style(intent, self.state, self.foe_turns)
         del intent                                            # from here on only the SQL counts
         confused = False
+        calm, patience = self.state.foe_power, self.impatience()
+        self.state.foe_power = calm * patience
         try:
             report = resolve(self.conn, self.state, sql, "foe", self.rng, self.chart)  # execute
         except Miscast:
@@ -971,6 +1067,10 @@ class Battle:
             if "fortress_shield" in self.fight_rules and "INSERT INTO bricks" in sql and \
                     self.state.summons.get("locked"):
                 report.events.append(("tripped", self.state.foe.name))   # her UNIQUE rule
+        self.state.foe_power = calm
+        if patience > 1 and not self.impatient:
+            self.impatient = True
+            report.events.insert(0, ("impatient", self.state.foe.name))
         if "twin_ward" in self.fight_rules and not confused and "UPDATE ivo_ledger" in sql:
             self.renumbered += 1
         if "fortress_shield" in self.fight_rules and not confused and \
@@ -1025,11 +1125,6 @@ def _variety() -> dict:
 
 
 VARIETY = _variety()
-
-
-def same_page(sql: str) -> str:
-    """A query as the guardian remembers it: spaces, case and a final ; do not matter."""
-    return " ".join(sql.split()).rstrip(";").strip().lower()
 
 
 def earned_satchel(guardian: str) -> dict[str, int]:

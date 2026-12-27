@@ -16,6 +16,6 @@
   },
   "truth": {"columns": ["hour", "event"],
             "rows": [[1, "the bakery opens"], [2, "Esme winds the tower"], [3, "the market fills"], [4, "Bo drops the gear"], [5, "the bridge is mended"], [6, "lessons at the school"], [7, "the bells ring noon"], [8, "the river floods"]]},
-  "rules": {"time_lock": true, "paradox_damage": 0.1, "paradox_mp": 18, "rewrite_rows": 2,
+  "rules": {"time_lock": true, "paradox_damage": 0.25, "paradox_mp": 18, "rewrite_rows": 2,
             "backup_table": "hearth_backup", "fallback_table": "almanac"}
 }

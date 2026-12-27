@@ -1,5 +1,5 @@
 {
-  "_comment": "The Automaton's trial (prompt 09 §3, Act 3). It cannot be hurt: the trial is won only by catching drift (corrections_to_win corrected drafts) or, the slow way, by writing every query by hand (by_hand_to_win right answers without asking it). Each round has a task: a request the witch can ask it to draft (F9), and the result the task wants (the request's own query). Its own attacks drift too (own_drift). docs/AUTOMATON.md.",
+  "_comment": "The Automaton's trial (prompt 09 §3, Act 3). It cannot be hurt: the trial is won only by catching drift (corrections_to_win corrected drafts) or, the slow way, by writing every query by hand (by_hand_to_win right answers without asking it). Each round has a task: a request the witch can ask it to draft (F9), and the result the task wants (the request's own query), on her spells and on other_rows, a copy with other numbers: a query that lists today's names is right by chance only. Four spells sit exactly on the limit of <= 14, so < for <= loses rows that can be seen. Its own attacks drift too (own_drift). docs/AUTOMATON.md.",
   "key": "automaton",
   "foe_id": 25,
   "level": 5,
@@ -15,10 +15,14 @@
   "tasks": [
     {"shape": "filter", "table": "spells", "column": "element", "value": "Storm", "op": "=", "select": ["name", "mp_cost"], "limit": 3},
     {"shape": "sort", "table": "spells", "column": "mp_cost", "order": "ASC", "limit": 2, "select": ["name", "mp_cost"]},
-    {"shape": "filter", "table": "spells", "column": "power", "value": 50, "op": ">=", "select": ["name", "power"], "limit": 4},
+    {"shape": "filter", "table": "spells", "column": "power", "value": 14, "op": "<=", "select": ["name", "power"]},
     {"shape": "join", "table": "spells", "select": ["name"], "limit": 4,
      "join": {"table": "type_chart", "on": ["element", "attack"], "column": "multiplier", "op": ">", "value": 1}},
     {"shape": "aggregate", "table": "spells", "column": "element"},
     {"shape": "sort", "table": "spells", "column": "power", "order": "DESC", "limit": 3, "select": ["name", "power"]}
+  ],
+  "other_rows": [
+    "UPDATE spells SET power = 1 + (rowid * 37) % 101, mp_cost = 1 + (rowid * 29) % 97",
+    "UPDATE spells SET element = CASE element WHEN 'Storm' THEN 'Fire' WHEN 'Fire' THEN 'Storm' ELSE element END"
   ]
 }

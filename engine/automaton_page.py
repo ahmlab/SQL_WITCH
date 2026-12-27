@@ -21,7 +21,7 @@ from engine import render
 from engine.grimoire import wrap
 from engine.textinput import layout
 from i18n import t
-from magic.automaton import SHAPES, Request
+from magic.automaton import MENU, Request
 
 ROWS = ("shape", "table", "column", "value", "limit")
 
@@ -29,14 +29,16 @@ ROWS = ("shape", "table", "column", "value", "limit")
 def describe(request: Request) -> str:
     """A request in words (i18n): what the witch asked for, to read the draft against."""
     parts = {"table": request.table, "column": request.column or "-",
-             "value": "-" if request.value is None else str(request.value),
+             "value": "-" if request.value is None else repr("") if request.value == "" else
+             str(request.value),
              "op": request.op, "order": request.order, "select": ", ".join(request.select),
              "limit": request.limit or "-", "fallback": request.fallback or "-"}
     if request.shape == "join" and request.join:
         parts.update(other=request.join["table"], on=" = ".join(request.join["on"]),
                      jcolumn=request.join["column"], jop=request.join.get("op", "="),
                      jvalue=request.join["value"])
-    return t(f"automaton.request.{request.shape}", **parts)
+    key = "reveal_all" if request.shape == "reveal" and request.value is None else request.shape
+    return t(f"automaton.request.{key}", **parts)
 
 
 class AutomatonPage:
@@ -79,6 +81,8 @@ class AutomatonPage:
         if c["shape"] == "sort":
             return Request("sort", c["table"], c["column"], order="ASC", limit=c["limit"] or 3,
                            select=select)
+        if c["shape"] == "missing":
+            return Request("missing", c["table"], c["column"], select=select)
         if c["shape"] == "aggregate":
             return Request("aggregate", c["table"], c["column"])
         if c["shape"] == "join" and c["table"] == "spells":
@@ -117,7 +121,7 @@ class AutomatonPage:
         elif event.key in (pygame.K_LEFT, pygame.K_RIGHT):
             step = 1 if event.key == pygame.K_RIGHT else -1
             name = ROWS[self.row]
-            options = {"shape": list(SHAPES), "table": self.tables, "column": self.columns(),
+            options = {"shape": list(MENU), "table": self.tables, "column": self.columns(),
                        "value": self.values(), "limit": [None, 1, 2, 3, 4]}[name]
             if options:
                 i = options.index(self.choice[name]) if self.choice[name] in options else 0

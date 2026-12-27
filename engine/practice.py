@@ -30,8 +30,8 @@ from magic.guard import Miscast
 from magic.db import DATA_DIR
 
 def open_puzzles(state) -> list[practice.Puzzle]:
-    """The puzzles the notice board offers now (the rules: magic/practice.available)."""
-    return [p for p, _ in practice.available(state.beaten)]
+    """The puzzles the notice board offers now (the rules: magic/practice.board)."""
+    return [p for p, _ in practice.board(state)]
 
 
 def today() -> int:
@@ -57,7 +57,7 @@ class BoardScene:
         self.top = 0
 
     def listing(self) -> list[tuple[practice.Puzzle, str | None]]:
-        return practice.available(self.game.state.beaten) + [(practice.daily(today()), None)]
+        return practice.board(self.game.state) + [(practice.daily(today()), None)]
 
     def entries(self) -> list[practice.Puzzle]:
         return [p for p, _ in self.listing()]
@@ -124,6 +124,8 @@ class BoardScene:
                 label += f"  ({golf[p.id][0]}/{golf[p.id][1]} MP)"
             if needs:
                 label += "  " + t("practice.needs", concept=needs)
+            elif practice.is_warm_up(p, self.game.state.beaten):
+                label += "  " + t("practice.warm_up", concept=p.concept)
             colour = render.INK if n == self.choice else (render.GREY if needs else render.SLATE)
             if n == self.choice:
                 f.draw(canvas, ">", (box.x + 3, y), render.GOLD)

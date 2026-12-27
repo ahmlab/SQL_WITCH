@@ -1220,6 +1220,11 @@ class BattleScene(Scene):
             elif kind == "read_before":
                 self.say(t("battle.read_before", foe=self.battle.state.foe.name, count=event[1]),
                          1400, None, "fizzle", speaker="Grimoire")
+            elif kind == "impatient":
+                self.say(t("battle.impatient", foe=event[1]), 1100, None, "fizzle",
+                         speaker="Grimoire")
+            elif kind == "idea":
+                self.say(t("battle.idea", percent=event[1]), 1100, None, "rune")
             elif kind == "joined":
                 self.say(t("battle.joined", element=event[1]), 700, None, "rune")
             elif kind == "unjoined":
@@ -1246,6 +1251,8 @@ class BattleScene(Scene):
                            wrote=note.get("wrote", "?")), 1500, None, "fizzle", speaker="Grimoire")
             elif kind == "drift_caught":
                 self.say(t("automaton.caught", rate=round(event[2] * 100)), 1100, None, "rune")
+            elif kind == "by_chance":
+                self.say(t("automaton.by_chance"), 1500, None, "fizzle", speaker="Grimoire")
             elif kind == "task_done":
                 self.say(t("automaton.task_done", count=event[2], hand=event[3]), 900, None,
                          "rune")

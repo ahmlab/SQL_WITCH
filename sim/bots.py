@@ -225,11 +225,17 @@ class Bot:
                 options = [o for o in options if o[2] in allowed] or options
         options = [o[:3] for o in options]
         options.sort(key=lambda o: (-o[0] / max(1, o[1]), -o[0]))
-        chosen, mp = [], ada.mp
-        for value, cost, name in sorted(options, key=lambda o: -o[0]):
-            if cost <= mp and len(chosen) < battle.page_rows():
-                chosen.append(name)
-                mp -= cost
+        def page(options):
+            chosen, mp = [], ada.mp
+            for value, cost, name in sorted(options, key=lambda o: -o[0]):
+                if cost <= mp and len(chosen) < battle.page_rows():
+                    chosen.append(name)
+                    mp -= cost
+            return chosen
+        chosen = page(options)
+        if self.reads_book and battle.read_page(chosen):
+            # It has read this page: a reader writes another one, without its strongest spell.
+            chosen = page([o for o in options if o[2] != chosen[0]]) or chosen
         if not chosen:
             return None
         sql = f"SELECT name FROM spells WHERE name IN ({quote(chosen)})"
@@ -281,10 +287,8 @@ def play(guardian: str, bot: Bot, seed: int, max_steps: int = 400, **battle_kwar
         if battle.whose_turn == "over":
             break
         if battle.whose_turn == "ada":
-            from magic.advisor import vary
             try:
-                # A player who hears "braced, vary the page" changes it (data/variety.json).
-                battle.ada_cast(vary(battle, bot(battle)))
+                battle.ada_cast(bot(battle))
             except Miscast:
                 battle.ada_cast("SELECT name FROM spells WHERE name = 'nothing'")
         else:

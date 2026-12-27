@@ -1,5 +1,5 @@
 {
-  "_comment": "NULL, the Voice of Doubt (prompt 09 §3, the finale). sea: a table of what NULL has hidden: value is NULL where the truth was erased; echo still remembers it. The sea mixes NULL, an empty text '' (not NULL: COALESCE keeps it), a value already there ('read') and a NULL whose echo is NULL too (COALESCE of two NULLs is NULL): the player must read each row, not apply one habit (audit, Dec 2026). Each round a task asks to reveal one row (the Automaton drafts SELECT id, COALESCE(value, echo) ...; doubt_drift raises its drift for this fight). Three revealed rows win, by corrected drafts or by hand; but NULL predicts typed habits (an N-gram over the run's log) and a hand-typed query whose technique signature it predicted is reflected (reflect_damage, no progress). Its lines are built from the player's real statistics (story/null_lines.py). docs/AUTOMATON.md.",
+  "_comment": "NULL, the Voice of Doubt (prompt 09 §3, the finale). sea: a table of what NULL has hidden: value is NULL where the truth was erased; echo still remembers it. The sea mixes NULL, an empty text '' (not NULL: COALESCE keeps it), a value already there ('read') and a NULL whose echo is NULL too (COALESCE of two NULLs is NULL): the player must read each row, not apply one habit (audit, Dec 2026). Each round a task asks about the whole sea: which rows are NULL, what every row really says (COALESCE, IFNULL or CASE: any query with the right result), which rows are empty text and not NULL. The answer must also be right on other_rows, a copy of the sea where other rows went blank, so naming today's ids is right by chance only (audit, Dec 2026: NULL was beaten with SELECT id, echo and no NULL test). Three answers win, by corrected drafts or by hand; but NULL predicts typed habits (an N-gram over the run's log) and a hand-typed query whose technique signature it predicted is reflected (reflect_damage, no progress). doubt_drift raises the Automaton's drift for this fight. Its lines are built from the player's real statistics (story/null_lines.py). docs/AUTOMATON.md.",
   "key": "null",
   "foe_id": 26,
   "level": 6,
@@ -15,14 +15,20 @@
             "rows": [[1, "your name", null, "known"], [2, "your desk", "", "the mug"], [3, "Sam", null, "waiting"],
                      [4, "your work", "read", null], [5, "rest", null, null], [6, "the answer", null, "you know it"]]}
   },
-  "rules": {"trial": true, "corrections_to_win": 3, "by_hand_to_win": 3, "doubt_drift": 0.45,
-            "reflect_damage": 18, "own_drift": 0.0, "strike_power": 30},
+  "rules": {"trial": true, "corrections_to_win": 3, "by_hand_to_win": 3, "doubt_drift": 0.55,
+            "reflect_damage": 12, "own_drift": 0.0, "strike_power": 30},
   "tasks": [
-    {"shape": "reveal", "table": "sea", "column": "value", "fallback": "echo", "value": 1, "select": ["id", "value"]},
-    {"shape": "reveal", "table": "sea", "column": "value", "fallback": "echo", "value": 3, "select": ["id", "value"]},
-    {"shape": "reveal", "table": "sea", "column": "value", "fallback": "echo", "value": 4, "select": ["id", "value"]},
-    {"shape": "reveal", "table": "sea", "column": "value", "fallback": "echo", "value": 6, "select": ["id", "value"]},
-    {"shape": "reveal", "table": "sea", "column": "value", "fallback": "echo", "value": 2, "select": ["id", "value"]},
-    {"shape": "reveal", "table": "sea", "column": "value", "fallback": "echo", "value": 5, "select": ["id", "value"]}
+    {"shape": "missing", "table": "sea", "column": "value", "select": ["id"]},
+    {"shape": "reveal", "table": "sea", "column": "value", "fallback": "echo", "select": ["id", "value"]},
+    {"shape": "filter", "table": "sea", "column": "value", "op": "=", "value": "", "select": ["id"]},
+    {"shape": "missing", "table": "sea", "column": "echo", "select": ["id", "name"]}
+  ],
+  "other_rows": [
+    "UPDATE sea SET value = 'here all along' WHERE id = 1",
+    "UPDATE sea SET value = 'the mug' WHERE id = 2",
+    "UPDATE sea SET echo = NULL WHERE id = 3",
+    "UPDATE sea SET value = NULL, echo = 'read' WHERE id = 4",
+    "UPDATE sea SET echo = 'an evening' WHERE id = 5",
+    "UPDATE sea SET value = '' WHERE id = 6"
   ]
 }

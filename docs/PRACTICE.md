@@ -69,9 +69,11 @@ row short): the puzzle is to read it against the request and fix it.
 
 **Quests** are the Hearth's notice board: three per region, with rewards.
 
-**When puzzles open** (`magic/practice.available`): the region of the next guardian opens its
-two warm-ups (puzzles with `"before": true`, a carved stone and a short request), so the player
-meets the idea before the guardian uses it; the rest of a region opens once its guardian is
+**When puzzles open** (`magic/practice.board`): every region she can walk to now
+(`magic/worldmap.unlocked`: the order is fixed in Act 1, her choice in Act 2, and the Clocktower
+waits for the four towns) opens its warm-ups, the puzzles with `"before": true`, marked
+"(warm-up: LIMIT)". A warm-up introduces its region's own idea, so it is never marked as needing
+it. The rest of a region opens once its guardian is
 beaten. A puzzle whose `concept` comes later in `data/concepts.json` stays on the board,
 optional, marked "(needs WHERE)". The board lists regions in story order, scrolls with the
 choice (UP/DOWN, PAGE UP/DOWN), says where it is, and shows the chosen entry's region, concept

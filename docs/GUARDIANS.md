@@ -47,16 +47,28 @@ blocked or resisted and why, and where to look next (the weakness column). It st
 query is edited; while the player edits, a **forecast** line shows the rows, page, MP and the
 damage the type chart promises, without casting.
 
-## Variety: a guardian reads a page it has seen (`data/variety.json`)
+## Variety: no fight is a long repetition (`data/variety.json`)
 
-From the Sorting Sage to the Chronomancer, when the player's last two queries that did
-something were exactly the same query, the guardian has read that page and braces for it: the
-same query a third time running hits for 75% (`share`), and the Grimoire says "Read 2 times:
-braced. Vary the page." Any change counts (another column, order, element or limit); spaces,
-case and a final `;` do not. The advice (F5) and the simulator's bots vary a braced page the
-same way (one more column to read, or one spell fewer: `magic/advisor.vary`). The lesson
-duels, the trials (Automaton, NULL) and the tutorial are left out. Edit `repeat_after`,
-`share` or the `guardians` list to change it.
+From the Sorting Sage to the Chronomancer, four rules keep a fight about ideas. The audit saw
+56 of 71 queries against the twins be the same JOIN; the first fix could be dodged by adding a
+column, so these rules look at what a page *casts*, never at how it is written.
+
+- **It reads your page.** When her last two pages that struck it (`repeat_after`) cast exactly
+  the same spells, a third one hits for 60% (`share`) and the Grimoire says so. One more column
+  or a heal in between does not make a page new; other spells do.
+- **It changes the question.** After two right answers to the same question the guardian must
+  ask another: the twins renumber their code, the Lich rewrites its rule (`stale` in the
+  brains), and the Sage gets bored by itself.
+- **An idea understood hits harder.** From the second right answer on, each one adds 30%
+  (`idea.step`) to her hits, up to 2.5 times (`idea.max`). `solves` lists what counts as a
+  right answer for each guardian. A page it had read already earns nothing.
+- **It loses patience.** After eight rounds (`patience.rounds`) its spells hit 8% harder each
+  round, so nobody can heal for ever.
+
+The advice (F5) leaves out a spell or takes one fewer when a page has been read
+(`magic/advisor.vary`), and the simulator's bots do the same. With these rules a competent bot's
+fights last 7 to 12 rounds (the twins took 42) and win rates stay in 60-75%. The lesson duels,
+the trials (Automaton, NULL) and the tutorial are left out.
 
 ## The Sorting Sage (ORDER BY)
 

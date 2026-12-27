@@ -3,10 +3,10 @@ id,name,hp,max_hp,mp,max_mp,element,weakness,speed
 2,Sir Wherewell,480,480,40,40,Tide,Storm,4
 3,Training Dummy,300,300,0,0,Nature,Fire,0
 # Act 1 guardians after the Keep (data/guardians/*.json).
-4,The Sorting Sage,640,640,45,45,Wind,Frost,4
-5,The Twin Archivists,730,730,50,50,Arcane,,4
-6,Count Aggregor,700,700,60,60,Shadow,Light,4
-7,The Nested Lich,850,850,70,70,Frost,Fire,4
+4,The Sorting Sage,700,700,45,45,Wind,Frost,4
+5,The Twin Archivists,650,650,50,50,Arcane,,4
+6,Count Aggregor,460,460,60,60,Shadow,Light,4
+7,The Nested Lich,815,815,70,70,Frost,Fire,4
 # Minor encounters (data/encounters/*.json): small foes for one or two rounds.
 10,Ink Mites,110,110,10,10,Nature,Fire,2
 11,Grain Weevil,90,90,10,10,Earth,Frost,2
@@ -36,10 +36,10 @@ id,name,hp,max_hp,mp,max_mp,element,weakness,speed
 44,Grey Breaker,999,999,10,10,,,3
 45,Missing Name,999,999,10,10,,,4
 # Act 2 guardians (data/guardians/*.json).
-20,The Gravedigger,330,330,40,40,Shadow,Light,3
+20,The Gravedigger,360,360,40,40,Shadow,Light,3
 21,The Cursed Scribe,320,320,40,40,Arcane,Shadow,4
-22,The Hoarder,240,240,40,40,Earth,Wind,3
-23,The Chronomancer,400,400,45,45,Arcane,Storm,5
+22,The Hoarder,255,255,40,40,Earth,Wind,3
+23,The Chronomancer,405,405,45,45,Arcane,Storm,5
 24,The Architect,560,560,45,45,Earth,Frost,4
 # Act 3 (data/guardians/automaton.json): the Automaton cannot be hurt; its trial is won by reading.
 25,The Automaton,999,999,40,40,Arcane,,4

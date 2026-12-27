@@ -14,7 +14,7 @@ Brain (ai/bt.py), a Selector tried in order each turn:
   recruit   few banners stand and a company can be raised from reserves: one recruit, to the
             company one short of quorum (a new banner) or, if none, to one standing exactly at
             quorum (so one deserter no longer brings it down)
-  muster    a banner stands and he can pay two MP a banner: the roll call, one spell a banner
+  muster    two banners or more and two MP for each: the roll call, one spell a banner
   tally     Final Tally, his own blow
   count     otherwise he counts his companies again, and says nothing
 Perception: his HP and MP, and the counts the battle puts on the state (companies, banners,
@@ -43,6 +43,7 @@ INTENTS = {
 COSTS = {"mend": 7, "tally": 6, "recruit": 0, "count": 0}
 BANNER_MP = 2                     # what each banner's spell costs him at the roll call
 WANT_BANNERS = 3                  # below this he recruits, when a company can be raised
+WORTH_CALLING = 2                 # one banner alone hits softer than his own Final Tally
 SQL = {
     "mend": "SELECT name FROM foe_spells WHERE foe_id = {foe_id} AND kind = 'heal'",
     "tally": "SELECT name FROM foe_spells WHERE foe_id = {foe_id} AND name = 'Final Tally'",
@@ -80,9 +81,9 @@ TREE = Selector(
     Sequence("mend", Condition("low_hp", lambda b: b["hp"] < 0.35), Condition("mp", _can("mend")),
              Chance("chance", 0.6), Action("mend", INTENTS["mend"])),
     Sequence("recruit", Condition("few_banners", lambda b: b["banners"] < WANT_BANNERS),
-             Condition("raisable", lambda b: raise_target(b) is not None), Chance("chance", 0.75),
+             Condition("raisable", lambda b: raise_target(b) is not None), Chance("chance", 0.4),
              Action("recruit", INTENTS["recruit"])),
-    Sequence("muster", Condition("banners", lambda b: b["banners"] > 0),
+    Sequence("muster", Condition("banners", lambda b: b["banners"] >= WORTH_CALLING),
              Condition("mp", lambda b: b["mp"] >= BANNER_MP * b["banners"]),
              Action("muster", INTENTS["muster"])),
     Sequence("tally", Condition("mp", _can("tally")), Action("tally", INTENTS["tally"])),

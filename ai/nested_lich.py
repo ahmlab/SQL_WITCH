@@ -185,6 +185,8 @@ class NestedLichBrain:
         if not state.summons.get("fit"):
             moves.pop("rewrite", None)              # nothing of hers to write against yet
         move = max(sorted(moves), key=lambda m: moves[m].visits) if moves else "whisper"
+        if state.summons.get("stale") and "rewrite" in moves:
+            move = "rewrite"                        # she has kept this rule twice: a new one
         params = {"rule": new_rule(state)} if move == "rewrite" else {}
         self._last = {"technique": self.technique, "mode": move,
                       "visits": {m: c.visits for m, c in sorted(moves.items())},

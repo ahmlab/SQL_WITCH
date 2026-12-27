@@ -126,6 +126,7 @@ def facts(battle) -> dict:
         "heal_item": _first_item(conn, "hp"), "ether_item": _first_item(conn, "mp"),
         "heal_spell": next((s[0] for s in sorted(affordable, key=lambda s: -s[2])
                             if s[4] == "heal"), None),
+        "best_heal": max((s[2] for s in affordable if s[4] == "heal"), default=0),
         "ward_spell": next((s[0] for s in sorted(affordable, key=lambda s: -s[2])
                             if s[4] == "ward"), None),
         "cheapest_attack": min((s[3] for s in attacks), default=0),
@@ -145,6 +146,8 @@ def facts(battle) -> dict:
     }
     junk = _rows(conn, "SELECT COUNT(*) FROM clutter WHERE keepsake = 0")
     f["junk"] = junk[0][0] if junk else 0
+    # A heal is worth the turn only if the next hit would no longer knock her down.
+    f["heal_saves"] = min(ada.max_hp, ada.hp + f["best_heal"]) > f["danger"]
     f["fortress_open"] = f["locked"] or not f["rebuilds"]
     # A write pays for every row it changes but only the page's rows take effect: never ask
     # for more rows than the page holds or the MP pays for (data/writes.json: 2 MP a row).
@@ -217,47 +220,43 @@ def _attack_sql(kind: str, elements: list, cap: int, order: str, limit: int,
 JOIN_WORTH = 1.1      # the JOIN is offered only when it hits this much harder than a plain query
 
 
-def _fresh(battle, sql: str) -> float:
-    """The share of damage a query keeps against a guardian that has read it already
-    (data/variety.json): the advice then prefers another page that hits as hard."""
-    read = getattr(battle, "read_before", None)
-    if read is None or not read(sql):
+def _fresh(battle, rows) -> float:
+    """The share of damage a page of these spells keeps against a guardian that has read it
+    already (data/variety.json): the advice then prefers another page that hits as hard."""
+    read = getattr(battle, "read_page", None)
+    if read is None or not read(r[0] for r in rows):
         return 1.0
     from magic.battle import VARIETY
     return float(VARIETY["share"])
 
 
-EXTRA_COLUMNS = ("power", "element", "mp_cost", "kind")
-
-
 def vary(battle, sql: str) -> str:
     """A page the guardian has read already (data/variety.json) is changed before it is
-    offered: one more column to read (the same spells cast), or else one spell fewer."""
+    offered: one spell fewer, or the strongest one left out; the change that hits hardest."""
+    from magic.explain import forecast
     read = getattr(battle, "read_before", None)
     if read is None or not read(sql):
         return sql
-    for head in ("SELECT s.name", "SELECT name"):
-        if sql.startswith(head):
-            prefix = "s." if head.endswith("s.name") else ""
-            rest = sql[len(head):]
-            shown = []
-            for column in EXTRA_COLUMNS:
-                if rest.startswith(f", {prefix}{column}"):
-                    shown.append(column)
-                    rest = rest[len(f", {prefix}{column}"):]
-            for column in EXTRA_COLUMNS[len(shown):]:
-                trial = head + "".join(f", {prefix}{c}" for c in shown + [column]) + rest
-                try:
-                    guard.inspect(trial)
-                except guard.Miscast:
-                    break
-                if not read(trial):
-                    return trial
-                shown.append(column)
+    options = []
     m = re.search(r"LIMIT (\d+)\s*$", sql)
     if m and int(m.group(1)) > 1:
-        return sql[:m.start()] + f"LIMIT {int(m.group(1)) - 1}"
-    return sql
+        options.append(sql[:m.start()] + f"LIMIT {int(m.group(1)) - 1}")
+    column = "s.name" if sql.startswith("SELECT s.name") else "name"
+    for spell in sorted(battle.page_spells(sql)):
+        extra = f"{column} <> {sql_text(spell)} "
+        cut = re.search(r"(GROUP BY|ORDER BY|LIMIT) ", sql)
+        head, tail = (sql[:cut.start()], sql[cut.start():]) if cut else (sql + " ", "")
+        options.append((head + ("AND " if " WHERE " in head else "WHERE ") + extra + tail).strip())
+    best, damage = sql, 0
+    for option in options:
+        try:
+            guard.inspect(option)
+        except guard.Miscast:
+            continue
+        seen = forecast(battle, option)
+        if seen and not seen["spill"] and seen["damage"] > damage and not read(option):
+            best, damage = option, seen["damage"]
+    return best
 
 
 def vocabulary(battle) -> set[str] | None:
@@ -367,7 +366,7 @@ def attack(battle, spells=None) -> dict:
                         continue               # it would run dry or spill: try fewer rows
                     if len(rows) < limit:      # LIMIT says exactly what comes back
                         sql = _attack_sql(kind, chosen, cap, order, len(rows), defend, rule)
-                    damage = sum(r[2] * mult.get(r[1], 1.0) for r in rows) * _fresh(battle, sql)
+                    damage = sum(r[2] * mult.get(r[1], 1.0) for r in rows) * _fresh(battle, rows)
                     if joined not in best or damage > best[joined][0] + 1e-9:
                         best[joined] = (damage, sql, kind, chosen, order, rows, cap)
                     break                      # the largest LIMIT that fits, for this cap
@@ -422,7 +421,9 @@ def _banners(battle, f: dict) -> dict:
     rules_ = getattr(battle, "fight_rules", {}) or {}
     s = battle.state.summons
     out = {"aggregor": "banner_shield" in rules_, "banners": s.get("banners", 0),
-           "quorum": rules_.get("quorum", 3), "edge_rows": 0, "need_rows": 0, "company": None}
+           "quorum": rules_.get("quorum", 3), "edge_rows": 0, "need_rows": 0, "company": None,
+           "fall": 0, "soldiers": None,
+           "deserted": s.get("deserted", 0)}
     if not out["aggregor"]:
         return out
     budget = max(0, min(f["rows"], (f["mp"] - max(1, f["cheapest_attack"])) // 2))
@@ -433,6 +434,15 @@ def _banners(battle, f: dict) -> dict:
         need = n - out["quorum"] + 1
         if need <= budget:
             out["need_rows"], out["company"] = need, company
+    names = []                                 # the cheapest banners she can bring down at once
+    for n, company in standing:
+        need = n - out["quorum"] + 1
+        if len(names) + need > budget:
+            break
+        names += [r[0] for r in _rows(battle.conn, "SELECT name FROM muster WHERE company = "
+                                      f"{sql_text(company)} ORDER BY name LIMIT {need}")]
+        out["fall"] += 1
+    out["soldiers"] = ", ".join(sql_text(n) for n in names) or None
     return out
 
 

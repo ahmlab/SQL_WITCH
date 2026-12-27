@@ -37,7 +37,8 @@ def test_every_shape_drafts_syntactically_perfect_sql_and_never_forbidden_sql():
     add_tables(conn, GUARDIANS["null"].tables)
     shapes = set()
     for r in REQUESTS + [Request("reveal", "sea", "value", 2, select=["id", "value"],
-                                 fallback="echo")]:
+                                 fallback="echo"),
+                         Request("missing", "sea", "value", select=["id"])]:
         shapes.add(r.shape)
         for seed in range(30):
             d = draft(r, conn, random.Random(seed), 1.0)
@@ -224,3 +225,32 @@ def test_an_unedited_draft_whose_slip_changes_nothing_is_trusted_not_blind():
     blank = "SELECT id, value FROM sea WHERE id = 1"              # here the slip shows
     draft = Draft(blank, intended.replace("= 4", "= 1"), "no_coalesce", {}, request)
     assert judge(draft, blank, b.conn) == "blind"
+
+
+def test_every_boundary_slip_changes_a_row_that_can_be_seen():
+    """Audit: > for >= only teaches with a row exactly on the limit."""
+    from magic.automaton import _rows, render, slip
+    b = Battle(seed=3, guardian="automaton", foe_opens=False)
+    seen = 0
+    for i in range(len(b.guardian.tasks)):
+        b.task_index = i
+        r = b.current_request()
+        if "off_by_one" in automaton.applicable(r, b.conn):
+            wrong, _ = slip(r, "off_by_one", b.conn, random.Random(1))
+            assert _rows(b.conn, render(wrong)) != _rows(b.conn, render(r)), render(r)
+            seen += 1
+    assert seen >= 2
+
+
+def test_a_task_answered_by_listing_todays_names_is_right_by_chance_only():
+    b = Battle(seed=3, guardian="automaton", foe_opens=False)
+    b.task_index = 5                                            # the three strongest, in order
+    rows = b.conn.execute("SELECT name, power FROM spells ORDER BY power DESC LIMIT 3").fetchall()
+    names = ", ".join(repr(r[0]) for r in rows)
+    report = b.ada_cast(f"SELECT name, power FROM spells WHERE name IN ({names}) ORDER BY power DESC")
+    assert ("by_chance",) in report.events and b.by_hand == 0
+
+
+def test_the_ally_menu_offers_only_shapes_it_can_ask_for():
+    from magic.automaton import MENU
+    assert "reveal" not in MENU and "missing" in MENU and set(MENU) <= set(SHAPES)

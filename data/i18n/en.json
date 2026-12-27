@@ -389,7 +389,9 @@
     "broke_rule": "Outside its rule: {share}%.",
     "rewrite": "The Lich rewrites its rule!",
     "page_now": "This turn my page holds {rows, plural, one {# row} other {# rows}}.",
-    "read_before": "Read {count} times: braced. Vary the page."
+    "read_before": "Read {count} times: braced. Vary the page.",
+    "idea": "You understand it: your hits gain +{percent}%.",
+    "impatient": "{foe} loses patience: it hits harder each round."
   },
   "panel": {
     "_help": "The battle screen's panels and buttons. Short: they sit in small boxes.",
@@ -756,7 +758,7 @@
       "prompt": "A query is carved in the milestone, with one word worn away: SELECT field, farmer FROM ledger ____ 4. Write the missing word.",
       "hint": {
         "1": "The stone wants exactly four rows.",
-        "2": "The Slime taught you that word."
+        "2": "The word puts a LIMIT on how many rows come back."
       },
       "done": "The letters glow and the stone hums: four rows, and no more."
     },
@@ -1420,7 +1422,8 @@
       "solved": "solved",
       "assisted": "solved with help"
     },
-    "needs": "(needs {concept})"
+    "needs": "(needs {concept})",
+    "warm_up": "(warm-up: {concept})"
   },
   "encounter": {
     "ink_mites": {
@@ -1633,7 +1636,9 @@
       "aggregate": "You asked: how many rows of {table} for each {column}.",
       "join": "You asked: {select} from {table} joined to {other} on {on}, where {jcolumn} {jop} {jvalue}, limit {limit}.",
       "write": "You asked: copy {select} into {table} where {column} {op} {value}, limit {limit}.",
-      "reveal": "You asked: what row {value} of {table} really says: {column}, or {fallback} where it is NULL."
+      "reveal": "You asked: what row {value} of {table} really says: {column}, or {fallback} where it is NULL.",
+      "missing": "You asked: {select} of every row of {table} where {column} is NULL.",
+      "reveal_all": "You asked: what every row of {table} really says: id and {column}, or {fallback} where it is NULL."
     },
     "blind": "You asked for {asked}; it wrote {wrote}.",
     "caught": "Slip caught. Drift now {rate}%.",
@@ -1642,7 +1647,8 @@
       "corrections": "Three corrections. You read me. I will work with you.",
       "by_hand": "You wrote everything yourself. Slow. Correct. I respect that."
     },
-    "task_now": "Asked this round: {request}  (F9 for a draft, or write it yourself)"
+    "task_now": "Asked this round: {request}  (F9 for a draft, or write it yourself)",
+    "by_chance": "Right today, by luck: with other rows it fails."
   },
   "null": {
     "line": {
@@ -1715,7 +1721,8 @@
       "plain_where": "WHERE element = '{element}' keeps only that element; kind = 'attack' only attacks.",
       "plain_limit": "LIMIT {count} stops at exactly what your MP and your page can hold.",
       "plain_fit": "Your page holds {rows} rows this turn: LIMIT {count} fills it exactly, and a full page breaks the shield.",
-      "plain_all": "Every row comes back; your page holds {rows}."
+      "plain_all": "Every row comes back; your page holds {rows}.",
+      "disband_all": "Counted by company, these are the soldiers above {quorum} minus one in the smallest companies. IN (...) names them all, so one DELETE is enough."
     },
     "spoken_written": "The query is on your page: read it, then {button}.",
     "spoken_f5": "Press {button} to see the query.",
@@ -1727,7 +1734,8 @@
     "heal_danger": "{foe} has hit you for up to {danger} lately, and you have {hp_points} HP. One more hit could knock you down: heal first. {heal_spell} costs MP you have.",
     "heal_item_danger": "{foe} has hit you for up to {danger} lately, and you have {hp_points} HP. One more hit could knock you down: the {heal_item} in your satchel heals, and reading its name uses it.",
     "disband": "{banners} banners shield the Count. Each company standing at exactly {quorum} falls after one deserter: send {edge_rows} home.",
-    "disband_one": "{banners} banners shield the Count. The {company} fall after {need_rows} deserters: the cheapest banner left."
+    "disband_one": "{banners} banners shield the Count. The {company} fall after {need_rows} deserters: the cheapest banner left.",
+    "disband_all": "{banners} banners shield the Count. Send these soldiers home and {fall} banners fall at once."
   },
   "fx": {
     "codex_first": "Codex: {technique} (new)"

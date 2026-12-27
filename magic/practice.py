@@ -218,29 +218,44 @@ def concepts() -> list[dict]:
         return json.load(f)["concepts"]
 
 
-def available(beaten) -> list[tuple[Puzzle, str | None]]:
-    """What the notice board offers, in story order, each with the concept it still needs
-    (None when every technique it uses has been taught). Audit: practice came only after a
-    guardian, all at once. Now the region of the next guardian opens its two warm-ups
-    (`before`), and the rest opens once the guardian is beaten; a puzzle whose concept comes
-    later stays on the board, optional, marked with what it needs."""
-    beaten = set(beaten)
+def is_warm_up(puzzle: Puzzle, beaten) -> bool:
+    """One of the short exercises open before a guardian that still waits."""
+    return puzzle.before and _guardian_of(puzzle.region) not in set(beaten)
+
+
+def _guardian_of(region: str) -> str | None:
+    return next((c["guardian"] for c in concepts() if c["region"] == region), None)
+
+
+def available(beaten, open_regions=()) -> list[tuple[Puzzle, str | None]]:
+    """What the notice board offers, in story order, each with the concept it still needs, or
+    None when every technique it uses has been taught (audit: practice came only after a
+    guardian, all at once). A region she can walk to now (open_regions, magic/worldmap) opens
+    its warm-ups (`before`); the rest opens once its guardian is beaten. A warm-up introduces
+    its own region's idea, so it never needs it; a puzzle whose concept comes later stays on
+    the board, optional, marked with what it needs."""
+    beaten, open_regions = set(beaten), set(open_regions)
     order = concepts()
-    taught = {"SELECT"}
-    reachable = True                          # the first region is open from the start
+    taught = {"SELECT"} | {c["id"] for c in order if c["guardian"] in beaten}
     out = []
     for c in order:
-        if c["guardian"] in beaten:
-            taught.add(c["id"])
-    for c in order:
         done = c["guardian"] in beaten
-        if done or reachable:
-            for p in load(c["region"]):
-                if done or p.before:
-                    out.append((p, None if p.concept in taught else p.concept))
-        if c["region"] != "glade":
-            reachable = done                  # the next region opens after this guardian
+        if not done and c["region"] not in open_regions:
+            continue
+        for p in load(c["region"]):
+            if done or p.before:
+                known = p.concept in taught or (p.before and p.concept == c["id"])
+                out.append((p, None if known else p.concept))
     return out
+
+
+def board(state) -> list[tuple[Puzzle, str | None]]:
+    """The notice board of a save: what available() offers in the regions she can reach."""
+    from magic import worldmap
+    return available(state.beaten, worldmap.unlocked(state) | {FIRST_REGION})
+
+
+FIRST_REGION = "asteria"             # its warm-ups are open even before the tutorial is over
 
 
 def find(puzzle_id: str) -> Puzzle:

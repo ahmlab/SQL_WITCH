@@ -44,7 +44,7 @@ INTENTS = {
     "rest": Intent("rest", None, "scry"),
 }
 COSTS = {"rewrite": 0, "tick": 3, "tock": 6, "mend": 6, "rest": 0}
-POWER = {"tick": 22, "tock": 39, "mend": 26}
+POWER = {"tick": 20, "tock": 35, "mend": 26}
 RUNES = {"UPDATE", "WHERE", "TRANSACTION", "LIMIT", "SUBQUERY"}
 SIGNATURE = "TRANSACTION"
 

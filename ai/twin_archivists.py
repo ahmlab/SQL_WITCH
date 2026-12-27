@@ -102,6 +102,8 @@ class TwinArchivistsBrain:
             return confused()
         v = values(state)
         move = max(sorted(v), key=lambda m: v[m])
+        if state.summons.get("stale") and v["renumber"] != float("-inf"):
+            move = "renumber"                  # she has answered this code twice: ask another
         params = {"code": new_code(state, rng)} if move == "renumber" else {}
         shown = {m: (round(x, 1) if x != float("-inf") else "-") for m, x in v.items()}
         self._last = {"technique": self.technique, "values": shown, "intent": move,
