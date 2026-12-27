@@ -25,9 +25,11 @@ PAGE = pygame.Rect(114, 22, 194, 140)
 
 
 class CodexPage:
-    def __init__(self, codex, close_keys: tuple[int, ...] = (pygame.K_F8,), level=None):
+    def __init__(self, codex, close_keys: tuple[int, ...] = (pygame.K_F8,), level=None,
+                 record=None):
         self.codex = codex
         self.level = level                    # concept -> learning level (story/learning.py)
+        self.record = record                  # concept -> its attempts, error solved, recalls
         self.close_keys = close_keys
         self.query = ""                       # the filter word being typed
         pages = codex.unlocked()
@@ -102,6 +104,15 @@ class CodexPage:
         if callable(level):
             out += [("", render.LILAC), (t("codex.screen.level",
                                            level=t(f"codex.level.{level(page.id)}")), render.GOLD)]
+        entry = self.record(page.id) if callable(self.record) else None
+        if entry and entry["tries"]:
+            said = [t("codex.screen.record", tries=entry["tries"], solved=entry["solved"])]
+            if entry["fixed"]:
+                said.append(t("codex.screen.fixed", mistake=t(
+                    "codex.fixed." + entry["fixed"].rsplit(".", 1)[1])))
+            if entry["recalls"]:
+                said.append(t("codex.screen.recalls", count=entry["recalls"]))
+            out += [(line, render.PEACH) for text in said for line in wrap(text, 46)]
         dialects = page.dialects
         if dialects and not dialects.startswith("codex."):
             out += [("", render.LILAC)] + [(line, render.GREY) for line in wrap(dialects, 46)]

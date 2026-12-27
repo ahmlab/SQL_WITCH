@@ -30,6 +30,8 @@ guardian plays its own scene the first time, when its act's script has a node na
 (`crossroads` in `data/story/act2.script`: the turn from reading to writing), then the Hearth.
 Every region from the Glade to the Null Sea is built; `tests/test_story_road.py` walks the
 whole road by these rules, from the Slime to NULL. From the Hearth's
-**map table**, the party can fast travel (instantly, without Fatigue) to any cleared region.
+**map table**, the party can fast travel (instantly, without Fatigue) to any cleared region, and
+**R** fights the chosen region's guardian again: the tactical rematch (docs/GUARDIANS.md), with
+its full rules, no coins or drops, nothing lost, and the story left where it was.
 Each walk moves the time of day on (dawn, day, dusk, night), and the map's light follows it and
 the party's Fatigue. The save keeps the region and the position (`region`, `position`).

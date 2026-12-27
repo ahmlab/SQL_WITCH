@@ -102,7 +102,7 @@ def leave_hearth(game, after: str | None) -> None:
 
 class HearthScene:
     PLACE = "hearth"
-    MENU = pygame.Rect(206, 8, 108, 118)
+    MENU = pygame.Rect(206, 8, 108, 128)
 
     def __init__(self, game, after: str | None = None, woke: bool = False,
                  greeted: bool = False):
@@ -111,6 +111,9 @@ class HearthScene:
         self.choice = 0
         self.message = ""
         self.woke = woke
+        from magic import practice
+        todo = practice.suggested(game.state)     # what waits at the notice board, if anything
+        self.tip = t("hearth.board_tip", title=t(todo.title_key)) if todo else ""
         if not greeted:
             self.hearth.arrive()
             if woke:
@@ -306,10 +309,10 @@ class HearthScene:
             f.draw(canvas, label, (self.MENU.x + 10, y), render.INK if i == self.choice
                    else render.SLATE)
         self._draw_status(canvas)
-        if self.message:
+        if self.message or self.tip:
             box = pygame.Rect(6, 156, 196, 20)
             render.panel(canvas, box)
-            for i, line in enumerate(wrap(self.message, 46)[:2]):
+            for i, line in enumerate(wrap(self.message or self.tip, 46)[:2]):
                 f.draw(canvas, line, (box.x + 4, box.y + 2 + i * 8), render.INK)
 
     def _draw_status(self, canvas):

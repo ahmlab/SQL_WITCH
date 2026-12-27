@@ -920,12 +920,17 @@ class BattleScene(Scene):
     FOE_PANEL = pygame.Rect(4, 3, 120, 20)
     ADA_PANEL = pygame.Rect(196, 70, 120, 27)
 
-    def __init__(self, game, guardian: str = "slime", battle: Battle | None = None):
+    def __init__(self, game, guardian: str = "slime", battle: Battle | None = None,
+                 back: Callable[[], None] | None = None):
+        """`back`: a rematch from the map table. The story does not move, nothing is paid or
+        lost, and the result screen goes back there."""
         super().__init__(game)
+        self.back = back
+        self.rested = (game.fatigue.value, game.fatigue.streak, game.fatigue.charges)
         self.battle_id = uuid.uuid4().hex[:8]          # the log's link between casts
         self.codex_page = None                      # the Codex (F8), when it is open
         self.rewinds = self.tricks_found = self.scrolls_made = 0
-        if guardian in ORDER:                          # Continue resumes at this battle's start
+        if guardian in ORDER and back is None:         # Continue resumes at this battle's start
             game.state.at = guardian
         game.track("battle_start", guardian=guardian, seed=game.seed,
                    retry=game.state.retries.get(guardian, 0))
@@ -1630,7 +1635,8 @@ class BattleScene(Scene):
     def _note_learning(self, sql: str, report) -> None:
         """The learning record (story/learning.py): a query that did something raises its
         techniques to helped (the Grimoire's or the Automaton's words, unedited) or to
-        autonomous (her own), and a second fight makes it applied: a medal."""
+        autonomous (her own). The medal is never earned here: it takes the guardian's proof
+        at the notice board, because a fight can be won another way."""
         from story import learning
         if self.key == "dummy" or not (report.casts or any(
                 e[0] in ("write_effect", "task_done") for e in report.events)):
@@ -1640,13 +1646,8 @@ class BattleScene(Scene):
         advised = self.advice is not None and self.advice.sql and same(sql, self.advice.sql)
         draft = getattr(self, "_draft_before", None)
         drafted = draft is not None and same(sql, draft.sql)
-        risen = learning.note_all(self.game.state.story, report.runes,
-                                  "helped" if advised or drafted else "autonomous",
-                                  f"fight:{self.key}")
-        for concept, level in risen:
-            if level == "applied":
-                self.say(t("learning.medal", concept=concept, level=t("codex.level.applied")),
-                         1800, None, "invitation", speaker="Grimoire")
+        learning.note_all(self.game.state.story, report.runes,
+                                  "helped" if advised or drafted else "autonomous")
 
     def take_advice(self) -> None:
         """F5 again (or TAB): the query goes into the editor. The witch still casts it."""
@@ -1857,7 +1858,8 @@ class BattleScene(Scene):
             from story import learning
             story = self.game.state.story
             self.codex_page = CodexPage(self.battle.codex, (close,),
-                                        level=lambda concept: learning.level(story, concept))
+                                        level=lambda concept: learning.level(story, concept),
+                                        record=lambda concept: learning.record(story, concept))
             return
         if self.automaton_page is not None:          # the Automaton's page takes the keyboard
             if not self.automaton_page.handle(event):
@@ -2269,7 +2271,10 @@ class BattleScene(Scene):
 
     def finish(self) -> None:
         """The fight is over: the result screen (a minor encounter goes back to the road)."""
-        self.game.switch(ResultScene(self.game, self.battle))
+        if self.back is not None:                # a rematch costs nothing, not even sleep
+            meter = self.game.fatigue
+            meter.value, meter.streak, meter.charges = self.rested
+        self.game.switch(ResultScene(self.game, self.battle, self.back))
 
     def _closed_reason(self) -> str:
         whose = self.battle.whose_turn
@@ -2525,9 +2530,9 @@ class BattleScene(Scene):
 # ------------------------------------------------------------------ result
 
 class ResultScene(Scene):
-    def __init__(self, game, battle: Battle):
+    def __init__(self, game, battle: Battle, back: Callable[[], None] | None = None):
         super().__init__(game)
-        self.battle = battle
+        self.battle, self.back = battle, back
         self.won = battle.winner == "ada"
         self.confused = battle.winner == "confused"     # the world broke: nobody won
         conn = battle.conn
@@ -2542,8 +2547,9 @@ class ResultScene(Scene):
         self.rune = battle.guardian.signature
         self.codex = next((sql for sql in battle.state.foe_book if self.rune in sql), None)
         self.next = next_guardian(self.key, game.state.beaten) if self.won else self.key
-        self.drops = dict(EXPLORATION["drops"].get(self.key, {})) if self.won else {}
-        self.coins = EXPLORATION["coins"].get(self.key, 0) if self.won else 0
+        paid = self.won and back is None                 # a rematch is played for itself
+        self.drops = dict(EXPLORATION["drops"].get(self.key, {})) if paid else {}
+        self.coins = EXPLORATION["coins"].get(self.key, 0) if paid else 0
         if self.key in ORDER:
             game.record_battle(dict(getattr(battle, "stats", {}) or
                                     {"guardian": self.key, "result": battle.winner,
@@ -2553,7 +2559,9 @@ class ResultScene(Scene):
             known = game.state.story.setdefault("tricks_found", [])
             known.extend(tid for tid in found if tid not in known)
         self.saved = False
-        if self.won and self.key in ORDER:
+        if back is not None:
+            self.saved = game.autosave()                 # the log and the learning record
+        elif self.won and self.key in ORDER:
             # Autosave after every guardian defeated (D12): the runes it grants are kept, and
             # the story stands at the next guardian (or the end of this build).
             state = game.state
@@ -2585,6 +2593,9 @@ class ResultScene(Scene):
             self.game.running = False
         elif is_confirm_key(event):
             self.game.seed += 1                      # a new, still reproducible battle
+            if self.back is not None:
+                self.back()
+                return
             if self.battle.fainted and self.key in ORDER:
                 # Spent: she fainted when the fight ended, whatever its outcome, and wakes at
                 # the Hearth (prompt 08). A lost fight is tried again from there.
@@ -2676,7 +2687,9 @@ class ResultScene(Scene):
                               ([t("hearth.coins", coins=self.coins)] if self.coins else []))
             line = t("result.drops", items=found)
             f.draw(canvas, line, ((320 - f.width(line)) // 2, 146), render.GOLD, shadow=render.INK)
-        if self.battle.fainted:
+        if self.back is not None:
+            prompt = t("result.continue")
+        elif self.battle.fainted:
             line = t("result.fainted")
             f.draw(canvas, line, ((320 - f.width(line)) // 2, 156), render.PEACH, shadow=render.INK)
             prompt = t("result.continue")

@@ -34,6 +34,12 @@
     {"id": "savepoint_lock", "kind": "quest", "concept": "TRANSACTION", "speaker": "Esme", "tables": ["clock", "almanac", "accounts"],
      "goal": {"type": "after", "check": "SELECT hour, event, NULL FROM clock UNION ALL SELECT NULL, name, coins FROM accounts"},
      "reference": "BEGIN; UPDATE clock SET event = (SELECT event FROM almanac WHERE almanac.hour = clock.hour); UPDATE accounts SET coins = coins - 4 WHERE name = 'Bo'; UPDATE accounts SET coins = coins + 4 WHERE name = 'tower fund'; COMMIT;",
-     "draft": "UPDATE clock SET event = (SELECT event FROM almanac WHERE almanac.hour = clock.hour)", "reward": {"items": {"Ether": 1}}}
+     "draft": "UPDATE clock SET event = (SELECT event FROM almanac WHERE almanac.hour = clock.hour)", "reward": {"items": {"Ether": 1}}},
+    {"id": "proof_transaction", "proof": true, "kind": "proof", "concept": "TRANSACTION", "speaker": "Bo",
+     "own_tables": {"purses": {"columns": ["name", "coins"], "rows": [["Bo", 20], ["Esme", 4]]}, "shelf": {"columns": ["part", "stock"], "rows": [["gear", 3], ["spring", 5]]}},
+     "goal": {"type": "after", "check": "SELECT name, coins FROM purses UNION ALL SELECT part, stock FROM shelf", "requires": ["TRANSACTION"]},
+     "reference": "BEGIN; UPDATE purses SET coins = coins - 6 WHERE name = 'Bo'; UPDATE purses SET coins = coins + 6 WHERE name = 'Esme'; UPDATE shelf SET stock = stock - 1 WHERE part = 'gear'; COMMIT;",
+     "reward": {"coins": 6}, "why": 2, "predict": "SELECT SUM(coins) FROM purses",
+     "variants": [["UPDATE purses SET coins = 9 WHERE name = 'Bo'"]]}
   ]
 }

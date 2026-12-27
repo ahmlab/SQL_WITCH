@@ -208,7 +208,10 @@ def test_no_untouched_draft_solves_its_own_puzzle():
     for region in practice.regions():
         for p in practice.load(region):
             if p.draft:
-                assert not practice.Attempt(p).answer(p.draft).correct, p.id
+                try:
+                    assert not practice.Attempt(p).answer(p.draft).correct, p.id
+                except Miscast:                    # a broken draft to mend (keep_quotes)
+                    pass
 
 
 def test_the_order_counts_when_it_is_the_goal():

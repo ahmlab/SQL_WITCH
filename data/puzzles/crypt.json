@@ -31,6 +31,13 @@
     {"id": "crypt_kit", "kind": "quest", "concept": "SUBQUERY", "speaker": "Kit", "tables": ["households"],
      "goal": {"type": "value"}, "variants": [["UPDATE households SET income = 74 WHERE name = 'Brand'"]],
      "reference": "SELECT (SELECT AVG(income) FROM households WHERE helped = 1) - income FROM households WHERE name = 'Wren'",
-     "draft": "SELECT * FROM households WHERE name = 'Wren'", "reward": {"items": {"Ether": 1}}}
+     "draft": "SELECT * FROM households WHERE name = 'Wren'", "reward": {"items": {"Ether": 1}}},
+    {"id": "proof_subquery", "proof": true, "kind": "proof", "concept": "SUBQUERY", "speaker": "Mother Ada-Rue",
+     "own_tables": {"lamps": {"columns": ["house", "lit", "oil"], "rows": [["Abbey", 1, 20], ["Mill", 1, 40], ["Inn", 0, 25], ["Forge", 0, 10], ["School", 0, 35], ["Barn", 0, 28]]}},
+     "goal": {"type": "set"},
+     "reference": "SELECT house FROM lamps WHERE lit = 0 AND oil < (SELECT AVG(oil) FROM lamps WHERE lit = 1)",
+     "reward": {"coins": 6}, "why": 3,
+     "predict": "SELECT COUNT(*) FROM lamps WHERE lit = 0 AND oil < (SELECT AVG(oil) FROM lamps WHERE lit = 1)",
+     "variants": [["UPDATE lamps SET oil = 24 WHERE house = 'Mill'"]]}
   ]
 }

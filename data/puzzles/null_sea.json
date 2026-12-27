@@ -29,6 +29,12 @@
     {"id": "coalesce_tide", "kind": "quest", "concept": "IS NULL", "speaker": "Harbourmaster Wren", "tables": ["census"],
      "goal": {"type": "after", "check": "SELECT id, name FROM census"},
      "reference": "UPDATE census SET name = COALESCE(name, nickname)",
-     "draft": "SELECT id, COALESCE(name, nickname) FROM census", "reward": {"items": {"Ether": 1}}}
+     "draft": "SELECT id, COALESCE(name, nickname) FROM census", "reward": {"items": {"Ether": 1}}},
+    {"id": "proof_null", "proof": true, "kind": "proof", "concept": "IS NULL", "speaker": "Harbourmaster Wren",
+     "own_tables": {"lodgers": {"columns": ["id", "name", "nickname"], "rows": [[1, "Wren", null], [2, null, "Old Salt"], [3, "", "the Quiet One"], [4, null, null], [5, "Oswin", "Oz"]]}},
+     "goal": {"type": "set"}, "reference": "SELECT id, COALESCE(name, nickname) FROM lodgers",
+     "draft": "SELECT id, name FROM lodgers", "reward": {"coins": 6}, "why": 1,
+     "predict": "SELECT COUNT(*) FROM lodgers WHERE name IS NULL",
+     "variants": [["UPDATE lodgers SET name = NULL WHERE id = 5"]]}
   ]
 }

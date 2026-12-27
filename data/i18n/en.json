@@ -242,7 +242,10 @@
       "keys": "UP/DOWN choose  LEFT/RIGHT read  type to search  ESC close",
       "shown": "How it was shown to you:",
       "yours": "Your first query with it:",
-      "level": "Where you are with it: {level}"
+      "level": "Where you are with it: {level}",
+      "record": "At the notice board: {tries, plural, one {# answer} other {# answers}} handed in, {solved} right.",
+      "fixed": "The last mistake you got past: {mistake}.",
+      "recalls": "Remembered on another day: {count, plural, one {# time} other {# times}}."
     },
     "counterpart": {
       "SELECT": "Opening a database for the first time: SELECT * to see what is there before anyone asks a question.",
@@ -264,7 +267,23 @@
       "seen": "seen (a foe used it, or you read about it)",
       "helped": "used with help (a template, a hint, a revealed answer)",
       "autonomous": "on your own (a blank page, no answer shown)",
-      "applied": "applied (solved again on other data)"
+      "applied": "applied (its proof solved alone, and explained)"
+    },
+    "fixed": {
+      "empty": "no rows came back",
+      "name": "the wrong name for a column",
+      "columns": "too many or too few columns",
+      "rows": "too many or too few rows",
+      "extra_row": "a row that should not be there",
+      "missing_row": "a row that was missing",
+      "values": "the right rows with other values",
+      "order": "the wrong order",
+      "by_chance": "right only by chance",
+      "typed": "typing the answer instead of reading it",
+      "requires": "another technique than the one asked for",
+      "object": "a table where a view was asked for",
+      "follows": "a copy that did not follow its table",
+      "repeat": "adding the same rows twice"
     }
   },
   "hint": {
@@ -732,7 +751,8 @@
     "no_ingredient": "{meal}? We have no {needs}.",
     "already_ate": "One supper a night. Even I know that.",
     "practice": "Notice board",
-    "map": "Map table"
+    "map": "Map table",
+    "board_tip": "On the notice board: {title}."
   },
   "practice": {
     "asteria_paths": {
@@ -837,7 +857,8 @@
       "request": "request",
       "golf": "query golf",
       "quest": "quest",
-      "board": "daily"
+      "board": "daily",
+      "proof": "proof"
     },
     "tricks": "Trickster goals (hidden until found)",
     "trick_hidden": "??? Break a guardian in a clever way.",
@@ -1405,7 +1426,8 @@
       "typed": "You typed the answer instead of reading it. The task wants a query that reads the table, so it stays right when the data changes.",
       "requires": "The result is right, but this task asks for {technique}.",
       "object": "{name} must be a {kind}. Check with: SELECT type FROM sqlite_master.",
-      "follows": "It reads right today, but when the table changes it does not follow. A copy stays still; a view follows its table."
+      "follows": "It reads right today, but when the table changes it does not follow. A copy stays still; a view follows its table.",
+      "repeat": "Right the first time. Cast it again, though, and rows are added twice."
     },
     "tried": "Tried on a fresh copy: {rows, plural, one {# row} other {# rows}}. Nothing was judged or changed. CTRL+ENTER hands it in.",
     "assisted": "Solved after seeing the answer: it counts as solved with help.",
@@ -1423,7 +1445,341 @@
       "assisted": "solved with help"
     },
     "needs": "(needs {concept})",
-    "warm_up": "(warm-up: {concept})"
+    "warm_up": "(warm-up: {concept})",
+    "asteria_farm": {
+      "title": "Two fields for Hale",
+      "prompt": "Two cousins came to help with the harvest. Give me two fields, with the crop of each. Any two will do: I did not ask for an order.",
+      "hint": {
+        "1": "Two columns, field and crop, from ledger. Then stop after two rows.",
+        "2": "SELECT field, crop FROM ledger, and LIMIT with how many rows you want."
+      },
+      "done": "One field each. Here SELECT only gives you rows to read; it is in a fight that the Grimoire turns the names into spells. And with no ORDER BY, any two were fine."
+    },
+    "keep_quotes": {
+      "title": "The badly written rule",
+      "prompt": "The clerk wrote this rule in a hurry and the gate refuses it. We want the drivers of four-wheeled carts with wheat. Words need single quotes; numbers do not.",
+      "hint": {
+        "1": "Without quotes, wheat is taken for the name of a column. No column is called wheat.",
+        "2": "cargo = 'wheat' is text; wheels = 4 is a number and stays as it is."
+      },
+      "done": "Hob and Uma roll in. Quotes say: this is a word in the table, not the name of a column."
+    },
+    "keep_wheat": {
+      "title": "Only the wheat",
+      "prompt": "The mill takes wheat today. Show me the field and the crop of every wheat field, and no other. No LIMIT this time: I want them all.",
+      "predict": "Seven fields. How many rows will be left if you keep only the wheat?",
+      "hint": {
+        "1": "Look at the crop column: it says which rows stay.",
+        "2": "After the table: WHERE crop = ____ and the word goes in single quotes."
+      },
+      "done": "WHERE reads every row and keeps those that say yes. The other fields are still in the table; you only stopped looking at them."
+    },
+    "keep_barley": {
+      "title": "Now the barley",
+      "prompt": "The brewer wants barley. The same question, another crop. Say first how many rows you expect, then change the query and see.",
+      "predict": "The same seven fields. How many rows will the barley give?",
+      "hint": {
+        "1": "Only one word of the query changes.",
+        "2": "The crop is 'barley', written as the table writes it."
+      },
+      "done": "One word changed and the whole answer changed with it. That is what a filter is for."
+    },
+    "archive_ids": {
+      "title": "Two called Una",
+      "prompt": "Two people here are called Una. I need the subject of every note Una of Vale sent. Her name cannot tell her apart; her id can.",
+      "hint": {
+        "1": "First look at folk: which id has the Una of Vale?",
+        "2": "notes keeps that number in sender_id: WHERE sender_id = that id."
+      },
+      "done": "Two notes, both about a goat. An id belongs to one person only: that is why tables point at each other with ids."
+    },
+    "archive_many": {
+      "title": "One sender, many notes",
+      "prompt": "Show me who sent each note: sender_id and subject, one row for each note. Watch how often the same person comes back.",
+      "predict": "Person 2 is in the list of people once. In how many rows of this answer will she be?",
+      "hint": {
+        "1": "Both columns are in notes: nothing to filter and nothing to join.",
+        "2": "SELECT sender_id, subject FROM notes."
+      },
+      "done": "One person, many notes: her id repeats and that is no mistake. Remember it when two tables meet."
+    },
+    "barracks_sum": {
+      "title": "The bread count",
+      "prompt": "In one single row: how many soldiers eat here, how many loaves in all, and the average for each. No groups yet, just the whole table.",
+      "predict": "The table has one row for each soldier. How many rows will the answer have?",
+      "hint": {
+        "1": "COUNT counts rows, SUM adds a column, AVG gives its average.",
+        "2": "SELECT COUNT(*), SUM(loaves), and the third one, FROM rations."
+      },
+      "done": "Five rows went in and one came out. With GROUP BY, one row will come out for each group."
+    },
+    "grave_preview": {
+      "title": "Look before you write",
+      "prompt": "Before anybody writes, let us look. Which names from the cradles are not in the parish book yet? Those are the rows an INSERT would add.",
+      "predict": "How many of these cradles would an INSERT have to add?",
+      "hint": {
+        "1": "Ash is already in parish. NOT IN leaves out the names that another table has.",
+        "2": "WHERE name NOT IN (SELECT name FROM parish)."
+      },
+      "done": "Wren and Linnet, not Ash. A SELECT first, a write after: you know what will change before it does."
+    },
+    "scribe_preview": {
+      "title": "The rows an UPDATE would touch",
+      "prompt": "Every jar over 5 coins was overpriced by the Scribe. Do not change anything yet: show me jar and price of the ones you would change.",
+      "predict": "Five jars. How many cost more than 5 coins?",
+      "hint": {
+        "1": "The WHERE of this SELECT is the WHERE your UPDATE will use.",
+        "2": "WHERE price > 5."
+      },
+      "done": "Three jars, and the honey is safe. Copy that WHERE into the UPDATE and only those three will move."
+    },
+    "scribe_undo": {
+      "title": "An UPDATE with a way back",
+      "prompt": "This UPDATE has no WHERE: it would change every jar. Cast it inside a transaction and undo it, so that my prices end up just as they were.",
+      "hint": {
+        "1": "BEGIN opens a draft of the world. COMMIT keeps it; ROLLBACK throws it away.",
+        "2": "BEGIN; the UPDATE; and then ROLLBACK;"
+      },
+      "done": "Every price changed and nobody noticed: it never left the draft. That is your way back."
+    },
+    "hoard_preview": {
+      "title": "Read the pile first",
+      "prompt": "A DELETE does not ask twice. Show me first the items that are not keepsakes: the ones it would take away.",
+      "predict": "Five things in the shed. How many would the DELETE take?",
+      "hint": {
+        "1": "keepsake is 1 for the things to keep and 0 for the rest.",
+        "2": "SELECT item FROM shed WHERE keepsake = 0."
+      },
+      "done": "A pot, a nail, one glove. No drawing and no locket on the list: now a DELETE with that WHERE is safe."
+    },
+    "hoard_undo": {
+      "title": "Everything gone, and back",
+      "prompt": "I want to see the shed empty, just once, without losing anything. Delete it all inside a transaction, and bring it all back.",
+      "hint": {
+        "1": "Between BEGIN and ROLLBACK you may break anything: none of it stays.",
+        "2": "BEGIN; DELETE FROM shed; ROLLBACK;"
+      },
+      "done": "Empty, and then full again. My drawing is still here! After a COMMIT it would not be."
+    },
+    "proof_limit": {
+      "title": "Proof: the small cart",
+      "prompt": "Yesterday my cart took five sacks. Today I have the small one, and it takes three. Load any three; the names are enough.",
+      "predict": "The cart takes three. How many sacks will stay behind?",
+      "hint": {
+        "1": "The number after LIMIT is the size of the cart, not a magic word.",
+        "2": "Same query, LIMIT with today's number."
+      },
+      "done": "Three sacks on the cart and none in the mud.",
+      "why": {
+        "ask": "And if you had left LIMIT 5?",
+        "1": "The cart would choose the three best sacks by itself.",
+        "2": "Five rows would come back, and two sacks would not fit.",
+        "3": "Nothing: LIMIT is only a suggestion."
+      }
+    },
+    "proof_where": {
+      "title": "Proof: the Moor Stag",
+      "prompt": "A Moor Stag comes down the road. Look up its weakness in beasts, and name me the attacks in spellbook that use it. Not the heals, not the walls.",
+      "predict": "How many spells are of the Stag's weakness and are attacks too?",
+      "hint": {
+        "1": "Its weakness is Frost. But a Frost spell can also be a heal: look at kind.",
+        "2": "WHERE element = 'Frost' AND the kind you want."
+      },
+      "done": "Ice Needle and Hailstorm. The Stag bows and takes the other road.",
+      "why": {
+        "ask": "Why AND, and not OR?",
+        "1": "Both must be true of the same spell; OR would let in Frost heals and attacks of any element.",
+        "2": "AND is faster to read.",
+        "3": "OR works only with numbers."
+      }
+    },
+    "proof_order": {
+      "title": "Proof: a thin purse",
+      "prompt": "I can buy three things. Give me item and price of the three cheapest, cheapest first; when two cost the same, in alphabetical order.",
+      "predict": "Several things tie for third place. How many cost the same as the third cheapest?",
+      "hint": {
+        "1": "Three things cost 3 coins, and only one fits. You must say which.",
+        "2": "ORDER BY takes two columns: the first decides, the second breaks ties."
+      },
+      "done": "Bread, apples, candles. And tomorrow the same question will give the same answer.",
+      "why": {
+        "ask": "What does the second column of ORDER BY do?",
+        "1": "It sorts everything again, from the start.",
+        "2": "It removes the rows that repeat a price.",
+        "3": "It decides only between rows that tie on the first."
+      }
+    },
+    "proof_join": {
+      "title": "Proof: parcels for the shelf",
+      "prompt": "Give me one list: each gift with the name and the village of whoever sent it. The parcels only know a sender_id.",
+      "predict": "Somebody sent more than one parcel, and somebody sent none. How many rows will come out?",
+      "hint": {
+        "1": "The sender_id of a parcel is the id of a person. That is the bridge.",
+        "2": "FROM parcels p JOIN senders s ON s.id = p.sender_id."
+      },
+      "done": "Every gift has its sender now, and the two Unas are not mixed up.",
+      "why": {
+        "ask": "Why does Una of Vale come out twice, and Dex not at all?",
+        "1": "A JOIN gives one row for each matching pair: she has two parcels and Dex has none.",
+        "2": "Because the table of people has her twice.",
+        "3": "It is a mistake: a JOIN should give each person once."
+      }
+    },
+    "proof_group": {
+      "title": "Proof: a hot meal",
+      "prompt": "The cook lights a fire for every company with at least three soldiers in the tents. Which companies are they?",
+      "predict": "How many companies reach three soldiers?",
+      "hint": {
+        "1": "GROUP BY company makes one pile for each company. HAVING chooses piles.",
+        "2": "At least three includes three: COUNT(*) >= 3."
+      },
+      "done": "Red and Green sit down to eat.",
+      "why": {
+        "ask": "A company of two soldiers gets one more. What changes in your answer?",
+        "1": "Nothing: HAVING looks at soldiers one by one.",
+        "2": "That company appears: its count is now 3, and >= 3 lets 3 in.",
+        "3": "The other companies disappear."
+      }
+    },
+    "proof_subquery": {
+      "title": "Proof: the dark houses",
+      "prompt": "Some lamps are out. Which unlit houses (lit = 0) have less oil than the average of the lit ones? The oil changes every night: do not write the average by hand.",
+      "predict": "Work out the average of the lit lamps. How many unlit houses are below it?",
+      "hint": {
+        "1": "Two questions: the average of the lit ones, and who is below it among the unlit.",
+        "2": "oil < (SELECT AVG(oil) FROM lamps WHERE lit = 1), and outside lit = 0."
+      },
+      "done": "The Inn, the Forge and the Barn. Oil is on its way before dark.",
+      "why": {
+        "ask": "Why is the inner query better than typing today's average?",
+        "1": "Numbers are not allowed after a less-than sign.",
+        "2": "It runs faster than a number.",
+        "3": "Tomorrow the average will be another, and the query will ask again by itself."
+      }
+    },
+    "proof_insert": {
+      "title": "Proof: the same list twice",
+      "prompt": "Add to village the newcomers who are not there yet, name and trade. The messenger is forgetful and will bring this list again: nobody may end up written twice.",
+      "predict": "How many newcomers are not in the village yet? That is how many rows you will add.",
+      "hint": {
+        "1": "INSERT can take its rows from a SELECT, and that SELECT can leave people out.",
+        "2": "INSERT INTO village (name, trade) SELECT ... WHERE name NOT IN (SELECT name FROM village)."
+      },
+      "done": "Fern and Gil have a house. The messenger came back, and nothing changed.",
+      "why": {
+        "ask": "Why does the second time add nobody?",
+        "1": "A database refuses to run the same query twice.",
+        "2": "By then everybody is in village, so NOT IN leaves no row to add.",
+        "3": "INSERT always skips names that repeat."
+      }
+    },
+    "proof_update": {
+      "title": "Proof: the halved tolls",
+      "prompt": "The Scribe halved some tolls and marked them halved = 1. Double those, and leave the honest ones as they are.",
+      "predict": "Six bridges. How many rows should your UPDATE touch?",
+      "hint": {
+        "1": "The draft shows the rows. Turn that SELECT into an UPDATE with the same WHERE.",
+        "2": "SET coins = coins * 2 uses the old value to write the new one."
+      },
+      "done": "Three tolls mended, three left alone. I am still innocent, by the way.",
+      "why": {
+        "ask": "What would have happened without the WHERE?",
+        "1": "All six tolls would have doubled, the honest ones too.",
+        "2": "Nothing: an UPDATE without WHERE does not run.",
+        "3": "Only the first row would have changed."
+      }
+    },
+    "proof_delete": {
+      "title": "Proof: the paper drawer",
+      "prompt": "Throw away the bills that are paid. The unpaid one I still need, and the rest of the drawer is my life.",
+      "predict": "Six papers. How many should disappear?",
+      "hint": {
+        "1": "Two conditions at once: it is a bill, and it is paid. Look with a SELECT first.",
+        "2": "WHERE kind = 'bill' AND paid = 1."
+      },
+      "done": "The drawer closes at last. The love letter is on top.",
+      "why": {
+        "ask": "Why was paid = 1 not enough?",
+        "1": "DELETE needs two conditions or more.",
+        "2": "It would have deleted the unpaid bill.",
+        "3": "The first receipt is paid too, and it is a memento."
+      }
+    },
+    "proof_view": {
+      "title": "Proof: the free beds",
+      "prompt": "The nurses ask all day which beds are free. Make a view called free_beds with bed and ward of the beds with taken = 0. It must follow the table all night.",
+      "predict": "Tonight bed 2 will be taken. How many rows will the view show then?",
+      "hint": {
+        "1": "A view keeps the question, not the rows. A table made today would stay as it is today.",
+        "2": "CREATE VIEW free_beds AS, and then your SELECT."
+      },
+      "done": "Bed 2 was taken at midnight, and the view knew it without being told.",
+      "why": {
+        "ask": "We also put a UNIQUE index on beds(bed). What does it stop?",
+        "1": "A second row with the same bed number.",
+        "2": "Anybody reading the table.",
+        "3": "A bed being taken and then free again."
+      }
+    },
+    "proof_transaction": {
+      "title": "Proof: one gear, three changes",
+      "prompt": "I buy one gear from Esme for 6 coins: my purse goes down, hers goes up, and the shelf has one gear less. All three, or none of them.",
+      "predict": "How many coins will Bo and Esme have between them afterwards?",
+      "hint": {
+        "1": "Three UPDATEs, each with its WHERE, between BEGIN and COMMIT.",
+        "2": "BEGIN; purses down for Bo; purses up for Esme; shelf down for gear; COMMIT;"
+      },
+      "done": "Paid, collected and off the shelf, at the same stroke of the bell.",
+      "why": {
+        "ask": "The tower stops after the first UPDATE, before COMMIT. What do the tables say?",
+        "1": "Bo has lost 6 coins and nobody has them.",
+        "2": "The same as before the purchase: without COMMIT, none of it stays.",
+        "3": "All three changes: BEGIN has already saved them."
+      }
+    },
+    "proof_review": {
+      "title": "Proof: a draft to correct",
+      "prompt": "The Automaton drafted this. I asked for the two largest gear orders still not done, of at least 10 gears; in a tie, the lower id first. Read it, find what is wrong, and mend it.",
+      "predict": "How many gear orders are not done and ask for at least 10?",
+      "hint": {
+        "1": "It left out the orders of exactly 10, and it does not say who comes first in a tie.",
+        "2": "AND qty >= 10 ORDER BY qty DESC, id."
+      },
+      "done": "Esme and Maud. You read it, so now it is right. It was always fast; that was never enough.",
+      "why": {
+        "ask": "What did qty > 10 get wrong?",
+        "1": "It counted the bolts as gears.",
+        "2": "It put the smallest order first.",
+        "3": "It lost the orders of exactly 10; \"at least 10\" includes 10."
+      }
+    },
+    "proof_null": {
+      "title": "Proof: what shall we call you?",
+      "prompt": "For each lodger give me the id and what to call them: the name, or the nickname if the name is missing. An empty name was left blank on purpose: respect it.",
+      "predict": "NULL means missing; '' means empty. How many names are missing?",
+      "hint": {
+        "1": "COALESCE gives the first value that is not NULL, and '' is not NULL.",
+        "2": "SELECT id, COALESCE(name, nickname) FROM lodgers."
+      },
+      "done": "Old Salt has a name on the door. Number 3 keeps the silence they chose, and number 4 is still a question.",
+      "why": {
+        "ask": "Why did COALESCE leave number 3 empty?",
+        "1": "An empty text is a value; only NULL means that nothing is known.",
+        "2": "Number 3 has no nickname.",
+        "3": "COALESCE changes only one row."
+      }
+    },
+    "next": "<- next",
+    "review": "(do you remember {concept}?)",
+    "predict_title": "Before you write: what do you expect?",
+    "predict_keys": "Type a number and ENTER. ENTER alone skips it. A wrong guess costs nothing.",
+    "predicted_right": "You had predicted {guess}: right.",
+    "predicted_wrong": "You had predicted {guess}, and it is {real}. Worth another look at the table.",
+    "why_title": "Solved. And why does it work?",
+    "why_keys": "1, 2 or 3, or UP/DOWN and ENTER.",
+    "why_right": "That is why. {answer}",
+    "why_wrong": "Not that. This is why: {answer}",
+    "done_again": "Right again, and on other data."
   },
   "encounter": {
     "ink_mites": {
@@ -1617,7 +1973,8 @@
       "foundry_2": "A stack of perfect drafts, thrown away unread.",
       "null_sea_1": "The road fades to grey. Then the grass, then the sky.",
       "null_sea_2": "A signpost with nothing written on it, on either side."
-    }
+    },
+    "rematch": "R: fight its guardian again at full strength. Nothing to win or lose."
   },
   "automaton": {
     "page_title": "ASK THE AUTOMATON",
@@ -1742,6 +2099,8 @@
   },
   "learning": {
     "rose": "{concept}: {level}.",
-    "medal": "Learning medal: {concept}! You used it on your own in two places."
+    "medal": "Learning medal: {concept}! You solved it alone on new data, and you know why it works.",
+    "medal_later": "The {concept} medal is for solving it alone and saying why at the first go. Try again when you like: the data will be other.",
+    "recalled": "You remembered {concept} on another day. That is what stays."
   }
 }

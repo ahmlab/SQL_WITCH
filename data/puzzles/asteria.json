@@ -46,6 +46,14 @@
     {"id": "asteria_below", "kind": "quest", "concept": "SUBQUERY", "speaker": "Wenna Barley", "tables": ["villagers"],
      "goal": {"type": "set", "key": "name"}, "variants": [["UPDATE villagers SET harvest = 90 WHERE name = 'Wenna Barley'"]],
      "reference": "SELECT name FROM villagers WHERE harvest < (SELECT AVG(harvest) FROM villagers)",
-     "draft": "SELECT * FROM villagers", "reward": {"coins": 10, "items": {"Rust Salts": 1}}}
+     "draft": "SELECT * FROM villagers", "reward": {"coins": 10, "items": {"Rust Salts": 1}}},
+    {"id": "asteria_farm", "path": true, "kind": "request", "concept": "LIMIT", "speaker": "Hale Barley",
+     "tables": ["ledger"], "goal": {"type": "some", "count": 2}, "reference": "SELECT field, crop FROM ledger",
+     "reward": {"coins": 4}, "variants": [["DELETE FROM ledger WHERE id < 40"]]},
+    {"id": "proof_limit", "proof": true, "kind": "proof", "concept": "LIMIT", "speaker": "Tobias Quill",
+     "own_tables": {"sacks": {"columns": ["name", "kg"], "rows": [["oats", 20], ["rye", 25], ["wheat", 30], ["barley", 22], ["beans", 18], ["lentils", 15], ["seed corn", 12]]}},
+     "goal": {"type": "some", "count": 3}, "reference": "SELECT name FROM sacks",
+     "draft": "SELECT name FROM sacks LIMIT 5", "reward": {"coins": 6}, "predict": "SELECT COUNT(*) - 3 FROM sacks",
+     "why": 2, "variants": [["INSERT INTO sacks VALUES ('peas', 14)"]]}
   ]
 }

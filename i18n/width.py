@@ -85,6 +85,11 @@ def _wrap_paragraph(text: str, width: int, lines: list[str]) -> None:
                 lines.append(line.rstrip())
                 line = carry + piece
                 continue
+            if piece in NO_START and line and not spaced and " " in line:
+                head, _, carry = line.rpartition(" ")  # a spaced script: the whole word goes down
+                lines.append(head.rstrip())
+                line = carry + piece
+                continue
             if line and line[-1] in NO_END:            # an opening bracket goes along
                 carry, line = line[-1], line[:-1]
                 if line.strip():

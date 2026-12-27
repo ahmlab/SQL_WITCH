@@ -576,7 +576,7 @@ def test_every_new_region_has_practice_and_encounters():
     from magic.worldmap import REGIONS
     for region in ("keep", "gravesend", "scriptorium", "hoardmoor", "drafting_halls",
                    "clocktower", "foundry", "null_sea"):
-        assert len(practice.load(region)) == 5, region
+        assert len([p for p in practice.load(region) if not p.proof and not p.prior]) >= 5, region
         assert len(REGIONS[region]["encounters"]) == 2, region
         for eid in REGIONS[region]["encounters"]:
             assert ENCOUNTERS[eid]

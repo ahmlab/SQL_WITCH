@@ -406,3 +406,9 @@ def test_main_accepts_a_locale(capsys):
     import main
     assert main.main(["--locale", "xx", "--smoke-test"]) == 2
     assert main.main(["--locale", "qps", "--smoke-test"]) == 0
+
+
+def test_a_full_stop_never_starts_a_line_in_a_spaced_script():
+    from i18n.width import wrap
+    assert wrap("toma el otro camino. Luego", 19) == ["toma el otro", "camino. Luego"]
+    assert wrap("camino.", 6) == ["camino", "."]                 # one word wider than the line

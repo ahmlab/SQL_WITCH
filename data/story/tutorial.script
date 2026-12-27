@@ -32,9 +32,11 @@ Grimoire: There it is again, and this time you asked. Your first query!
 
 == columns_intro ==
 Grimoire: My page is narrow: a wide row gets cut at the right edge. So ask for less.
+Grimoire: Guess first: with two columns, will the table give fewer rows? Watch.
 
 == columns_demo_after ==
 Grimoire: Two names after SELECT, a comma between them: two columns on the page.
+Grimoire: Still one row. SELECT chooses columns; it never takes a row away.
 
 == columns_task ==
 Grimoire: Your turn. Find what the dummy is weak to:

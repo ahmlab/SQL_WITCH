@@ -9,6 +9,15 @@
                        [10, "Jory's first coin", 1, 0, 1], [11, "wobbly table", 0, 1, 5], [12, "rusty pot", 0, 0, 2]]}
   },
   "puzzles": [
+    {"id": "hoard_preview", "before": true, "prior": true, "kind": "request", "concept": "DELETE", "speaker": "Mab",
+     "own_tables": {"shed": {"columns": ["id", "item", "keepsake"], "rows": [[1, "cracked pot", 0], [2, "Tilly's drawing", 1], [3, "bent nail", 0], [4, "one glove", 0], [5, "Mab's locket", 1]]}},
+     "goal": {"type": "set"}, "reference": "SELECT item FROM shed WHERE keepsake = 0", "draft": "SELECT * FROM shed",
+     "reward": {"coins": 3}, "predict": "SELECT COUNT(*) FROM shed WHERE keepsake = 0",
+     "variants": [["UPDATE shed SET keepsake = 1 WHERE id = 4"]]},
+    {"id": "hoard_undo", "before": true, "prior": true, "kind": "request", "concept": "DELETE", "speaker": "Tilly",
+     "own_tables": {"shed": {"columns": ["id", "item", "keepsake"], "rows": [[1, "cracked pot", 0], [2, "Tilly's drawing", 1], [3, "bent nail", 0], [4, "one glove", 0], [5, "Mab's locket", 1]]}},
+     "goal": {"type": "after", "check": "SELECT id, item FROM shed", "requires": ["DELETE", "TRANSACTION"]},
+     "reference": "BEGIN; DELETE FROM shed; ROLLBACK;", "draft": "DELETE FROM shed", "reward": {"coins": 3}},
     {"id": "hoard_keepsakes", "kind": "riddle", "concept": "WHERE", "speaker": "Tilly", "tables": ["attic"],
      "goal": {"type": "value"},
      "reference": "SELECT COUNT(*) FROM attic WHERE keepsake = 1",
@@ -29,6 +38,12 @@
     {"id": "clear_clutter", "kind": "quest", "concept": "DELETE", "speaker": "Jory", "tables": ["attic"],
      "goal": {"type": "after", "check": "SELECT id, item FROM attic"},
      "reference": "DELETE FROM attic WHERE id NOT IN (SELECT MIN(id) FROM attic GROUP BY item)",
-     "draft": "SELECT item, COUNT(*), MIN(id) FROM attic GROUP BY item", "reward": {"items": {"Ether": 1}}}
+     "draft": "SELECT item, COUNT(*), MIN(id) FROM attic GROUP BY item", "reward": {"items": {"Ether": 1}}},
+    {"id": "proof_delete", "proof": true, "kind": "proof", "concept": "DELETE", "speaker": "Mab",
+     "own_tables": {"drawer": {"columns": ["id", "paper", "kind", "paid"], "rows": [[1, "candle bill", "bill", 1], [2, "roof bill", "bill", 0], [3, "a love letter", "letter", 0], [4, "coal bill", "bill", 1], [5, "her first receipt", "memento", 1], [6, "salt bill", "bill", 1]]}},
+     "goal": {"type": "after", "check": "SELECT id, paper FROM drawer"},
+     "reference": "DELETE FROM drawer WHERE kind = 'bill' AND paid = 1", "draft": "SELECT * FROM drawer",
+     "reward": {"coins": 6}, "why": 3, "predict": "SELECT COUNT(*) FROM drawer WHERE kind = 'bill' AND paid = 1",
+     "variants": [["UPDATE drawer SET paid = 1 WHERE id = 2"]]}
   ]
 }

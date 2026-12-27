@@ -680,6 +680,14 @@ def panel(surface: pygame.Surface, rect: pygame.Rect, fill=CREAM, border=INK,
                      (rect.right - 2, rect.bottom - 2))
 
 
+def page(surface: pygame.Surface, rect: pygame.Rect) -> None:
+    """A panel laid over other text: text is drawn after the picture, so a plain panel would let
+    the words underneath show through."""
+    panel(surface, rect)
+    cover(surface, rect, (*INK[:3], 255))
+    cover(surface, pygame.Rect(rect).inflate(-2, -2), (*CREAM[:3], 255))
+
+
 # HP bars change colour as they empty, so danger reads at a glance (same rule for both sides).
 HP_WARN, HP_DANGER = 0.5, 0.25           # below half: orange; below a quarter: red
 

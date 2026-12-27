@@ -13,6 +13,13 @@
     "choir": {"columns": ["name"], "rows": []}
   },
   "puzzles": [
+    {"id": "grave_preview", "before": true, "prior": true, "kind": "request", "concept": "INSERT",
+     "speaker": "Nan Hale",
+     "own_tables": {"cradles": {"columns": ["name", "born"], "rows": [["Wren", 1312], ["Ash", 1312], ["Linnet", 1311]]}, "parish": {"columns": ["name", "born"], "rows": [["Ash", 1312], ["Maud", 1270]]}},
+     "goal": {"type": "set"}, "reference": "SELECT name FROM cradles WHERE name NOT IN (SELECT name FROM parish)",
+     "draft": "SELECT name FROM cradles", "reward": {"coins": 3},
+     "predict": "SELECT COUNT(*) FROM cradles WHERE name NOT IN (SELECT name FROM parish)",
+     "variants": [["INSERT INTO cradles VALUES ('Robin', 1312)"]]},
     {"id": "grave_unnamed", "kind": "riddle", "concept": "SUBQUERY", "speaker": "Maud Fenn", "tables": ["register", "stones"],
      "goal": {"type": "value"},
      "reference": "SELECT COUNT(*) FROM stones WHERE name NOT IN (SELECT name FROM register)",
@@ -33,6 +40,13 @@
     {"id": "raise_record", "kind": "quest", "concept": "INSERT", "speaker": "Maud Fenn", "tables": ["register", "stones"],
      "goal": {"type": "after", "check": "SELECT name, born, status FROM register"},
      "reference": "INSERT INTO register (name, status) SELECT name, 'dead' FROM stones WHERE name NOT IN (SELECT name FROM register)",
-     "draft": "SELECT name FROM stones WHERE name NOT IN (SELECT name FROM register)", "reward": {"items": {"Ether": 1}}}
+     "draft": "SELECT name FROM stones WHERE name NOT IN (SELECT name FROM register)", "reward": {"items": {"Ether": 1}}},
+    {"id": "proof_insert", "proof": true, "kind": "proof", "concept": "INSERT", "speaker": "Maud Fenn",
+     "own_tables": {"newcomers": {"columns": ["name", "trade"], "rows": [["Fern", "weaver"], ["Gil", "cooper"], ["Hob", "baker"], ["Ida", "smith"]]}, "village": {"columns": ["name", "trade"], "rows": [["Hob", "baker"], ["Ida", "smith"], ["Jon", "miller"]]}},
+     "goal": {"type": "after", "check": "SELECT name, trade FROM village", "repeat": 2},
+     "reference": "INSERT INTO village (name, trade) SELECT name, trade FROM newcomers WHERE name NOT IN (SELECT name FROM village)",
+     "reward": {"coins": 6}, "why": 2,
+     "predict": "SELECT COUNT(*) FROM newcomers WHERE name NOT IN (SELECT name FROM village)",
+     "variants": [["INSERT INTO newcomers VALUES ('Kit', 'piper')"]]}
   ]
 }

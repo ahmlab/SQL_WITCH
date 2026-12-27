@@ -14,6 +14,19 @@
                          ["Mr Oake", "innocent"], ["market day", "Saturday"]]}
   },
   "puzzles": [
+    {"id": "scribe_preview", "before": true, "prior": true, "kind": "request", "concept": "UPDATE",
+     "speaker": "Dairy Bess",
+     "own_tables": {"jars": {"columns": ["jar", "price"], "rows": [["plums", 9], ["honey", 2], ["mustard", 7], ["pickles", 3], ["treacle", 8]]}},
+     "goal": {"type": "set"}, "reference": "SELECT jar, price FROM jars WHERE price > 5",
+     "draft": "SELECT jar, price FROM jars", "reward": {"coins": 3},
+     "predict": "SELECT COUNT(*) FROM jars WHERE price > 5",
+     "variants": [["UPDATE jars SET price = 6 WHERE jar = 'honey'"]]},
+    {"id": "scribe_undo", "before": true, "prior": true, "kind": "request", "concept": "UPDATE",
+     "speaker": "Dairy Bess",
+     "own_tables": {"jars": {"columns": ["jar", "price"], "rows": [["plums", 9], ["honey", 2], ["mustard", 7], ["pickles", 3], ["treacle", 8]]}},
+     "goal": {"type": "after", "check": "SELECT jar, price FROM jars", "requires": ["UPDATE", "TRANSACTION"]},
+     "reference": "BEGIN; UPDATE jars SET price = 2; ROLLBACK;", "draft": "UPDATE jars SET price = 2",
+     "reward": {"coins": 3}},
     {"id": "scribe_over", "kind": "riddle", "concept": "WHERE", "speaker": "Dairy Bess", "tables": ["prices"],
      "goal": {"type": "value"},
      "reference": "SELECT COUNT(*) FROM prices WHERE price >= 10",
@@ -34,6 +47,13 @@
     {"id": "fix_decree", "kind": "quest", "concept": "UPDATE", "speaker": "Mr Oake", "tables": ["laws", "archive"],
      "goal": {"type": "after", "check": "SELECT subject, value FROM laws"},
      "reference": "UPDATE laws SET value = (SELECT value FROM archive WHERE archive.subject = laws.subject)",
-     "draft": "SELECT l.subject, l.value, a.value FROM laws l JOIN archive a ON a.subject = l.subject", "reward": {"items": {"Ether": 1}}}
+     "draft": "SELECT l.subject, l.value, a.value FROM laws l JOIN archive a ON a.subject = l.subject", "reward": {"items": {"Ether": 1}}},
+    {"id": "proof_update", "proof": true, "kind": "proof", "concept": "UPDATE", "speaker": "Mr Oake",
+     "own_tables": {"tolls": {"columns": ["bridge", "coins", "halved"], "rows": [["Old Ford", 2, 1], ["Mill Bridge", 4, 0], ["King's Arch", 5, 1], ["Reed Walk", 1, 0], ["Stone Hop", 3, 1], ["Long Span", 8, 0]]}},
+     "goal": {"type": "after", "check": "SELECT bridge, coins FROM tolls"},
+     "reference": "UPDATE tolls SET coins = coins * 2 WHERE halved = 1",
+     "draft": "SELECT * FROM tolls WHERE halved = 1", "reward": {"coins": 6}, "why": 1,
+     "predict": "SELECT COUNT(*) FROM tolls WHERE halved = 1",
+     "variants": [["UPDATE tolls SET halved = 1 WHERE bridge = 'Reed Walk'"]]}
   ]
 }

@@ -28,6 +28,13 @@
     {"id": "better_view", "kind": "quest", "concept": "CREATE VIEW", "speaker": "Master Brandt", "tables": ["plans"],
      "goal": {"type": "after", "check": "SELECT * FROM floor_area", "objects": {"floor_area": "view"}, "then": ["UPDATE plans SET area = area + 10 WHERE floor = 1"]},
      "reference": "CREATE VIEW floor_area AS SELECT floor, SUM(area) FROM plans GROUP BY floor",
-     "draft": "SELECT floor, SUM(area) FROM plans GROUP BY floor", "reward": {"items": {"Ether": 1}}}
+     "draft": "SELECT floor, SUM(area) FROM plans GROUP BY floor", "reward": {"items": {"Ether": 1}}},
+    {"id": "proof_view", "proof": true, "kind": "proof", "concept": "CREATE VIEW", "speaker": "Draughtsman Ole",
+     "own_tables": {"beds": {"columns": ["bed", "ward", "taken"], "rows": [[1, "north", 1], [2, "north", 0], [3, "south", 0], [4, "south", 1], [5, "south", 0]]}},
+     "goal": {"type": "after", "check": "SELECT bed, ward FROM free_beds", "objects": {"free_beds": "view"}, "then": ["UPDATE beds SET taken = 1 WHERE bed = 2"]},
+     "reference": "CREATE VIEW free_beds AS SELECT bed, ward FROM beds WHERE taken = 0",
+     "draft": "SELECT bed, ward FROM beds", "reward": {"coins": 6}, "why": 1,
+     "predict": "SELECT COUNT(*) - 1 FROM beds WHERE taken = 0",
+     "variants": [["UPDATE beds SET taken = 0 WHERE bed = 4"]]}
   ]
 }

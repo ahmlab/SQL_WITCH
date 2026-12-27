@@ -23,6 +23,13 @@ A region file has shared `tables` (inline `columns` and `rows`, or a `csv` in
 | `goal.requires` | techniques the task asks for by name (`["JOIN"]`); say so in the prompt |
 | `goal.objects`, `goal.then` | write puzzles: the kind of object the answer must create (`{"approved_rooms": "view"}`), and SQL the puzzle runs afterwards to see that the world still reads right (a view follows its table, a copy does not) |
 | `variants` | other copies of the data, each a list of SQL patches (`[["UPDATE households SET income = 74 WHERE name = 'Brand'"]]`): the answer must be right on every copy, so a typed number or a lucky `LIMIT 1` is not |
+| `goal.type` `some` | any `goal.count` rows of the reference's result: use it when the request sets no order ("any two fields"), so no lucky pair is demanded |
+| `goal.repeat` | write puzzles: the answer runs that many times, so an INSERT that adds the same names again is wrong |
+| `before` | a warm-up: open before the region's guardian |
+| `prior` | the warm-up prepares the concept without using it (ids before JOIN, a SELECT before a DELETE): attempts are recorded, no level is earned |
+| `path` | on the suggested path though it is neither a warm-up nor a proof (the farm) |
+| `predict` | SQL giving one whole number, asked before she writes (`practice.<id>.predict`). The tables are shown whole beside the question, so keep them at 8 rows or fewer. A wrong guess costs nothing |
+| `proof`, `why` | the guardian's proof (below) and the right answer, 1 to 3, of the question asked after solving it (`practice.<id>.why.ask`, `.why.1` to `.why.3`) |
 | `template` | cloze only: the carved query with one `____`; the player writes only the blank |
 | `draft` | what the editor starts with |
 | `speaker`, `hints`, `reveal_after`, `reward` | who asks; how many hint keys; after how many wrong answers the reference is shown; coins and items paid on the first solve |
@@ -66,6 +73,22 @@ VACUUM.
 In the Foundry the `draft` of every puzzle is one the Automaton wrote, with exactly one slip of
 the kinds it makes (a wrong value, `>` for `>=`, the wrong column, a missing `ON`, a `LIMIT` one
 row short): the puzzle is to read it against the request and fix it.
+
+The Foundry's proof has two: the orders exactly on the limit, and nobody named for a tie.
+
+**The proofs.** Every guardian has one puzzle with `"proof": true`: other tables, a number to
+predict, the query on a blank page (or a draft to change), then one question about why it works.
+It opens when the guardian is beaten, and it is the only way to the learning medal: solved alone
+(no hint, no answer shown that day) and the why right at the first go. Winning the fight does
+not count, because a fight can be won another way. A proof can be done again at any time; each
+go opens on the next copy of the data (`variants`, at least one). `tests/test_proofs.py` holds,
+for each proof, the usual mistake it must catch: add yours to `WRONG` when you change one.
+
+**What comes next.** The board opens on `practice.suggested`: the farm, then the proofs of the
+guardians beaten, then the warm-ups of those ahead, in story order; the Hearth names it in its
+message box. The warm-ups build up: quotes and one filter before WHERE; ids and repeated senders
+before JOIN; COUNT, SUM and AVG over one table before GROUP BY; a SELECT of the rows a write
+would touch, and `BEGIN ... ROLLBACK`, before writes. Everything else on the board is optional.
 
 **Quests** are the Hearth's notice board: three per region, with rewards.
 

@@ -1,0 +1,4 @@
+{
+  "_comment": "The learning record (story/learning.py, docs/FREEDOM.md). review_days: after a technique is solved alone, the notice board offers it again this many days later; each time it is remembered on another day, the next wait is the following number in the list (the last one repeats).",
+  "review_days": [1, 3, 7, 21]
+}

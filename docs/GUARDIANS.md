@@ -36,7 +36,8 @@ in `data/duels.json` and `data/foes.csv`:
 - **Sir Wherewell (480 HP).** His Ward of Relevance lets only a super-effective hit land, so a
   `WHERE element = 'Storm'` is needed; a `LIMIT` that fits the purse (two Storm attacks) wins,
   the whole Storm list runs dry and loses.
-- **The tactical rematch.** A guardian already beaten (`state.beaten`) is fought with
+- **The tactical rematch** (R at the Hearth's map table). A guardian already beaten
+  (`state.beaten`) is fought with
   `tactical=True`: its pressure move comes back (the Slime's avalanche, the knight's Aegis,
   `tactical_only` in `data/pressure.json`), `tactical_hp` restores the knight's 590 HP, and the
   advice speaks every technique. The competent bot wins 60–75% of rematches.

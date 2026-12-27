@@ -19,6 +19,16 @@
                "rows": [[1, "Teodor"], [2, "Una"], [3, "Ivo"], [4, "Juno"], [6, "Dex"]]}
   },
   "puzzles": [
+    {"id": "archive_ids", "before": true, "prior": true, "kind": "riddle", "concept": "JOIN", "speaker": "Ivo",
+     "own_tables": {"folk": {"columns": ["id", "name", "village"], "rows": [[1, "Una", "Codd"], [2, "Una", "Vale"], [3, "Ivo", "Codd"], [4, "Dex", "Asteria"]]}, "notes": {"columns": ["id", "sender_id", "subject"], "rows": [[1, 2, "a lost goat"], [2, 1, "the well"], [3, 2, "a found goat"], [4, 3, "the harvest"]]}},
+     "goal": {"type": "set"}, "reference": "SELECT subject FROM notes WHERE sender_id = 2",
+     "draft": "SELECT id, name, village FROM folk", "reward": {"coins": 3},
+     "variants": [["INSERT INTO notes VALUES (5, 2, 'a goat again')"]]},
+    {"id": "archive_many", "before": true, "prior": true, "kind": "request", "concept": "JOIN", "speaker": "Una",
+     "own_tables": {"notes": {"columns": ["id", "sender_id", "subject"], "rows": [[1, 2, "a lost goat"], [2, 1, "the well"], [3, 2, "a found goat"], [4, 3, "the harvest"]]}},
+     "goal": {"type": "set"}, "reference": "SELECT sender_id, subject FROM notes", "reward": {"coins": 3},
+     "predict": "SELECT COUNT(*) FROM notes WHERE sender_id = 2",
+     "variants": [["INSERT INTO notes VALUES (5, 2, 'a goat again')"]]},
     {"id": "archive_sender", "kind": "scrying", "concept": "JOIN", "speaker": "Una", "tables": ["letters", "people"],
      "goal": {"type": "value"}, "variants": [["UPDATE letters SET sender_id = 4 WHERE subject = 'the flood'"]],
      "reference": "SELECT p.name FROM letters l JOIN people p ON p.id = l.sender_id WHERE l.subject = 'the flood'",
@@ -39,6 +49,13 @@
     {"id": "archive_unanswered", "kind": "quest", "concept": "JOIN", "speaker": "Juno", "tables": ["letters", "replies"],
      "goal": {"type": "set", "key": "subject"},
      "reference": "SELECT l.subject FROM letters l LEFT JOIN replies r ON r.letter_id = l.id WHERE r.letter_id IS NULL",
-     "draft": "SELECT l.subject FROM letters l JOIN replies r ON r.letter_id = l.id", "reward": {"items": {"Ether": 1}}}
+     "draft": "SELECT l.subject FROM letters l JOIN replies r ON r.letter_id = l.id", "reward": {"items": {"Ether": 1}}},
+    {"id": "proof_join", "proof": true, "kind": "proof", "concept": "JOIN", "speaker": "Una",
+     "own_tables": {"senders": {"columns": ["id", "name", "village"], "rows": [[1, "Una", "Codd"], [2, "Una", "Vale"], [3, "Ivo", "Codd"], [4, "Dex", "Asteria"]]}, "parcels": {"columns": ["id", "sender_id", "gift"], "rows": [[1, 2, "a kite"], [2, 1, "a jar of plums"], [3, 2, "a blue scarf"], [4, 3, "seeds"]]}},
+     "goal": {"type": "set"},
+     "reference": "SELECT p.gift, s.name, s.village FROM parcels p JOIN senders s ON s.id = p.sender_id",
+     "reward": {"coins": 6}, "why": 1,
+     "predict": "SELECT COUNT(*) FROM parcels p JOIN senders s ON s.id = p.sender_id",
+     "variants": [["INSERT INTO parcels VALUES (5, 1, 'a map')"]]}
   ]
 }

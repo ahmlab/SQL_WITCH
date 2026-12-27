@@ -31,6 +31,14 @@
     {"id": "foundry_limit", "kind": "quest", "concept": "AUTOMATON", "speaker": "Forgemaster Ida", "tables": ["orders"],
      "goal": {"type": "sequence", "key": "customer", "match": "key"},
      "reference": "SELECT customer, qty FROM orders ORDER BY qty DESC LIMIT 3",
-     "draft": "SELECT customer, qty FROM orders ORDER BY qty DESC LIMIT 2", "reward": {"items": {"Ether": 1}}}
+     "draft": "SELECT customer, qty FROM orders ORDER BY qty DESC LIMIT 2", "reward": {"items": {"Ether": 1}}},
+    {"id": "proof_review", "proof": true, "kind": "proof", "concept": "AUTOMATON", "speaker": "Forgemaster Ida",
+     "own_tables": {"requests": {"columns": ["id", "customer", "part", "qty", "done"], "rows": [[1, "Maud", "gear", 10, 0], [2, "Esme", "gear", 15, 0], [3, "Bo", "gear", 18, 1], [4, "Tam", "gear", 10, 0], [5, "Nan", "gear", 8, 0], [6, "Rook", "bolt", 40, 0]]}},
+     "goal": {"type": "sequence"},
+     "reference": "SELECT customer, qty FROM requests WHERE part = 'gear' AND done = 0 AND qty >= 10 ORDER BY qty DESC, id LIMIT 2",
+     "draft": "SELECT customer, qty FROM requests WHERE part = 'gear' AND done = 0 AND qty > 10 ORDER BY qty DESC LIMIT 2",
+     "reward": {"coins": 6}, "why": 3,
+     "predict": "SELECT COUNT(*) FROM requests WHERE part = 'gear' AND done = 0 AND qty >= 10",
+     "variants": [["UPDATE requests SET done = 1 WHERE id = 1"]]}
   ]
 }

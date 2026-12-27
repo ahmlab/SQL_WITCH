@@ -56,7 +56,7 @@ def test_after_the_slime_later_concepts_are_marked_with_what_they_need(board):
     listing = dict((p.id, needs) for p, needs in board.scene.listing())
     assert listing["asteria_wenna"] == "WHERE" and listing["asteria_below"] == "SUBQUERY"
     assert listing["asteria_tobias"] is None
-    assert "keep_trade" in listing and "keep_count" not in listing      # the next warm-ups
+    assert "keep_wheat" in listing and "keep_count" not in listing      # the next warm-ups
 
 
 ACT1 = ["slime", "knight", "sorting_sage", "twin_archivists", "count_aggregor", "nested_lich"]
@@ -98,6 +98,7 @@ def test_the_clocktower_waits_for_the_four_towns():
 
 def test_the_board_scrolls_to_every_entry_and_keeps_the_focus(board):
     count = len(board.scene.entries())
+    board.scene.choice = 0
     for _ in range(count - 1):
         key(board, pygame.K_DOWN)
     assert board.scene.choice == count - 1 and board.scene.top == count - BoardScene.ROWS

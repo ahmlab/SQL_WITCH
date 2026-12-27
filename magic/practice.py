@@ -12,6 +12,7 @@ free unless goal.names asks for one), on the puzzle's tables and on each of its 
 - set: the reference's rows, in any order (goal.match "key": only column goal.key counts).
 - sequence: the same rows, ordered by goal.key as the reference is (ORDER BY: the Scattered
   Library's puzzles, where the order is the answer).
+- some: any goal.count rows of the reference's pool (nobody asked for an order).
 - contains (query golf): the result holds every reference value of goal.key; the score is the
   rows returned and the MP those rows would cost (rows naming a spell of the costs table), and
   the companion's own query sets the par. Golf never measures time or keystrokes.
@@ -19,11 +20,12 @@ free unless goal.names asks for one), on the puzzle's tables and on each of its 
   view). It runs on a fresh copy, then goal.check (a SELECT) reads the world it left; the
   reference write runs on another copy, and the two worlds must read the same (rows in any
   order). So any write that leaves the right world is right, and a write that touches one row
-  too many is not.
+  too many is not. goal.repeat runs the write again: adding the same names twice is wrong.
 
 Kinds: scrying (which chest, which path), riddle (a gate asks for a number or a name), cloze
 (a query carved with one blank, ____, that the player fills in), request (a villager's task),
-golf (a companion's challenge), quest (the Hearth's notice board, with a reward), and the
+golf (a companion's challenge), proof (one per guardian, open once it is beaten: new data, a
+number to predict, and a why; solved alone it earns the learning medal), quest (the Hearth's notice board, with a reward), and the
 Dummy's daily board (generated from a seed, no stakes). A wrong answer costs a little Fatigue
 (rise.wrong_answer) and climbs the hint ladder; after reveal_after wrong answers the reference
 query is shown, so nothing here ever blocks the way.
@@ -111,7 +113,12 @@ class Puzzle:
     reward: dict = field(default_factory=dict)
     text_args: dict = field(default_factory=dict)   # the daily board fills its question
     variants: list = field(default_factory=list)    # other copies of the data: SQL patches
-    before: bool = False            # one of the two short warm-ups open before the guardian
+    before: bool = False            # one of the short warm-ups open before the guardian
+    proof: bool = False             # the guardian's proof: solved alone, it earns the medal
+    path: bool = False              # on the suggested path though it is not a warm-up
+    prior: bool = False             # prepares the concept without using it: no level is earned
+    predict: str | None = None      # SQL for the number she is asked to guess first
+    why: int | None = None          # the right answer (1-3) of the question asked after
 
     @property
     def title_key(self) -> str:
@@ -125,6 +132,17 @@ class Puzzle:
     def hint_key(self, n: int) -> str:
         return f"practice.{self.id}.hint.{n}" if self.kind != "board" else \
             f"practice.board.hint.{n}"
+
+    @property
+    def answer_sql(self) -> str:
+        """The query shown as the answer: for "some", the pool cut to the number asked."""
+        if self.goal["type"] == "some":
+            return f"{self.reference} LIMIT {self.goal['count']}"
+        return self.reference
+
+    def prediction(self, patches=()) -> int | None:
+        """The number the desk asks her to guess before she writes, on this copy of the data."""
+        return self._tables(patches).execute(self.predict).fetchone()[0] if self.predict else None
 
     def dataset(self, index: int) -> list[str]:
         """The SQL that turns the puzzle's tables into copy `index` (0: the tables as given)."""
@@ -153,11 +171,14 @@ class Puzzle:
         cursor = conn.execute(self.reference)
         return [d[0] for d in cursor.description], cursor.fetchall()
 
-    def world_after(self, conn: sqlite3.Connection, sql: str, then=()) -> tuple[list[str], list[tuple]]:
+    def world_after(self, conn: sqlite3.Connection, sql: str, then=(),
+                    times: int | None = None) -> tuple[list[str], list[tuple]]:
         """Run a write (through the guard, as a cast), then read the world with goal.check.
-        `then` is the puzzle's own SQL run after the write (a view must follow its table)."""
+        `then` is the puzzle's own SQL run after the write (a view must follow its table);
+        goal.repeat runs the write that many times (an INSERT must not add a name twice)."""
         conn.isolation_level = None                # the cast decides its own transactions
-        guard.run_query(conn, sql)
+        for _ in range(times or self.goal.get("repeat", 1)):
+            guard.run_query(conn, sql)
         try:
             for step in then:
                 conn.execute(step)
@@ -203,7 +224,9 @@ def load(region: str) -> list[Puzzle]:
                           p["reference"], p.get("speaker", "Grimoire"), p.get("template"),
                           p.get("draft", ""), p.get("hints", 2), p.get("reveal_after", 3),
                           p.get("reward", {}), variants=p.get("variants", []),
-                          before=bool(p.get("before"))))
+                          before=bool(p.get("before")), proof=bool(p.get("proof")),
+                          path=bool(p.get("path")), prior=bool(p.get("prior")),
+                          predict=p.get("predict"), why=p.get("why")))
     return out
 
 
@@ -253,6 +276,27 @@ def board(state) -> list[tuple[Puzzle, str | None]]:
     """The notice board of a save: what available() offers in the regions she can reach."""
     from magic import worldmap
     return available(state.beaten, worldmap.unlocked(state) | {FIRST_REGION})
+
+
+def suggested(state) -> Puzzle | None:
+    """What to do next at the board: the farm, a beaten guardian's proof, then the warm-ups of
+    the guardians ahead. Everything else is optional."""
+    solved = set(state.story.get("solved", []))
+    return next((p for p, needs in board(state) if p.id not in solved and needs is None and
+                 (p.path or p.proof or is_warm_up(p, state.beaten))), None)
+
+
+def review(state, day: int) -> Puzzle | None:
+    """A technique solved alone some days ago, asked again: the guardian's proof (or, before
+    the proof is open, a puzzle of the same concept she has solved)."""
+    from story import learning
+    solved = set(state.story.get("solved", []))
+    here = [p for p, _ in board(state)]
+    for concept in learning.due(state.story, day):
+        mine = [p for p in here if p.concept == concept and not p.prior and p.kind != "cloze"]
+        for p in sorted(mine, key=lambda p: (not p.proof, p.id not in solved)):
+            return p
+    return None
 
 
 FIRST_REGION = "asteria"             # its warm-ups are open even before the tutorial is over
@@ -349,6 +393,7 @@ class Verdict:
     over_par: bool = False           # golf: the right spells in too heavy a bag
     assisted: bool = False           # solved after the reference was shown
     hinted: bool = False             # solved after a wrong answer (a hint was shown)
+    fixed: str | None = None         # right after a wrong answer: the difference she got past
     variant: bool = False            # the desk now holds a copy with other data
 
 
@@ -377,6 +422,17 @@ def compare(goal: dict, ref_columns, ref_rows, columns, rows) -> Difference | No
     free unless goal.names asks for them; the order of rows counts only for sequence goals
     (and then by goal.key, so rows tied on it may come in any order)."""
     kind = goal["type"]
+    if kind == "some":                                    # any N rows of the pool
+        if len(rows) != goal["count"]:
+            return Difference("practice.diff.rows", {"want": goal["count"], "got": len(rows)})
+        if len(columns) != len(ref_columns):
+            return Difference("practice.diff.columns",
+                              {"want": len(ref_columns), "got": len(columns)})
+        pool = _bag(ref_rows)
+        for order in itertools.permutations(range(len(columns))):
+            if not _bag([tuple(row[i] for i in order) for row in rows]) - pool:
+                return None
+        return Difference("practice.diff.extra_row", {"row": _show(rows[0])})
     if kind == "contains":                                # golf: score decides the rest
         key = goal["key"]
         want = set(_column(ref_columns, ref_rows, key))
@@ -449,14 +505,18 @@ def reads_a_table(sql: str) -> bool:
 class Attempt:
     """One go at a puzzle: tries (free), answers, wrong answers, hints, the reveal."""
 
-    def __init__(self, puzzle: Puzzle, fatigue=None, solved: set[str] | None = None):
+    def __init__(self, puzzle: Puzzle, fatigue=None, solved: set[str] | None = None,
+                 start: int = 0):
+        """`start`: how many times this puzzle was done before; each go opens on the next copy
+        of the data, so a proof done again is not the same numbers again."""
         self.puzzle = puzzle
         self.fatigue = fatigue                 # magic.fatigue.Fatigue, or None (no stakes)
         self.wrong = 0
         self.tries = 0
         self.solved = False
         self.revealed = False                  # the reference was shown: a success is assisted
-        self.variant = 0                       # after a reveal, a fresh copy with other data
+        self.variant = start % (len(puzzle.variants) + 1)      # the copy on the desk
+        self.last_wrong: str | None = None     # the difference of the last wrong answer
         self.already = bool(solved and puzzle.id in solved)
 
     def _run(self, sql: str, runes, patches) -> tuple[list[str], list[tuple]]:
@@ -489,6 +549,11 @@ class Attempt:
             diff = compare(p.goal, ref_columns, ref_rows, columns, rows)
             if diff is None and p.goal["type"] == "after":
                 diff = p.after_checks(sql, patches)
+            if diff is not None and p.goal.get("repeat"):
+                once = self.puzzle.world_after(self.puzzle.connect(patches), sql, times=1)
+                if compare(p.goal, *p.world_after(p._tables(patches), p.reference, times=1),
+                           *once) is None:         # right the first time, wrong the second
+                    return shown[0], shown[1], Difference("practice.diff.repeat")
             if diff is not None:
                 if n > 0:                          # right here, wrong when the data changes
                     diff = Difference("practice.diff.by_chance", {
@@ -526,31 +591,58 @@ class Attempt:
             verdict.first_solve = not self.solved and not self.already
             verdict.assisted = self.revealed
             verdict.hinted = self.wrong > 0        # a hint came after a wrong answer
+            verdict.fixed, self.last_wrong = self.last_wrong, None
             self.solved = True
             return verdict
         self.wrong += 1
+        self.last_wrong = diff.key
         if self.fatigue is not None and p.kind != "board":
             verdict.fatigue = self.fatigue.rise("wrong_answer")
         if self.wrong <= p.hints:
             verdict.hint = p.hint_key(self.wrong)
         if self.wrong >= p.reveal_after and not self.revealed:
-            verdict.reveal = p.reference
+            verdict.reveal = p.answer_sql
             self.revealed = True
             if p.variants:                         # Reintentar: the same idea on other data
-                self.variant = 1
+                self.variant = (self.variant + 1) % (len(p.variants) + 1)
                 verdict.variant = True
         return verdict
 
 
-def solve(state, puzzle: Puzzle, verdict: Verdict) -> dict:
-    """Record a solved puzzle in the save and pay its reward once. Golf keeps the best score."""
+def record(state, puzzle: Puzzle, verdict: Verdict, day: int = 0) -> None:
+    """A wrong answer goes in the learning record; so does the day an answer was shown."""
+    from story import learning
+    learning.attempt(state.story, puzzle.concept, False, day=day)
+    if verdict.reveal:
+        state.story.setdefault("shown", {})[puzzle.id] = day
+
+
+def explain(state, puzzle: Puzzle, verdict: Verdict, choice: int) -> bool:
+    """The why asked after a proof. Right at the first go, after solving it alone: the medal."""
+    from story import learning
+    right = choice == puzzle.why
+    if right and puzzle.proof and not (verdict.assisted or verdict.hinted):
+        learning.note(state.story, puzzle.concept, "applied")
+    return right
+
+
+def solve(state, puzzle: Puzzle, verdict: Verdict, day: int = 0) -> dict:
+    """Record a solved puzzle in the save and pay its reward once. Golf keeps the best score.
+    `day` is the caller's day number: an answer shown today still counts as help today."""
     story = state.story
+    verdict.assisted = verdict.assisted or story.get("shown", {}).get(puzzle.id) == day
+    done = story.setdefault("times", {})
+    done[puzzle.id] = done.get(puzzle.id, 0) + 1
     solved = story.setdefault("solved", [])
     paid: dict = {}
     from story import learning
     helped = verdict.assisted or puzzle.kind == "cloze" or verdict.hinted
-    risen = learning.note(story, puzzle.concept, "helped" if helped else "autonomous",
-                          f"puzzle:{puzzle.id}")
+    paid["recalled"] = learning.attempt(story, puzzle.concept, True, not helped and not puzzle.prior,
+                                        verdict.fixed, day)
+    if not paid["recalled"]:
+        del paid["recalled"]
+    risen = None if puzzle.prior else \
+        learning.note(story, puzzle.concept, "helped" if helped else "autonomous")
     if risen:
         paid["learning"] = (puzzle.concept, risen)
     if verdict.assisted:                           # solved after the reveal: kept apart

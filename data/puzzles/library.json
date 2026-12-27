@@ -40,6 +40,12 @@
     {"id": "library_catalogue", "kind": "quest", "concept": "ORDER BY", "speaker": "Sage Orla", "tables": ["books"],
      "goal": {"type": "sequence", "key": "title"},
      "reference": "SELECT title, author, year FROM books ORDER BY author, year",
-     "draft": "SELECT title, author, year FROM books", "reward": {"items": {"Ether": 1}}}
+     "draft": "SELECT title, author, year FROM books", "reward": {"items": {"Ether": 1}}},
+    {"id": "proof_order", "proof": true, "kind": "proof", "concept": "ORDER BY", "speaker": "Mrs Pell",
+     "own_tables": {"stall": {"columns": ["item", "price"], "rows": [["wool", 6], ["honey", 3], ["bread", 1], ["candles", 3], ["apples", 2], ["soap", 3], ["rope", 5]]}},
+     "goal": {"type": "sequence"}, "reference": "SELECT item, price FROM stall ORDER BY price, item LIMIT 3",
+     "reward": {"coins": 6}, "why": 3,
+     "predict": "SELECT COUNT(*) FROM stall WHERE price = (SELECT price FROM stall ORDER BY price LIMIT 1 OFFSET 2)",
+     "variants": [["UPDATE stall SET price = 1 WHERE item = 'soap'", "INSERT INTO stall VALUES ('acorns', 2)"]]}
   ]
 }

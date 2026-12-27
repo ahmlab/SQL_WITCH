@@ -12,7 +12,10 @@ moves on with each walk, and the map's light follows it and the party's Fatigue.
 
 Must not: no rules here (magic/worldmap.py has them); no literal player-visible text.
 
-STATUS: map, walk with signposts and encounters, arrival, fast travel, time of day, Fatigue tint.
+In "travel" mode R fights the guardian of a cleared region again (the tactical rematch):
+nothing is paid or lost, and the story stays where it was.
+
+STATUS: map, rematch, walk with signposts and encounters, arrival, fast travel, time of day, Fatigue tint.
 """
 
 from __future__ import annotations
@@ -86,6 +89,26 @@ class MapScene:
         self.game.keep_fatigue()
         self.game.audio.play("confirm")
 
+    def rematch_guardian(self) -> str | None:
+        """The guardian of the chosen region, when the map table may call it back."""
+        guardian = worldmap.REGIONS[self.target]["guardian"] if self.target else None
+        return guardian if self.mode == "travel" and guardian in self.game.state.beaten else None
+
+    def rematch(self) -> None:
+        """The tactical fight again: its full rules, no reward, and back to this table."""
+        guardian = self.rematch_guardian()
+        if guardian is None:
+            return
+        from engine.scenes import BattleScene
+        game, back, choice = self.game, self.back, self.choice
+
+        def again() -> None:
+            scene = MapScene(game, mode="travel", back=back)
+            scene.choice = choice
+            game.switch(scene)
+        game.audio.play("confirm")
+        game.switch(BattleScene(game, guardian, back=again))
+
     def _meet(self) -> None:
         from engine.encounter import EncounterScene
         walking = self.walking
@@ -151,6 +174,8 @@ class MapScene:
                 self.game.switch(TitleScene(self.game))
             elif self.back is not None:
                 self.back()
+        elif event.key == pygame.K_r:
+            self.rematch()
         elif event.key == pygame.K_ESCAPE and self.back is not None:
             self.back()
 
@@ -267,6 +292,8 @@ class MapScene:
             line = t("map.end_of_build") if self.mode == "walk" else t("map.nowhere")
         else:
             line = t("map.go", region=t(f"map.region.{self.target}"))
+            if self.rematch_guardian():
+                line += "\n" + t("map.rematch")
         for i, part in enumerate(wrap(line, 74)[:2]):
             f.draw(canvas, part, (box.x + 4, box.y + 12 + i * 9), render.INK)
         for r in worldmap.DATA["regions"]:

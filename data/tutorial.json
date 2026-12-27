@@ -88,12 +88,16 @@
       "intro": [
         {
           "point": "right_edge"
-        }
+        },
+        {}
       ],
       "example": "SELECT name, weakness FROM enemies",
       "demo_after": [
         {
           "point": "header"
+        },
+        {
+          "point": "row:0"
         }
       ],
       "task": {

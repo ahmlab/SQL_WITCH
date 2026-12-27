@@ -14,6 +14,12 @@
                            ["Fourth", "Hart"], ["Fifth", "Vale"]]}
   },
   "puzzles": [
+    {"id": "barracks_sum", "before": true, "prior": true, "kind": "request", "concept": "GROUP BY",
+     "speaker": "Sergeant Bram",
+     "own_tables": {"rations": {"columns": ["soldier", "loaves"], "rows": [["Abel", 2], ["Bryn", 4], ["Dov", 3], ["Esme", 1], ["Finn", 5]]}},
+     "goal": {"type": "set"}, "reference": "SELECT COUNT(*), SUM(loaves), AVG(loaves) FROM rations",
+     "draft": "SELECT COUNT(*) FROM rations", "reward": {"coins": 3}, "predict": "SELECT 1",
+     "variants": [["INSERT INTO rations VALUES ('Garth', 9)"]]},
     {"id": "barracks_gate", "before": true, "kind": "riddle", "concept": "GROUP BY", "speaker": "Sergeant Bram", "tables": ["roll"],
      "goal": {"type": "value"}, "variants": [["UPDATE roll SET home = 1 WHERE name = 'Jago'"]],
      "reference": "SELECT COUNT(*) FROM roll WHERE company = 'Third' AND home = 1",
@@ -34,6 +40,12 @@
     {"id": "barracks_vale", "kind": "quest", "concept": "GROUP BY", "speaker": "Juno", "tables": ["roll", "companies"],
      "goal": {"type": "value"},
      "reference": "SELECT COUNT(*) FROM roll r JOIN companies c ON c.name = r.company WHERE c.captain = 'Vale' AND r.home = 1",
-     "draft": "SELECT * FROM companies", "reward": {"items": {"Ether": 1}}}
+     "draft": "SELECT * FROM companies", "reward": {"items": {"Ether": 1}}},
+    {"id": "proof_group", "proof": true, "kind": "proof", "concept": "GROUP BY", "speaker": "Sergeant Bram",
+     "own_tables": {"tents": {"columns": ["soldier", "company"], "rows": [["Abel", "Red"], ["Bryn", "Red"], ["Cass", "Blue"], ["Dov", "Green"], ["Esme", "Red"], ["Finn", "Green"], ["Garth", "Blue"], ["Ned", "Green"]]}},
+     "goal": {"type": "set"}, "reference": "SELECT company FROM tents GROUP BY company HAVING COUNT(*) >= 3",
+     "reward": {"coins": 6}, "why": 2,
+     "predict": "SELECT COUNT(*) FROM (SELECT company FROM tents GROUP BY company HAVING COUNT(*) >= 3)",
+     "variants": [["INSERT INTO tents VALUES ('Orla', 'Blue')"], ["DELETE FROM tents WHERE soldier = 'Ned'"]]}
   ]
 }

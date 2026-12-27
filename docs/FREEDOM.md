@@ -110,10 +110,16 @@ own first query with it.
 **The learning record** (`story/learning.py`) is shown on each Codex page: *seen* (a guardian
 used it), *used with help* (a carved template, the Grimoire's F5 query or an Automaton draft
 cast unedited, a hint after a wrong answer, an answer shown), *on your own* (a blank page, no
-answer shown, and it did something) and *applied* (on your own in a second place, another puzzle
-or another fight). Applied earns the learning medal, a gold star in the Codex list. It lives in
-the save (`story["learning"]`), never leaves the computer, and only rises. To change how many
-places make "applied", edit `PLACES_TO_APPLY`.
+answer shown, and it did something) and *applied* (the guardian's proof at the notice board,
+solved alone on new data and explained at the first go; docs/PRACTICE.md). Applied earns
+the learning medal, a gold star in the Codex list. It lives in the save (`story["learning"]`),
+never leaves the computer, and only rises.
+
+Under the level, the page shows the practice record (`story["learning_record"]`): answers handed
+in and right, the last mistake the player got past (`codex.fixed.*`), and how many times the
+technique was remembered on another day. A technique solved alone comes back to the top of the
+notice board as "do you remember?" after 1, 3, 7 and then 21 days; `review_days` in
+`data/learning.json` changes the waits. An answer shown today counts as help until tomorrow.
 
 ## Scrolls (F7, `magic/spellbook.py`, `data/spellbook.json`)
 
